@@ -35,7 +35,7 @@ module.exports = {
     const presence = (p, on) => p.cdp.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId: p.authenticatorId, enabled: on });
     async function loginWithButton(p) {
       await presence(p, false);
-      await p.goto(`${base}/login`);
+      await p.goto(`${base}/login`).catch(() => null); // the signed-out page may be leaving for /login itself
       await p.waitForSelector('#passkey-row:not([hidden])');
       await p.click('#passkey-button');
       await presence(p, true);
@@ -51,6 +51,17 @@ module.exports = {
     await p.fill('[name=password]', PASSWORD);
     await p.click('#login-form button[type=submit]');
     await p.waitForURL('**/app');
+    // --- Home, after the password: "Data viitoare intri cu Face ID?" once per device ---------
+    await p.waitForSelector('#passkey-offer .home-offer');
+    check(/Face ID/.test(await p.textContent('#passkey-offer-title')) && await p.isVisible('#passkey-offer-add') && await p.isVisible('#passkey-offer-later'), 'Home offers "Data viitoare intri cu Face ID sau amprentă?" with "Adaugă" and "Nu acum"');
+    const o = await layoutAudit(p, '#passkey-offer');
+    check(!o.overflow && !o.small.length, 'the offer card 390: no overflow, targets >= 44 px', o);
+    await p.click('#passkey-offer-later');
+    await p.waitForSelector('#passkey-offer:empty', { state: 'attached' });
+    await p.reload();
+    await p.waitForSelector('#status[hidden]', { state: 'attached', timeout: 10000 });
+    await wait(300);
+    check(await p.$('#passkey-offer .home-offer') === null, '"Nu acum": the device remembers, the card does not come back');
     await p.goto(`${base}/profile`);
     await p.waitForSelector('#passkeys:not([hidden])');
     check(await p.isVisible('#passkey-add') && !(await p.isHidden('#passkey-empty')), 'the profile: "Face ID / amprentă" with "Adaugă pe acest dispozitiv", no device yet');
@@ -78,6 +89,27 @@ module.exports = {
     await p.goto(`${base}/profile`);
     await p.waitForSelector('#passkey-list .passkey-item');
     check(/folosit/.test(await p.textContent('#passkey-list .passkey-item')), 'the profile shows "folosit …"');
+    // --- another device of the owner: "Adaugă" on Home makes the key there ------------------
+    const d2 = await device(390);
+    await d2.goto(`${base}/login`);
+    await d2.fill('[name=email]', USERS.owner);
+    await d2.fill('[name=password]', PASSWORD);
+    await d2.click('#login-form button[type=submit]');
+    await d2.waitForURL('**/app');
+    await d2.waitForSelector('#passkey-offer-add');
+    await d2.click('#passkey-offer-add');
+    await d2.waitForFunction(() => /de acum intri cu Face ID/.test(document.querySelector('#passkey-offer .message')?.textContent || ''), null, { timeout: 10000 });
+    const two = (await app.api(app.cookies.owner, 'GET', '/api/me/passkeys')).body.passkeys;
+    check((await credentials(d2)).length === 1 && two.length === 2, '"Adaugă" on Home: the key is made on that device, the owner now has two', two.length);
+    await d2.goto(`${base}/app`);
+    await d2.waitForSelector('#status[hidden]', { state: 'attached', timeout: 10000 });
+    await wait(300);
+    check(await d2.$('#passkey-offer .home-offer') === null, 'after "Adaugă" the card does not come back');
+    await d2.context().close();
+    await p.goto(`${base}/app`);
+    await p.waitForSelector('#status[hidden]', { state: 'attached', timeout: 10000 });
+    await wait(300);
+    check(await p.$('#passkey-offer .home-offer') === null, 'a device that signed in with the passkey is not asked');
 
     // --- a temporary password: the passkey instead of a new password ------------------------
     const made = await app.api(app.cookies.owner, 'POST', '/api/team', { name: 'Vali Temp', email: 'vali@x.ro', role: 'member' });
@@ -126,9 +158,13 @@ module.exports = {
     // --- a removed key no longer signs in; an unknown key gets a clear message ---------------
     await p.goto(`${base}/profile`);
     await p.waitForSelector('#passkey-list .passkey-remove');
-    await p.click('#passkey-list .passkey-remove');
-    check(/Sigur/.test(await p.textContent('#passkey-list .passkey-remove')), 'Șterge asks first');
-    await p.click('#passkey-list .passkey-remove');
+    check((await p.$$('#passkey-list .passkey-item')).length === 2, 'the profile lists both devices');
+    for (let n = 2; n > 0; n -= 1) { // this device's key, then the other one
+      await p.click('#passkey-list .passkey-remove');
+      if (n === 2) check(/Sigur/.test(await p.textContent('#passkey-list .passkey-remove')), 'Șterge asks first');
+      await p.click('#passkey-list .passkey-remove');
+      await p.waitForFunction((left) => document.querySelectorAll('#passkey-list .passkey-item').length === left, n - 1);
+    }
     await p.waitForSelector('#passkey-empty:not([hidden])');
     check((await app.api(app.cookies.owner, 'GET', '/api/me/passkeys')).body.passkeys.length === 0, 'removed from the server');
     await logout(p);

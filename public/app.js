@@ -15,7 +15,7 @@
   const { t } = window.I18N;
   const $ = (id) => document.getElementById(id);
 
-  const state = { me: null, home: null, failed: false, pickedItem: null, keyBusy: false, keyMinor: false, expanded: null, newKey: null, programOpen: false };
+  const state = { me: null, home: null, failed: false, pickedItem: null, keyBusy: false, keyMinor: false, expanded: null, newKey: null, programOpen: false, passkeyDevice: false, passkeyOffer: null };
 
   const editor = () => can(state.me, 'events'); // creates events
 
@@ -337,6 +337,48 @@
     $('upcoming-section').hidden = more.length === 0;
     $('upcoming').replaceChildren(...more.map(weekRow));
     renderBackupCard();
+    renderPasskeyOffer();
+  }
+
+  // "Data viitoare intri cu Face ID?": once per device, for a person who signed in with the
+  // password on a device that has Face ID / a fingerprint and no key of theirs yet
+  // (public/passkeys.js deviceState). "Adaugă" makes the key here and now; "Nu acum" is
+  // remembered on the device. A key made elsewhere and synced here answers "already there".
+  function renderPasskeyOffer() {
+    const box = $('passkey-offer');
+    const pk = window.PASSKEYS;
+    if (!pk || !state.passkeyDevice || !state.me || !state.me.user || pk.deviceState(state.me.user.id) || state.passkeyOffer === 'done') {
+      box.replaceChildren();
+      return;
+    }
+    const message = el('p', { class: 'message', role: 'status', 'aria-live': 'polite' });
+    const say = (text, kind) => { message.className = `message${kind ? ` ${kind}` : ''}`; message.textContent = text; };
+    const close = () => { state.passkeyOffer = 'done'; renderPasskeyOffer(); };
+    const add = el('button', {
+      type: 'button', id: 'passkey-offer-add', 'data-icon': 'key', text: t('home.passkeyAdd'),
+      onclick: async () => {
+        add.disabled = true;
+        later.disabled = true;
+        say(t('passkey.adding'));
+        try {
+          await pk.register({ name: pk.deviceName() });
+          say(t('passkey.added'), 'success');
+          setTimeout(close, 4000);
+        } catch (err) {
+          if (err.code === 'passkeyExists') { pk.markDevice(state.me.user.id, 'added'); say(t('home.passkeyHave'), 'success'); setTimeout(close, 4000); return; }
+          say(err.code === 'cancelled' ? t('passkey.cancelled') : (err.message || t('passkey.failed')), 'error');
+          add.disabled = false;
+          later.disabled = false;
+        }
+      },
+    });
+    const later = el('button', { type: 'button', class: 'secondary', id: 'passkey-offer-later', 'data-icon': 'close', text: t('home.passkeyLater'), onclick: () => { pk.markDevice(state.me.user.id, 'later'); close(); } });
+    box.replaceChildren(el('section', { class: 'home-offer', 'aria-labelledby': 'passkey-offer-title' },
+      el('div', { class: 'home-offer-text' },
+        el('p', { class: 'home-offer-title', id: 'passkey-offer-title', text: t('home.passkeyTitle') }),
+        el('p', { class: 'hint', text: t('home.passkeyHint') })),
+      el('div', { class: 'home-offer-actions' }, add, later),
+      message));
   }
 
   // The owner's backup reminder (no backup for 30 days, or never): one quiet line under the
@@ -395,6 +437,8 @@
   (async () => {
     state.me = await window.SHELL.me;
     if (!state.me) throw new Error('me');
+    // Face ID / a fingerprint here? (asked once; the offer card waits for the answer)
+    if (window.PASSKEYS && window.PASSKEYS.supported()) window.PASSKEYS.platformAvailable().then((ok) => { state.passkeyDevice = ok; if (ok && state.home) renderPasskeyOffer(); });
     await load();
     watch();
   })().catch(() => {

@@ -1835,6 +1835,16 @@ main.wide.home-page { max-width: 1120px; }
 .home-backup .backup-card-title { flex: 1 1 12rem; margin: 0; font-weight: 600; font-size: 0.9375rem; }
 .home-backup .button { flex: none; min-height: var(--touch); }
 .home-backup-close { flex: none; width: var(--touch); min-height: var(--touch); padding: 0; justify-content: center; }
+/* "Data viitoare intri cu Face ID?" on Home (once per device): the question, one line of why,
+   "Adaugă" (the one primary action of the card) and "Nu acum". */
+.home-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 24px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.home-offer-text { flex: 1 1 16rem; min-width: 0; }
+.home-offer-title { margin: 0 0 2px; font-weight: 700; overflow-wrap: anywhere; }
+.home-offer .hint { margin: 0; }
+.home-offer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-offer-actions > * { flex: 1 1 auto; min-height: var(--touch); }
+.home-offer .message { flex: 1 1 100%; margin: 0; }
+.home-offer .message:empty { display: none; }
 @media (max-width: 420px) { .home-backup .button { padding-left: 10px; padding-right: 10px; } }
 
 /* --- Operator console (/events/:id/operator) -------------------------------------------- */

@@ -94,7 +94,7 @@ function createPasskeysRouter({ db, auth, config, logger, live, invites }) {
     // A temporary password no longer has to be changed: the passkey is the way in.
     if (req.user.mustChangePassword) clearPending.run(req.user.id, req.adminId);
     logger.info(`User #${req.user.id} added a passkey (admin #${req.adminId})`);
-    res.status(201).json({ passkeys: store.listForUser(req.adminId, req.user.id) });
+    res.status(201).json({ passkeys: store.listForUser(req.adminId, req.user.id), userId: req.user.id });
   });
 
   router.get('/api/me/passkeys', noStore, auth.requireUser, (req, res) => {
