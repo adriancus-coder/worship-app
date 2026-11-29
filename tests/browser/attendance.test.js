@@ -64,7 +64,8 @@ module.exports = {
     await m.fill('#attend-note', 'Until 11');
     await m.click('#team-card .attend-me [data-answer="accepted"]');
     await m.waitForSelector('#team-card .attend-me [data-answer="accepted"][aria-pressed="true"]');
-    check(/1 coming/.test(await m.textContent('#attend-summary')) && /Coming · 1/.test(await m.textContent('#team-card .attend-list')), 'event page: changed to Yes; the summary and the list follow');
+    await m.waitForFunction(() => /1 coming/.test(document.getElementById('attend-summary').textContent) && document.querySelectorAll('#team-card .attend-people .now-person.now-person-accepted').length === 1, null, { timeout: 5000 }).catch(() => null);
+    check(/1 coming/.test(await m.textContent('#attend-summary')) && (await m.locator('#team-card .attend-people .now-person.now-person-accepted').count()) === 1 && (await m.locator('#team-card .now-person-accepted .now-person-name').first().textContent()) !== '', 'event page: changed to Yes; the summary and the circles (green, with the name) follow', { summary: await m.textContent('#attend-summary'), circles: await m.locator('#team-card .now-person').evaluateAll((l) => l.map((x) => x.className)) });
     // "Yes" put the member on Chitară by itself, confirmed; "Maybe" takes them off again; "Yes" again puts them back
     await m.waitForFunction(() => /Guitar|Chitar/.test(document.querySelector('#team-card').textContent));
     const auto = (await app.api(app.cookies.owner, 'GET', `/api/events/${E}/assignments`)).body.assignments.filter((r) => r.userId === memberId);

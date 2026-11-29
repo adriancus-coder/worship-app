@@ -41,7 +41,7 @@ module.exports = {
     await pick('Operator', 'Operator');
     await pick('Voce', 'Prezentator');
     const summary = await l.textContent('#team-edit-summary');
-    check(/0 confirmați · 0 așteaptă · 0 nu poate · 3 netrimise/.test(summary) && (await l.textContent('#tab-team-count')) === '3', `leader: three assigned, not sent yet: "${summary}", the tab counts 3`);
+    check(/0 confirmați · 0 așteaptă · 0 nu pot · 3 netrimise/.test(summary) && (await l.textContent('#tab-team-count')) === '3', `leader: three assigned, not sent yet: "${summary}", the tab counts 3`);
     check(!(await l.isDisabled('#send-schedule')), '"Trimite programarea" is enabled with 3 pending');
     const a = await layoutAudit(l, '#team-panel');
     check(!a.overflow && !a.small.length, 'Echipa tab 375: no overflow, targets >= 44 px', a);
@@ -100,7 +100,7 @@ module.exports = {
     await op.waitForSelector('#team-summary:not([hidden])');
     await op.click('#team-summary'); // the summary opens the Echipa tab
     await op.waitForSelector('#team-card .team-card');
-    check(await op.locator('#team-edit .team-position').count() === 0 && /1 confirmați · 1 așteaptă · 1 nu poate/.test(await op.textContent('#team-summary')), 'operator in the editor: the Echipa tab shows the card (no assigning) and the summary "1 confirmați · 1 așteaptă · 1 nu poate"', await op.textContent('#team-summary'));
+    check(await op.locator('#team-edit .team-position').count() === 0 && /Pe poziții: 1 confirmați · 1 așteaptă · 1 nu pot/.test(await op.textContent('#team-summary')), 'operator in the editor: the Echipa tab shows the card (no assigning) and the summary "1 confirmați · 1 așteaptă · 1 nu poate"', await op.textContent('#team-summary'));
     check((await app.api(app.cookies.operator, 'PUT', `/api/events/${E}/assignments`, { assignments: [] })).status === 403, 'operator: cannot assign (403)');
     // the leader: the declined row stands out with the note; the home summary
     await l.reload();
@@ -109,7 +109,7 @@ module.exports = {
     await l.waitForSelector('.assign-row-declined');
     const declined = await l.evaluate(() => { const r = document.querySelector('.assign-row-declined'); return { text: r.textContent, red: getComputedStyle(r).borderTopColor }; });
     check(/Prezentator/.test(declined.text) && /Sunt plecat/.test(declined.text) && /alege pe altcineva/.test(declined.text), 'leader: the declined row is highlighted with the note and "alege pe altcineva"', declined);
-    check(/1 confirmați · 1 așteaptă · 1 nu poate/.test(await l.textContent('#team-edit-summary')), 'leader summary "1 confirmați · 1 așteaptă · 1 nu poate"');
+    check(/1 confirmați · 1 așteaptă · 1 nu pot/.test(await l.textContent('#team-edit-summary')), 'leader summary "1 confirmați · 1 așteaptă · 1 nu poate"');
     // ✕ asks first; Anulează keeps the row, Scoate takes it off and the person (told before) hears it
     const memberRow = l.locator('#team-panel .assign-row', { hasText: 'Membru' }).first();
     await memberRow.locator('.assign-remove').click();
@@ -129,6 +129,6 @@ module.exports = {
     await l.goto(`${app.url}/app`);
     await laterAnswers(l);
     await l.waitForSelector('.now-team-summary');
-    check(/0 confirmați · 1 așteaptă · 1 nu poate/.test(await l.textContent('.now-team-summary')), 'home card (leader): the team summary (the confirmed member was taken off)');
+    check(/Pe poziții: 0 confirmați · 1 așteaptă · 1 nu pot/.test(await l.textContent('.now-team-summary')), 'home card (leader): the team summary (the confirmed member was taken off)');
   },
 };

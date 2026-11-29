@@ -20,8 +20,33 @@
   const { api, el } = window.PAGE;
   const { t } = window.I18N;
 
-  // "5 confirmați · 1 așteaptă · 1 nu poate", plus "· 3 netrimise" while some were not sent
+  // "5 confirmați · 1 așteaptă · 1 nu pot", plus "· 3 netrimise" while some were not sent;
+  // summaryLabelled says what it counts ("Pe poziții: …") where it stands alone (the event
+  // header, the home card).
   const summaryText = (s) => (s && s.total ? t('assign.summary', { accepted: s.accepted, pending: s.pending, declined: s.declined }) + (s.unsent ? ` · ${t('assign.summaryUnsent', { unsent: s.unsent })}` : '') : t('assign.empty'));
+  const summaryLabelled = (s) => (s && s.total ? t('assign.summaryPositions', { text: summaryText(s) }) : summaryText(s));
+
+  // The team as circles (the home card and the event's Echipa tab): the initials in a circle
+  // coloured by the answer (Vin / Poate / Nu pot / no answer), the first name and the
+  // surname's initial under it, a legend. rows: [{ name, status, note?, positions? }].
+  const initials = (name) => String(name || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
+  const shortName = (name) => { const words = String(name || '').trim().split(/\s+/).filter(Boolean); return words.length > 1 ? `${words[0]} ${words[1][0].toUpperCase()}.` : (words[0] || ''); };
+  function peopleCircles(rows, { label } = {}) {
+    const answer = (s) => t(s === 'pending' ? 'home.noAnswer' : `attend.answers.${s}`);
+    const people = rows.map((r) => ({ name: r.name || r.userName || '', status: r.status || 'pending', note: r.note || null, positions: r.positions || [] }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ro'));
+    return [
+      el('ul', { class: 'now-people', 'aria-label': label || t('home.team') }, ...people.map((p) => el('li', {
+        class: `now-person now-person-${p.status}`,
+        title: `${p.name} · ${answer(p.status)}${p.note ? ` (${p.note})` : ''}${p.positions.length ? ` · ${p.positions.map((x) => window.PAGE.positionLabel(x)).join(', ')}` : ''}`,
+      },
+      el('span', { class: 'now-avatar', 'aria-hidden': 'true', text: initials(p.name) }),
+      el('span', { class: 'now-person-name', 'aria-hidden': 'true', text: shortName(p.name) }),
+      el('span', { class: 'now-dot', 'aria-hidden': 'true' }),
+      el('span', { class: 'sr-only', text: `${p.name}: ${answer(p.status)}${p.note ? ` (${p.note})` : ''}` })))),
+      el('p', { class: 'now-legend', 'aria-hidden': 'true' }, ...['accepted', 'maybe', 'declined', 'pending'].map((s) => el('span', { class: `now-legend-item now-person-${s}` }, el('span', { class: 'now-dot' }), ` ${answer(s)}`))),
+    ];
+  }
 
   function statusPill(row) {
     const status = window.PAGE.assignStatus(row); // 'unsent' until the schedule was sent to them
@@ -50,15 +75,8 @@
       el('div', { class: 'assign-answer' }, answers(['accepted', 'maybe', 'declined'], me && me.status, (status) => onAnswer(status, note.value), (v) => t(`attend.answers.${v}`), t('attend.question')), note));
   }
 
-  // Who answered what: "Vine: Ana, Bob" per answer.
-  function attendList(rows) {
-    return el('ul', { class: 'attend-list' }, ...['accepted', 'maybe', 'declined', 'pending'].map((status) => {
-      const people = rows.filter((r) => r.status === status);
-      return people.length ? el('li', { class: `attend-group attend-${status}` },
-        el('span', { class: `pill assign-pill assign-${status === 'maybe' ? 'pending' : status}`, text: `${t(`attend.status.${status}`)} · ${people.length}` }),
-        el('span', { class: 'attend-names', text: people.map((r) => (r.note ? `${r.userName} (${r.note})` : r.userName)).join(', ') })) : null;
-    }));
-  }
+  // Who answered what: the circles, as on the home card.
+  const attendList = (rows) => el('div', { class: 'attend-people' }, ...peopleCircles(rows, { label: t('attend.heading') }));
 
   const attendSummary = (s) => t('attend.summary', s);
 
@@ -154,11 +172,11 @@
         groups.get(row.positionId).rows.push(row);
       }
       const meIds = new Set(d.me.map((r) => r.id));
-      container.replaceChildren(el('section', { class: 'team-card', 'aria-labelledby': 'team-card-heading' },
-        el('div', { class: 'team-card-head' },
-          el('h2', { id: 'team-card-heading', text: t('assign.heading') }),
-          el('p', { class: 'team-card-summary', text: summaryText(d.summary) })),
+      container.replaceChildren(el('section', { class: 'team-card', 'aria-label': t('assign.heading') },
         attendSection(false),
+        el('div', { class: 'team-card-head' },
+          el('h3', { class: 'team-card-subheading', text: t('assign.positionsHeading') }),
+          el('p', { class: 'team-card-summary', text: summaryText(d.summary) })),
         ...[...groups.values()].map((g) => el('div', { class: 'team-group' },
           el('h3', { text: g.name }),
           el('ul', { class: 'team-group-list' }, ...g.rows.map((row) => el('li', { class: `assign-row assign-row-${row.status}${meIds.has(row.id) ? ' mine' : ''}` },
@@ -283,5 +301,5 @@
     return { load, render, get data() { return state.data; } };
   }
 
-  window.TEAM_CARD = { create, summaryText, answers };
+  window.TEAM_CARD = { create, summaryText, summaryLabelled, peopleCircles, answers };
 })();

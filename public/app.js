@@ -194,22 +194,14 @@
       !picked && picker && items.some((it) => it.type === 'song' && it.songId) ? el('p', { class: 'muted now-key-hint', text: t('home.keyHint') }) : null);
   }
 
-  // The team: a circle with the initials per person, a dot with their answer, a legend.
-  const initials = (name) => String(name || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
-  // "Adrian E." under the circle: the first name and the surname's initial (two Adrians differ)
-  const shortName = (name) => { const words = String(name || '').trim().split(/\s+/).filter(Boolean); return words.length > 1 ? `${words[0]} ${words[1][0].toUpperCase()}.` : (words[0] || ''); };
+  // The team: the circles coloured by each answer (public/team-card.js peopleCircles, the
+  // same as the event's Echipa tab), with a legend.
   function teamBlock() {
     const team = state.home.team || [];
     if (!team.length) return null;
-    const answer = (s) => t(s === 'pending' ? 'home.noAnswer' : `attend.answers.${s}`);
     return el('div', { class: 'now-team' },
       el('p', { class: 'now-section-label', text: t('home.team') }),
-      el('ul', { class: 'now-people', 'aria-label': t('home.team') }, ...team.map((p) => el('li', { class: `now-person now-person-${p.status}`, title: `${p.name} · ${answer(p.status)}${p.positions.length ? ` · ${p.positions.map((x) => window.PAGE.positionLabel(x)).join(', ')}` : ''}` },
-        el('span', { class: 'now-avatar', 'aria-hidden': 'true', text: initials(p.name) }),
-        el('span', { class: 'now-person-name', 'aria-hidden': 'true', text: shortName(p.name) }),
-        el('span', { class: 'now-dot', 'aria-hidden': 'true' }),
-        el('span', { class: 'sr-only', text: `${p.name}: ${answer(p.status)}` })))),
-      el('p', { class: 'now-legend', 'aria-hidden': 'true' }, ...['accepted', 'maybe', 'declined', 'pending'].map((s) => el('span', { class: `now-legend-item now-person-${s}` }, el('span', { class: 'now-dot' }), ` ${answer(s)}`))));
+      ...window.TEAM_CARD.peopleCircles(team, { label: t('home.team') }));
   }
 
   // The person's own slot, first on the board: the invitation ("Participi?" Vin / Poate / Nu
@@ -249,7 +241,7 @@
       state.home.proposalsOpen || (state.home.teamSummary && state.home.teamSummary.total)
         ? el('p', { class: 'board-links' },
           state.home.teamSummary && state.home.teamSummary.total
-            ? el('a', { class: `now-team-summary${state.home.teamSummary.declined ? ' has-declined' : ''}`, href: eventUrl(event), text: window.TEAM_CARD.summaryText(state.home.teamSummary) })
+            ? el('a', { class: `now-team-summary${state.home.teamSummary.declined ? ' has-declined' : ''}`, href: eventUrl(event), text: window.TEAM_CARD.summaryLabelled(state.home.teamSummary) })
             : null,
           state.home.proposalsOpen
             ? el('a', { class: 'pill proposals-badge now-proposals', href: eventUrl(event, '/edit'), text: t('proposals.badge', { n: state.home.proposalsOpen }) })

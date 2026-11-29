@@ -576,7 +576,7 @@
     const editor = seesAll(state.me);
     if (!editor || !team.summary || !team.summary.total) { box.hidden = true; return; }
     box.hidden = false;
-    box.textContent = window.TEAM_CARD.summaryText(team.summary);
+    box.textContent = window.TEAM_CARD.summaryLabelled(team.summary); // "Pe poziții: …": not the invitation's answers
     box.className = `team-summary${team.summary.declined ? ' has-declined' : ''}`;
   }
   $('team-summary').addEventListener('click', () => showEditorTab('team'));
