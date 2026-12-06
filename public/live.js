@@ -146,6 +146,9 @@
     if (!snap) return null;
     return followsProjector() ? { itemId: snap.projector.itemId, step: snap.projector.step, ended: Boolean(snap.projector.ended) } : snap.worship;
   };
+  // The list the followed position moves over: the Program, and, following the projector, the
+  // projector-only items after it (as the projector's own layout; from the snapshot).
+  const viewList = () => (followsProjector() ? [...state.items, ...(state.snap.items || []).filter((it) => it.scope === 'projector')] : state.items);
   // The commands of the followed position. Following someone else's projector is a view only:
   // a move from here (a row, a key, the big view) does nothing.
   const readOnly = () => followsProjector() && !holdsIt();
@@ -403,7 +406,10 @@
             // here, a second tap shows the song (nothing moves on its own)
             if (reply.handover) { showMessage(t('live.projectorOnlyAsked', { title })); return; }
           }
-          send('projector.goto', { itemId: item.id, step: 0 });
+          // on the projector: this page follows the projector, so the song and its sections
+          // are in the middle (the team's position stays where it was)
+          const moved = await send('projector.goto', { itemId: item.id, step: 0 });
+          if (moved.ok) setFollow('projector');
         },
       },
       el('span', { class: 'item-number', 'aria-hidden': 'true', text: '' }),
@@ -489,15 +495,16 @@
       return;
     }
 
-    const index = state.items.indexOf(item);
+    const list = viewList();
+    const index = list.indexOf(item);
     renderEndItem(item);
     // following the projector without holding it: a read-only view of what the church sees
     $('prev-button').disabled = (index === 0 && pos.step === 0 && !pos.ended) || readOnly();
     // After "Sfârșit" the next move is the next item's first step.
-    const following = state.items[index + 1];
-    const after = pos.ended ? (following ? { itemId: following.id, step: 0 } : null) : nextPosition(state.items, pos);
+    const following = list[index + 1];
+    const after = pos.ended ? (following ? { itemId: following.id, step: 0 } : null) : nextPosition(list, pos);
     $('next-button').disabled = !after || readOnly();
-    $('next-button').textContent = after ? t('live.next', { label: window.LIVE.nextText(state.items, pos).label }) : t('live.nextEnd');
+    $('next-button').textContent = after ? t('live.next', { label: window.LIVE.nextText(list, pos).label }) : t('live.nextEnd');
 
     const head = el('header', { class: 'current-head' },
       el('span', { class: `type-badge type-${item.type}`, text: t(`setlist.types.${item.type}`) }),
@@ -563,8 +570,9 @@
     const { pos, item } = current();
     const parts = [];
     if (state.snap.status === 'live' && item) {
-      const i = state.items.indexOf(item);
-      const upcoming = state.items[i + 1];
+      const list = viewList();
+      const i = list.indexOf(item);
+      const upcoming = list[i + 1];
       if (item.type === 'song' && item.song) {
         if (item.transpose) parts.push(el('p', { class: 'muted', text: t('rehearse.keyOriginal', { key: window.NOTATION.chord(item.song.key) || '—' }) }));
         if (item.arrangementResolved && item.arrangementResolved.length > 1) {
@@ -751,15 +759,14 @@
         : (holder && holder.name ? t('live.follow.operator', { name: holder.name }) : t('live.follow.operatorNobody'));
     }
   }
-  for (const b of $('live-follow').querySelectorAll('[data-follow]')) {
-    b.addEventListener('click', () => {
-      if (state.follow === b.dataset.follow) return;
-      state.follow = b.dataset.follow;
-      try { localStorage.setItem(FOLLOW_KEY, state.follow); } catch { /* this session only */ }
-      render();
-      renderProjector();
-    });
+  function setFollow(follow) {
+    if (state.follow === follow) return;
+    state.follow = follow;
+    try { localStorage.setItem(FOLLOW_KEY, state.follow); } catch { /* this session only */ }
+    render();
+    renderProjector();
   }
+  for (const b of $('live-follow').querySelectorAll('[data-follow]')) b.addEventListener('click', () => setFollow(b.dataset.follow));
 
   $('cross-jump').addEventListener('click', () => {
     const snap = state.snap;

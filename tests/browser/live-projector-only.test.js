@@ -42,6 +42,8 @@ module.exports = {
     const st = await app.state();
     check(st.projector.itemId === itemId && st.holder && st.holder.role === 'owner', 'a tap: the owner takes the projector (nobody held it) and the song is on it', { projector: st.projector, holder: st.holder });
     check(/LIVE/.test(await o.textContent('#setlist .projector-only-row')), 'the row carries the LIVE badge');
+    await o.waitForFunction(() => /Numai pe pânză/.test((document.querySelector('#current .current-title') || {}).textContent || ''), null, { timeout: 10000 });
+    check((await o.$$('#current .step-grid li')).length === 1 && (await o.$$('#setlist .live-badge')).length === 1 && !(await o.isDisabled('#end-item-button')), 'the page follows the projector: the song and its sections are in the middle, one LIVE badge in the list, the controls live');
     check((await rows(l)).length === 0, 'the leader still does not see it');
 
     // --- the operator holding the projector sees the group too -----------------------------
@@ -53,6 +55,9 @@ module.exports = {
     await app.takeProjector('operator');
     await op.waitForSelector('#projector-only-heading', { timeout: 10000 });
     check((await rows(op)).length === 1, 'holding the projector, the operator sees the group');
+    const wide = await layoutAudit(op, '#setlist');
+    const covered = await op.evaluate(() => { const b = document.querySelector('#setlist .projector-only-row .op-markers').getBoundingClientRect(); const x = document.querySelector('#setlist .projector-only-row .item-remove').getBoundingClientRect(); return b.right > x.left; });
+    check(!wide.overflow && !wide.small.length && !covered, 'the live list 1024: no overflow, the tags are not under the ✕', { wide, covered });
     await o.waitForFunction(() => document.querySelector('#projector-only-heading'), null, { timeout: 10000 });
     check((await rows(o)).length === 1, 'the owner keeps seeing it without the projector');
 

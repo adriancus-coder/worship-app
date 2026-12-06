@@ -1874,8 +1874,7 @@ main.operator-page { max-width: 1600px; padding-top: 4px; }
 .live-list > li.live-group-heading h3 { margin: 0; font-size: 0.9375rem; }
 .live-list > li.live-group-heading .hint { margin: 2px 0 0; }
 .live-item.projector-only { border-style: dashed; }
-.projector-only-row .live-row { display: flex; align-items: center; gap: 6px; }
-.projector-only-row .live-item { flex: 1 1 auto; min-width: 0; }
+.projector-only-row .live-row > .live-item { min-height: 56px; padding-right: 58px; } /* room for the ✕ (absolute, as on the console) */
 .op-item.on-projector { border: 2px solid var(--accent-fill); background: var(--accent-soft); }
 .op-item.at-worship:not(.on-projector) { border: 2px dashed var(--worship); }
 button.op-item:disabled { opacity: 1; cursor: default; }
