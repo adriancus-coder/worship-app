@@ -152,9 +152,7 @@ module.exports = {
     await op.click('#projector-action');
     await op.waitForSelector('#handover-take:not([hidden])');
     const early = await op.evaluate(() => { const b = document.getElementById('handover-take'); return { text: b.textContent, disabled: b.disabled, line: document.querySelector('#mode-controls .handover-line p').textContent }; });
-    check(/Preia de urgență \([1-5]\)/.test(early.text) && early.disabled && /Cerere trimisă/.test(early.line), 'the operator asks: "Preia de urgență (5)" counting down, not yet pressable', early);
-    await op.waitForFunction(() => !document.getElementById('handover-take').disabled, null, { timeout: 7000 });
-    check((await op.textContent('#handover-take')) === 'Preia de urgență' && await holder() === 'leader', 'after 5 s without an answer: "Preia de urgență" is live, the leader still holds it');
+    check(early.text === 'Preia de urgență' && !early.disabled && /Cerere trimisă/.test(early.line) && await holder() === 'leader', 'the operator asks: "Preia de urgență" is live at once next to "Cerere trimisă", the leader still holds it', early);
     await op.click('#handover-take');
     await op.waitForFunction(() => document.getElementById('mode-banner').dataset.mode === 'split', null, { timeout: 3000 });
     await lp.waitForFunction(() => /de urgență/.test(document.querySelector('#mode-controls .handover-line').textContent), null, { timeout: 3000 });

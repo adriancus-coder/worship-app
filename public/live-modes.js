@@ -50,22 +50,19 @@
     const pick = el('div', { class: 'handover-pick', role: 'group', 'aria-labelledby': 'projector-action', hidden: true });
     const hint = el('p', { class: 'hint mode-hint', 'data-dismiss': 'mode-hint' });
     // The requester's line: "Cerere trimisă… 58 s" + Anulează, or the answer / the notice.
-    // An operator (the screens right) or an owner also gets "Preia de urgență": counting down
-    // 5…1 after the request, then live (projector.take): the holder got stuck or is gone.
+    // An operator (the screens right) or an owner also gets "Preia de urgență", live at once
+    // (projector.take): the holder got stuck or is gone.
     const lineText = el('p');
     const cancel = el('button', { type: 'button', class: 'secondary', onclick: () => send('handover.cancel') });
     const take = el('button', { type: 'button', class: 'secondary danger-text', id: 'handover-take', 'data-icon': 'projector', hidden: true, onclick: () => send('projector.take') });
     const line = el('div', { class: 'handover-line', role: 'status', 'aria-live': 'polite', hidden: true }, lineText, cancel, take);
-    const EMERGENCY_MS = 5000; // lib/live.js
     const canTake = () => Boolean(me && (me.role === 'owner' || me.perms.includes('screens')));
-    const takeSecondsLeft = () => Math.max(0, Math.ceil((pending().requestedAt + EMERGENCY_MS - Date.now()) / 1000));
     function renderTake() {
       const p = pending();
       take.hidden = !(p && mine() && canTake());
       if (take.hidden) return;
-      const left = takeSecondsLeft();
-      take.disabled = left > 0;
-      take.textContent = left > 0 ? t('live.modes.takeIn', { n: left }) : t('live.modes.take');
+      take.disabled = false;
+      take.textContent = t('live.modes.take');
     }
     // The receiver's choice: continue where the projection is, or start from their own place.
     const choiceText = el('p');

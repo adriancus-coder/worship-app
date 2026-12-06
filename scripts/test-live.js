@@ -1061,14 +1061,13 @@ async function main() {
     await settle();
     assert.deepStrictEqual([events.leader.at(-1).type, events.leader.at(-1).byUserId, events.operator.at(-1).type, events.operator.at(-1).by], ['taken', ids.leader, 'taken', 'Lider']);
     assert.strictEqual((await emit(ownerSocket, 'live:join', { eventId: ev.id })).ok, true);
-    // the emergency: the leader holds it and is in the room; the operator asks, nobody
-    // answers; projector.take is refused for 5 s (tooEarly), then takes it; the leader cannot
-    // (not an operator); the holder is told it was an emergency
+    // the emergency: the leader holds it and is in the room; the operator asks and, without
+    // waiting for an answer, takes it at once; the leader cannot (not an operator); without a
+    // request of one's own there is nothing to take; the holder is told it was an emergency
+    assert.strictEqual((await opSend({ type: 'projector.take' })).code, 'noHandover', 'no request of one\'s own: nothing to take');
     reply = await opSend({ type: 'projector.request' });
     assert.strictEqual(reply.handover, 'requested');
-    assert.strictEqual((await opSend({ type: 'projector.take' })).code, 'tooEarly', 'within 5 s: too early');
     assert.strictEqual((await send(lead.socket, { type: 'projector.take' })).code, 'forbidden', 'a leader: never (operators and owners only)');
-    await new Promise((r) => setTimeout(r, 5100));
     reply = await opSend({ type: 'projector.take' });
     assert.strictEqual(reply.ok, true, JSON.stringify(reply));
     snap = await memberAt(version);
