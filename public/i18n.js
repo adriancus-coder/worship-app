@@ -2336,6 +2336,7 @@
       },
       songs: {
         sectionNumbered: '{type} {n}',
+        sectionLabelled: '{type} · {label}',
         sectionTypes: {
           verse: 'Strofa',
           chorus: 'Refren',
@@ -4730,6 +4731,7 @@
       },
       songs: {
         sectionNumbered: '{type} {n}',
+        sectionLabelled: '{type} · {label}',
         sectionTypes: {
           verse: 'Verse',
           chorus: 'Chorus',

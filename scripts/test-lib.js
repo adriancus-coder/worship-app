@@ -1065,9 +1065,18 @@ test('section codes, arrangements and defaults', () => {
 
 test('sectionLabels: numbered verses, repeated types, custom labels, both languages', () => {
   const secs = [{ type: 'verse' }, { type: 'chorus' }, { type: 'verse' }, { type: 'bridge' }, { type: 'tag', label: 'Final lent' }];
-  assert.deepStrictEqual(sectionLabels(secs, (k, v) => t(k, v, 'ro')), ['Strofa 1', 'Refren', 'Strofa 2', 'Punte', 'Final lent']);
-  assert.deepStrictEqual(sectionLabels(secs, (k, v) => t(k, v, 'en')), ['Verse 1', 'Chorus', 'Verse 2', 'Bridge', 'Final lent']);
+  assert.deepStrictEqual(sectionLabels(secs, (k, v) => t(k, v, 'ro')), ['Strofa 1', 'Refren', 'Strofa 2', 'Punte', 'Tag · Final lent']);
+  assert.deepStrictEqual(sectionLabels(secs, (k, v) => t(k, v, 'en')), ['Verse 1', 'Chorus', 'Verse 2', 'Bridge', 'Tag · Final lent']);
   assert.deepStrictEqual(sectionLabels([{ type: 'chorus' }, { type: 'chorus' }], (k, v) => t(k, v, 'ro')), ['Refren 1', 'Refren 2']);
+});
+
+test('sectionLabels: a labelled section shows its type and the label; it neither takes nor gives a number', () => {
+  const ro = (k, v) => t(k, v, 'ro');
+  const secs = [{ type: 'chorus' }, { type: 'verse' }, { type: 'chorus', label: '3x' }, { type: 'outro' }];
+  assert.deepStrictEqual(sectionLabels(secs, ro), ['Refren', 'Strofa 1', 'Refren · 3x', 'Final']);
+  assert.deepStrictEqual(sectionLabels(secs, (k, v) => t(k, v, 'en')), ['Chorus', 'Verse 1', 'Chorus · 3x', 'Outro']);
+  // a plain section keeps its label alone; a label that starts with the type's name is not doubled
+  assert.deepStrictEqual(sectionLabels([{ type: 'other', label: 'Coda' }, { type: 'chorus', label: 'refren' }, { type: 'verse', label: 'Strofa 3' }], ro), ['Coda', 'refren', 'Strofa 3']);
 });
 
 // A live event in a fresh in-memory database: a song V1 C V1 (3 steps) and two verses.
@@ -3766,7 +3775,9 @@ test('whats-new: releases newest first with RO / EN texts, every item says whom 
   assert.deepStrictEqual(forOwner.map((r) => r.items.length), kept.map((r) => r.items.length), 'and every item');
   assert.ok(kept.length < RELEASES.length, 'older releases are gone from the list');
   assert.deepStrictEqual(releasesFor(owner, 'ro', 10, '2027-06-01'), [], 'nothing is new half a year later');
-  assert.ok(forMember.every((r) => r.items.length) && forMember.reduce((n, r) => n + r.items.length, 0) < forOwner.reduce((n, r) => n + r.items.length, 0), 'a member gets fewer items, never an empty release');
+  const restricted = kept.some((r) => r.items.some((it) => !isFor(it, member)));
+  const count = (list) => list.reduce((n, r) => n + r.items.length, 0);
+  assert.ok(forMember.every((r) => r.items.length) && (restricted ? count(forMember) < count(forOwner) : count(forMember) === count(forOwner)), 'a member gets fewer items when some are not for them, never an empty release');
   assert.strictEqual(forMember[0].title, RELEASES.find((r) => r.id === forMember[0].id).title.en, 'in the asked language');
   assert.deepStrictEqual(releasesFor({ role: 'member', perms: [] }, 'ro', 1, day).length, 1, 'limit');
   assert.ok(RELEASES.every((r, i) => i === 0 || RELEASES[i - 1].id > r.id), 'newest first');

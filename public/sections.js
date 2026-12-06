@@ -11,17 +11,24 @@
     .flatMap((root) => [root, `${root}m`]);
 
   // Display labels for an ordered list of sections ({ type, label }).
-  // A custom label wins. Verses are always numbered ("Strofa 1"); other types are
-  // numbered only when the song has more than one of them ("Punte 1", "Punte 2").
+  // A section with its own label shows its type and the label, as written: "Refren · 3x"
+  // (a label that starts with the type's name, "Refren final", or on a plain "Secțiune", shows alone). Verses are
+  // always numbered ("Strofa 1"); other types are numbered only when the song has more
+  // than one of them without a label ("Punte 1", "Punte 2"): a labelled section is told
+  // apart by its label, so it neither takes nor gives a number.
   function sectionLabels(sections, t) {
+    const custom = (s) => (typeof s.label === 'string' ? s.label.trim() : '');
     const totals = {};
-    for (const s of sections) totals[s.type] = (totals[s.type] || 0) + 1;
+    for (const s of sections) if (!custom(s)) totals[s.type] = (totals[s.type] || 0) + 1;
     const seen = {};
     return sections.map((s) => {
-      seen[s.type] = (seen[s.type] || 0) + 1;
-      const custom = typeof s.label === 'string' ? s.label.trim() : '';
-      if (custom) return custom;
       const name = t(`songs.sectionTypes.${s.type}`);
+      const label = custom(s);
+      if (label) {
+        if (s.type === 'other' || label.toLowerCase().startsWith(name.toLowerCase())) return label;
+        return t('songs.sectionLabelled', { type: name, label });
+      }
+      seen[s.type] = (seen[s.type] || 0) + 1;
       if (s.type === 'verse' || totals[s.type] > 1) {
         return t('songs.sectionNumbered', { type: name, n: seen[s.type] });
       }
