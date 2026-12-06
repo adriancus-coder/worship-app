@@ -56,6 +56,24 @@ module.exports = {
     await o.waitForFunction(() => document.querySelector('#projector-only-heading'), null, { timeout: 10000 });
     check((await rows(o)).length === 1, 'the owner keeps seeing it without the projector');
 
+    // --- the owner taps while the operator holds it: asked, then shown on its own ----------
+    check(st.projector.itemId === itemId, 'the projector is still on the song');
+    const back = await app.command({ type: 'projector.goto', itemId: app.seed.items[0], step: 0 }, 'operator');
+    check(back.ok && (await app.state()).projector.itemId === app.seed.items[0], 'the operator moves the projector to the Program');
+    await o.waitForFunction(() => !document.querySelector('#setlist .projector-only-row .live-item.current'), null, { timeout: 10000 });
+    await o.click('#setlist .projector-only-row .live-item');
+    await o.waitForFunction(() => /Ai cerut proiectorul/.test(document.getElementById('live-message').textContent), null, { timeout: 10000 });
+    check(Boolean((await app.state()).handover), 'the tap asks for the projector and says to tap again once it is here');
+    const accepted = await app.command({ type: 'handover.accept' }, 'operator');
+    check(accepted.ok, 'the operator accepts', accepted);
+    await o.waitForFunction(() => document.body.classList.contains('projector-away') === false, null, { timeout: 10000 }).catch(() => null);
+    await wait(500);
+    const got = await app.state();
+    check(got.holder.role === 'owner' && got.projector.itemId === app.seed.items[0], 'the owner holds the projector; nothing moved on its own', { projector: got.projector, holder: got.holder });
+    await o.click('#setlist .projector-only-row .live-item');
+    await o.waitForSelector('#setlist .projector-only-row .live-item.current', { timeout: 10000 });
+    check((await app.state()).projector.itemId === itemId, 'the second tap shows the song');
+
     // --- ✕ takes it off ---------------------------------------------------------------------
     await o.click('#setlist .projector-only-row .item-remove');
     await o.waitForFunction(() => !document.querySelector('#projector-only-heading'), null, { timeout: 10000 });

@@ -398,7 +398,10 @@
         onclick: async () => {
           if (!holdsIt()) {
             const reply = await send('projector.request');
-            if (!reply.ok || reply.handover) return; // asked: the holder decides, the page shows the request
+            if (!reply.ok) return;
+            // asked: the holder decides (the page shows the request); once the projector is
+            // here, a second tap shows the song (nothing moves on its own)
+            if (reply.handover) { showMessage(t('live.projectorOnlyAsked', { title })); return; }
           }
           send('projector.goto', { itemId: item.id, step: 0 });
         },
