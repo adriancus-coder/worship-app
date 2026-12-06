@@ -1,0 +1,65 @@
+'use strict';
+
+// The "Doar pe proiector" group under the Program on the live page: the owner sees it at
+// any time and whoever holds the projector sees it; the leader (not holding it) does not.
+// A tap shows the song on the projector (the owner gets the projector at once when nobody
+// connected holds it); the LIVE badge marks the row; ✕ takes the song off the projector.
+
+const { layoutAudit, wait } = require('./harness');
+
+module.exports = {
+  name: 'live-projector-only',
+  timeout: 120000,
+  async run({ app, signIn, check }) {
+    const { eventId: E } = app.seed;
+    check((await app.command({ type: 'event.start' })).ok, 'the event is live');
+    // a song of its own, put projector-only as the console does (not in the team's Program)
+    const songId = (await app.api(app.cookies.owner, 'POST', '/api/songs', { title: 'Numai pe pânză', song_key: 'E', sections: [{ type: 'verse', content: '[E]Numai pe pânză\n[A]se vede' }] })).body.song.id;
+    const added = await app.command({ type: 'operator.addItem', target: 'projector', item: { type: 'song', songId } });
+    const item = added.ok ? (await app.state()).items.find((it) => it.scope === 'projector' && it.songId === songId) : null;
+    check(Boolean(item), 'a projector-only song is on the event', added);
+    const itemId = item.id;
+    const rows = (p) => p.$$('#setlist .projector-only-row');
+    const heading = (p) => p.$('#projector-only-heading');
+
+    // --- the leader, not holding the projector: the Program as before ----------------------
+    const l = await signIn('leader', { width: 390 });
+    await l.goto(`${app.url}/events/${E}/live`);
+    await l.waitForSelector('#setlist .live-item');
+    await wait(300);
+    check((await heading(l)) === null && (await rows(l)).length === 0 && !(await l.textContent('#setlist')).includes('Numai pe pânză'), 'the leader does not see the projector-only song');
+
+    // --- the owner: the group, a tap puts it on the projector ------------------------------
+    const o = await signIn('owner', { width: 390 });
+    await o.goto(`${app.url}/events/${E}/live`);
+    await o.waitForSelector('#projector-only-heading');
+    const row = (await rows(o))[0];
+    check(Boolean(row) && (await rows(o)).length === 1 && /DOAR PROIECTOR/.test(await row.textContent()) && /Numai pe pânză/.test(await row.textContent()), 'the owner sees "Doar pe proiector" with the song and its tag');
+    const a = await layoutAudit(o, '#setlist');
+    check(!a.overflow && !a.small.length, 'the live list 390: no overflow, targets >= 44 px', a);
+    await o.click('#setlist .projector-only-row .live-item');
+    await o.waitForSelector('#setlist .projector-only-row .live-item.current', { timeout: 10000 });
+    const st = await app.state();
+    check(st.projector.itemId === itemId && st.holder && st.holder.role === 'owner', 'a tap: the owner takes the projector (nobody held it) and the song is on it', { projector: st.projector, holder: st.holder });
+    check(/LIVE/.test(await o.textContent('#setlist .projector-only-row')), 'the row carries the LIVE badge');
+    check((await rows(l)).length === 0, 'the leader still does not see it');
+
+    // --- the operator holding the projector sees the group too -----------------------------
+    const op = await signIn('operator', { width: 1024 });
+    await op.goto(`${app.url}/events/${E}/live`);
+    await op.waitForSelector('#setlist .live-item');
+    await wait(300);
+    check((await heading(op)) === null, 'the operator without the projector: no group');
+    await app.takeProjector('operator');
+    await op.waitForSelector('#projector-only-heading', { timeout: 10000 });
+    check((await rows(op)).length === 1, 'holding the projector, the operator sees the group');
+    await o.waitForFunction(() => document.querySelector('#projector-only-heading'), null, { timeout: 10000 });
+    check((await rows(o)).length === 1, 'the owner keeps seeing it without the projector');
+
+    // --- ✕ takes it off ---------------------------------------------------------------------
+    await o.click('#setlist .projector-only-row .item-remove');
+    await o.waitForFunction(() => !document.querySelector('#projector-only-heading'), null, { timeout: 10000 });
+    const after = await app.state();
+    check(!(after.items || []).some((it) => it.id === itemId) && (await rows(op)).length === 0, '✕: the song is gone from the projector list everywhere');
+  },
+};

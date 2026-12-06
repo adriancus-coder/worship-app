@@ -373,7 +373,51 @@
         open ? programme.box(item, { hint: live ? t('live.previewHintLive') : true }) : null);
     }));
     if (!state.items.length) $('setlist').replaceChildren(el('li', { class: 'muted', text: t('setlist.empty') }));
+    $('setlist').append(...projectorOnlyRows());
     showPressHint();
+  }
+
+  // Whoever holds the projector, and the owner (who sees everything, so any problem can be
+  // sorted from here), gets the projector-only items (put from the console or the live
+  // page, never in the team's Program) under the Program, as on the console. A tap shows
+  // one on the projector (the owner asks for the projector first when someone else holds
+  // it); ✕ takes it off. Only while the event is live; the team's page stays as it is.
+  function projectorOnlyRows() {
+    const snap = state.snap;
+    if (!snap || snap.status !== 'live' || !state.me || !(state.me.user.role === 'owner' || holdsIt())) return [];
+    const list = (snap.items || []).filter((it) => it.scope === 'projector');
+    if (!list.length) return [];
+    const heading = el('li', { class: 'live-group-heading pane-heading', role: 'presentation' },
+      el('h3', { id: 'projector-only-heading', text: t('live.projectorOnlyHeading') }),
+      el('p', { class: 'hint', text: t('live.projectorOnlyOwnerHint') }));
+    return [heading, ...list.map((item) => {
+      const onProjector = snap.projector.itemId === item.id;
+      const title = itemTitle(item);
+      const main = el('button', {
+        type: 'button', class: `live-item projector-only${onProjector ? ' current' : ''}`, 'aria-current': onProjector ? 'step' : null,
+        onclick: async () => {
+          if (!holdsIt()) {
+            const reply = await send('projector.request');
+            if (!reply.ok || reply.handover) return; // asked: the holder decides, the page shows the request
+          }
+          send('projector.goto', { itemId: item.id, step: 0 });
+        },
+      },
+      el('span', { class: 'item-number', 'aria-hidden': 'true', text: '' }),
+      el('span', { class: 'item-text' },
+        el('span', { class: 'op-item-top' },
+          el('span', { class: `type-badge type-${item.type}`, text: t(`setlist.types.${item.type}`) }),
+          el('span', { class: 'op-markers' },
+            el('span', { class: 'pill projector-pill', text: t('operator.tags.projectorOnly') }),
+            onProjector ? el('span', { class: 'live-badge', text: t('live.liveBadge') }) : null)),
+        el('span', { class: 'item-title', text: title }),
+        item.type === 'song' && item.displayKey ? el('span', { class: 'item-sub item-key', text: t('options.songKeyShort', { key: window.NOTATION.chord(item.displayKey) }) }) : null));
+      const remove = el('button', {
+        type: 'button', class: 'secondary item-remove icon-button', 'aria-label': t('operator.tags.removeLabel', { title }),
+        onclick: () => send('operator.removeItem', { itemId: item.id }),
+      }, el('span', { 'aria-hidden': 'true', text: '✕' }));
+      return el('li', { class: 'projector-only-row' }, el('div', { class: 'live-row' }, main, remove));
+    })];
   }
 
   // The visible way to arrange a song from the Program (the long press is a shortcut).
