@@ -1986,6 +1986,17 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .screen-picker[hidden] { display: none; }
 .screen-picker-group { display: flex; }
 .screen-picker-group > button { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 6px 12px; }
+/* "Ecrane de traducere" (the console, the live page): one row per screen fixed on the
+   translation: its name with the online dot, the languages as a selection control. */
+.translation-screens { display: flex; flex-direction: column; gap: 6px; }
+.translation-screens[hidden] { display: none; }
+.translation-screens-rows { display: flex; flex-direction: column; gap: 6px; }
+.translation-screen-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.translation-screen-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.translation-screen-langs { display: flex; }
+.translation-screen-langs > button { min-height: var(--touch); padding: 6px 12px; }
+.translation-screen-note { flex: 1 1 100%; margin: 0; }
+.translation-screens-hint { margin: 0; }
 .screen-picker-hint { flex: 1 0 100%; margin: 0; }
 .cross-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; padding: 6px 6px 6px 12px; border: 2px dashed var(--worship); border-radius: var(--radius); }
 .cross-line[hidden] { display: none; }

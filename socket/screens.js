@@ -165,10 +165,11 @@ function createScreensHub({ db, logger, config }) {
     return forScreen({ ...idleFrame(adminId), version: frame.version }, socket);
   }
 
-  // The church's screens with their online state, for the pages' "Pe ce ecrane".
+  // The church's screens with their online state, for the pages' "Pe ce ecrane" and, with
+  // what each one shows ("Ce arată acest ecran"), their "Ecrane de traducere".
   function screenList(adminId) {
     const online = onlineIds(adminId);
-    return screens.list(adminId).map((s) => ({ id: s.id, name: s.name, online: online.has(s.id) }));
+    return screens.list(adminId).map((s) => ({ id: s.id, name: s.name, online: online.has(s.id), fixedSource: s.fixedSource, fixedLang: s.fixedLang, textSize: s.textSize }));
   }
 
   // "Ecran de test" (calibrating the projector): a special frame for ONE screen, with the
@@ -232,9 +233,10 @@ function createScreensHub({ db, logger, config }) {
     return onlineIds(adminId).size;
   }
 
-  // The watchers: how many screens are connected, and the list for "Pe ce ecrane".
+  // The watchers: how many screens are connected, the list for "Pe ce ecrane" and the bridge's
+  // languages for "Ecrane de traducere".
   function sendCount(adminId) {
-    if (mainIo) mainIo.to(watchersRoom(adminId)).emit('projector:screens', { count: screenCount(adminId), screens: screenList(adminId) });
+    if (mainIo) mainIo.to(watchersRoom(adminId)).emit('projector:screens', { count: screenCount(adminId), screens: screenList(adminId), translation: translationInfo(adminId) });
   }
 
   // A screen was created, renamed or revoked (routes/screens.js): the watchers hear of it.
@@ -250,6 +252,7 @@ function createScreensHub({ db, logger, config }) {
       frame: frameFor(adminId),
       screens: screenCount(adminId),
       screenList: screenList(adminId), // every screen of the church, online or not ("Pe ce ecrane")
+      translation: translationInfo(adminId), // the bridge's languages ("Ecrane de traducere")
       videoStatus: [...(videoStatus.get(adminId) || new Map()).values()],
       logoUrl: logoUrl(adminId), // for pages that compute frames themselves (public/frames.js)
       safeMargin: settings.safeMargin(adminId), // the same pages' frames carry it too

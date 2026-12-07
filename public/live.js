@@ -676,6 +676,9 @@
   const projector = { screens: 0, logoUrl: null, frame: null, safeMargin: null };
   // "Pe ce ecrane": which screens show the projection (hidden with fewer than two screens).
   const screenPicker = window.SCREEN_PICKER.create($('screen-picker'), { send, t, el });
+  // "Ecrane de traducere" (the screens right): the screens fixed on the translation, their
+  // language picked live.
+  const translationScreens = window.TRANSLATION_SCREENS.create($('translation-screens'), { t, el, api, canManage: () => Boolean(state.me && window.PAGE.can(state.me, 'screens')) });
   const backgroundButton = window.BG_PICKER.liveButton($('bg-live'), { send });
   // The corner clock (clock.set: show / corner / size; key K toggles it).
   const clockPanel = window.CLOCK_PANEL.create($('clock-panel'), { t, el, onChange: (patch) => send('clock.set', patch) });
@@ -793,6 +796,7 @@
       projector.screens = reply.screens;
       videoPanel.setScreens(reply.screens);
       screenPicker.setScreens(reply.screenList || []);
+      translationScreens.set(reply.screenList || [], reply.translation);
       if (reply.videoStatus && reply.videoStatus.length) videoPanel.status(reply.videoStatus);
       renderProjector();
       if (Number.isInteger(reply.safeMargin)) projector.safeMargin = reply.safeMargin;
@@ -825,6 +829,7 @@
       $('live-translation-sources').hidden = true;
     }
     if (me) modes.setMe(me.user); // the handover flow depends on who this page is
+    translationScreens.refresh(); // "Ecrane de traducere" is the screens right's
     state.me = me; // the lyrics sheet: "Salvează în bibliotecă" needs the library right
     state.leader = Boolean(me && me.user.role === 'leader');
     if (state.leader && !['full', 'compact'].includes(state.view)) state.openLyrics = true;
@@ -1180,10 +1185,10 @@
       },
     });
     state.client.socket.on('projector:frame', showServerFrame);
-    state.client.socket.on('projector:screens', ({ count, screens }) => {
+    state.client.socket.on('projector:screens', ({ count, screens, translation }) => {
       projector.screens = count;
       videoPanel.setScreens(count);
-      if (screens) screenPicker.setScreens(screens);
+      if (screens) { screenPicker.setScreens(screens); translationScreens.set(screens, translation); }
       renderProjector();
     });
     state.client.socket.on('projector:video-status', (status) => videoPanel.status(status));
