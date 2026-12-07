@@ -134,6 +134,8 @@
       const head = el('p', { class: 'bridge-state' }, dot,
         el('span', { text: conn.live ? t('bridge.connected') : t('bridge.offline') }),
         langs ? el('span', { class: 'bridge-langs', text: t('bridge.connectedTo', { languages: langs }) }) : null);
+      // connected by the app itself (Settings → "Trimite automat cântările la traducere")
+      const auto = conn.auto ? el('p', { class: 'bridge-hint bridge-auto-note', text: t('bridge.autoConnected') }) : null;
 
       const dirIn = toggle('bridge-dir-in', conn.dirIn, t('bridge.dirIn'), t('bridge.dirInHint'), () => {
         call('POST', '/switches', { dirIn: !conn.dirIn, dirOut: conn.dirOut });
@@ -145,7 +147,7 @@
       const revoke = el('button', { type: 'button', class: 'secondary', 'data-icon': 'unlink', disabled: busy, text: t('bridge.disconnect'),
         onclick: () => { if (window.confirm(t('bridge.disconnectConfirm'))) call('POST', '/disconnect'); } });
 
-      return el('div', { class: 'bridge-connected' }, head, dirIn, dirOut, el('div', { class: 'form-actions' }, revoke));
+      return el('div', { class: 'bridge-connected' }, head, auto, dirIn, dirOut, el('div', { class: 'form-actions' }, revoke));
     }
 
     function render() {

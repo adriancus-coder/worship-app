@@ -158,10 +158,11 @@ app.use(createPushRouter({ auth, logger, push }));
 // The notifications centre: rows + pushes for the team events; the hooks of the live hub and
 // the assignments router; a minute tick for the day-before reminders (idempotent).
 const notifications = createNotifications({ db, logger, push });
-liveHooks.onLiveStarted = (adminId, eventId) => notifications.onLiveStarted(adminId, eventId);
+liveHooks.onLiveStarted = (adminId, eventId) => { notifications.onLiveStarted(adminId, eventId); bridge.autoConnect(adminId, eventId); };
 liveHooks.onSetlistChanged = (adminId, eventId) => { notifications.onSetlistChanged(adminId, eventId); bridge.onSetlistChanged(adminId, eventId); };
-// The bridge sends the current song section to Sanctuary Voice on every main-position change.
-liveHooks.onLiveChanged = (adminId, eventId) => bridge.onLiveChanged(adminId, eventId);
+// The bridge sends the current song section to Sanctuary Voice on every main-position change
+// (and, with "Trimite automat cântările la traducere" on, retries the automatic connection).
+liveHooks.onLiveChanged = (adminId, eventId) => { bridge.onLiveChanged(adminId, eventId); bridge.autoConnect(adminId, eventId); };
 unavailabilityHooks.onAdded = ({ req, range }) => notifications.onUnavailable(req.adminId, req.user, range).catch((err) => logger.error('unavailable notification failed', err));
 assignmentHooks.onRemoved = ({ req, event, rows }) => notifications.onRemoved(req.adminId, event, rows).catch((err) => logger.error('removed notification failed', err));
 assignmentHooks.onAccepted = ({ req, event, row }) => notifications.onAccepted(req.adminId, event, row).catch((err) => logger.error('accepted notification failed', err));
