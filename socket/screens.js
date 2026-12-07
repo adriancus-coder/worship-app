@@ -38,6 +38,10 @@ function createScreensHub({ db, logger, config }) {
   // The latest translated text for the projector's translation source (bridge, SV -> worship):
   // (adminId, eventId, lang) -> { lines, partial } or null. Set by the bridge (lib/bridge).
   let translationSource = () => null;
+  // The church's bridge, for the screens fixed on the translation: (adminId) ->
+  // { connected, live, eventId, dirIn, languages }. Set by the bridge (lib/bridge).
+  let translationInfoFn = () => ({ connected: false, live: false, eventId: null, dirIn: false, languages: [] });
+  const translationInfo = (adminId) => translationInfoFn(adminId);
   let nsp = null;
   let mainIo = null;
 
@@ -257,6 +261,14 @@ function createScreensHub({ db, logger, config }) {
   function setTranslationSource(fn) {
     translationSource = typeof fn === 'function' ? fn : (() => null);
   }
+  function setTranslationInfo(fn) {
+    if (typeof fn === 'function') translationInfoFn = fn;
+  }
+
+  // "Ce arată acest ecran" changed for a screen (routes/screens.js): the watchers hear of it.
+  function displayChanged(adminId, screenId) {
+    sendCount(adminId);
+  }
 
   // Where the video is, for a pause: the furthest position any screen reported.
   function lastVideoPosition(adminId) {
@@ -329,7 +341,7 @@ function createScreensHub({ db, logger, config }) {
   // pages compute the same frames offline) and the editor's "Implicit (…)".
   const backgroundsFor = (adminId, eventId, override) => backgrounds.forEvent(adminId, eventId, override);
 
-  return { attach, update, marginChanged, testPattern, showsPattern, frameFor, onlineIds, revoked, listChanged, suspend, watch, setVideoHandler, setTranslationSource, lastVideoPosition, backgroundsFor };
+  return { attach, update, marginChanged, testPattern, showsPattern, frameFor, onlineIds, revoked, listChanged, suspend, watch, setVideoHandler, setTranslationSource, setTranslationInfo, translationInfo, displayChanged, lastVideoPosition, backgroundsFor };
 }
 
 module.exports = { NAMESPACE, screensRoom, createScreensHub };

@@ -3,7 +3,7 @@
 const express = require('express');
 const { requirePerm } = require('../lib/roles');
 const { createFailureLimiter, createRequestLimiter } = require('../lib/rate-limit');
-const { validateScreenName, createScreenStore } = require('../lib/screens');
+const { validateScreenName, validateDisplay, createScreenStore } = require('../lib/screens');
 const { parseSafeMargin, createAdminSettings } = require('../lib/admin-settings');
 
 const TEN_MINUTES = 10 * 60 * 1000;
@@ -116,7 +116,22 @@ function createScreensRouter({ db, auth, config, logger, screensHub }) {
   router.get('/api/screens', (req, res) => {
     const online = screensHub.onlineIds(req.adminId);
     // baseUrl: the address of the projector page ("adresa proiectorului"), null -> the page's origin.
-    res.json({ screens: screens.list(req.adminId).map((s) => ({ ...s, online: online.has(s.id), testPattern: screensHub.showsPattern(s.id) })), baseUrl: config.PUBLIC_BASE_URL, safeMargin: settings.safeMargin(req.adminId) });
+    // translation: the bridge's target languages for "Ce arată acest ecran" (empty: no bridge yet).
+    res.json({ screens: screens.list(req.adminId).map((s) => ({ ...s, online: online.has(s.id), testPattern: screensHub.showsPattern(s.id) })), baseUrl: config.PUBLIC_BASE_URL, safeMargin: settings.safeMargin(req.adminId), translation: screensHub.translationInfo(req.adminId) });
+  });
+
+  // "Ce arată acest ecran" { source: '' | 'translation', lang?, textSize?: 's' | 'm' | 'l' }:
+  // '' follows the projector (as before); 'translation' fixes the screen on the live
+  // translation in that language, flowing, at that size. The main projector source never changes.
+  router.put('/api/screens/:id/display', (req, res) => {
+    const id = screenId(req);
+    if (!id || !screens.get(req.adminId, id)) return res.status(404).json({ error: req.t('errors.screenNotFound') });
+    const display = validateDisplay(req.body, req.t);
+    if (display.error) return res.status(400).json({ error: display.error });
+    screens.setDisplay(req.adminId, id, display.value);
+    screensHub.displayChanged(req.adminId, id);
+    logger.info(`Screen #${id} shows ${display.value.source === 'translation' ? `the translation in ${display.value.lang} (${display.value.textSize})` : 'the projector'} (user #${req.user.id}, admin #${req.adminId})`);
+    res.json({ screen: { ...screens.get(req.adminId, id), online: screensHub.onlineIds(req.adminId).has(id) }, translation: screensHub.translationInfo(req.adminId) });
   });
 
   router.put('/api/screens/:id', (req, res) => {

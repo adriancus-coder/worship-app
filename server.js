@@ -99,6 +99,8 @@ const { io: ioClient } = require('socket.io-client');
 const bridge = createBridge({ db, config, logger, ioClient, screensHub });
 // The projector's translation source reads its live text from the bridge (SV -> worship).
 screensHub.setTranslationSource((adminId, eventId, lang) => bridge.translationFor(adminId, eventId, lang));
+// The screens fixed on the translation ("Ce arată acest ecran") read the bridge's languages.
+screensHub.setTranslationInfo((adminId) => bridge.translationInfo(adminId));
 
 const app = express();
 app.disable('x-powered-by');

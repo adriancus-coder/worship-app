@@ -12,7 +12,7 @@
   const $ = (id) => document.getElementById(id);
   const REFRESH_MS = 15000;
 
-  const state = { screens: null, baseUrl: null, safeMargin: 5, renaming: null, revoking: null, addressOpen: new Set() };
+  const state = { screens: null, baseUrl: null, safeMargin: 5, renaming: null, revoking: null, addressOpen: new Set(), translation: { connected: false, languages: [] } };
 
   // "Adresa proiectorului" (the code way): PUBLIC_BASE_URL when set, else this page's origin.
   const origin = () => state.baseUrl || window.location.origin;
@@ -60,6 +60,9 @@
         el('button', { type: 'button', class: 'secondary', 'data-icon': 'close', text: t('screens.revoke'), 'aria-label': t('screens.revokeLabel', { name: screen.name }), onclick: () => openRevoke(screen) })),
       // "Ecran de test": the calibration pattern on that screen, with "Aplică n %" under it.
       screen.testPattern ? patternPanel(screen) : null,
+      // "Ce arată acest ecran": the projector (as before) or the translation in one language, and
+      // the text size of the translation.
+      displayControl(screen),
       // "Margine de siguranță": this screen's own value or the church default (settings).
       marginControl(screen),
       // "Linkul ecranului": to open on the projector PC (copy / email / share).
@@ -92,6 +95,53 @@
       el('span', { class: 'hint', text: t('screens.patternHint') }),
       el('div', { class: 'pattern-apply', role: 'group', 'aria-label': t('screens.patternApplyLabel') },
         ...[2, 4, 6, 8, 10].map((n) => el('button', { type: 'button', class: screen.safeMargin === n ? '' : 'secondary', 'data-apply': String(n), text: t('screens.patternApply', { n }), onclick: () => apply(n) }))),
+      message);
+  }
+
+  // "Urmează proiectorul" or "Traducere · <limbă>" per language of the connected bridge (a saved
+  // language the bridge does not offer stays selectable, marked as waiting), and the text size.
+  function displayControl(screen) {
+    const languages = [...state.translation.languages];
+    if (screen.fixedLang && !languages.includes(screen.fixedLang)) languages.push(screen.fixedLang);
+    const langName = (code) => code.toUpperCase();
+    const source = el('select', { 'aria-label': t('screens.displayLabelFor', { name: screen.name }), 'data-display': String(screen.id) },
+      el('option', { value: '', text: t('screens.displayFollow') }),
+      ...languages.map((code) => el('option', { value: code, text: t('screens.displayTranslation', { lang: langName(code) }) })),
+      !languages.length ? el('option', { value: '?', text: t('screens.displayTranslationNone'), disabled: 'disabled' }) : null);
+    source.value = screen.fixedSource === 'translation' && screen.fixedLang ? screen.fixedLang : '';
+    const size = el('select', { 'aria-label': t('screens.sizeLabelFor', { name: screen.name }), 'data-size': String(screen.id) },
+      ...['s', 'm', 'l'].map((v) => el('option', { value: v, text: t(`screens.size_${v}`) })));
+    size.value = screen.textSize || 'm';
+    size.hidden = screen.fixedSource !== 'translation';
+    const message = el('span', { class: 'message', role: 'status' });
+    const fixed = screen.fixedSource === 'translation';
+    const waiting = fixed && !state.translation.connected;
+    const unavailable = fixed && state.translation.connected && !state.translation.languages.includes(screen.fixedLang);
+    const note = waiting ? t('screens.displayWaiting') : unavailable ? t('screens.displayUnavailable', { lang: langName(screen.fixedLang || '') }) : '';
+    const save = async () => {
+      const lang = source.value === '' || source.value === '?' ? null : source.value;
+      const res = await api(`/api/screens/${screen.id}/display`, { method: 'PUT', body: { source: lang ? 'translation' : '', lang: lang || undefined, textSize: size.value } });
+      if (!res.ok) {
+        message.className = 'message error';
+        message.textContent = res.body.error || t('common.networkError');
+        return;
+      }
+      state.screens = state.screens.map((s) => (s.id === screen.id ? { ...s, ...res.body.screen, testPattern: s.testPattern } : s));
+      if (res.body.translation) state.translation = res.body.translation;
+      render();
+      const row = document.querySelector(`[data-display="${screen.id}"]`);
+      if (row) {
+        const out = row.closest('.screen-display').querySelector('.message');
+        out.className = 'message success';
+        out.textContent = lang ? t('screens.displaySavedTranslation', { name: screen.name, lang: langName(lang) }) : t('screens.displaySavedFollow', { name: screen.name });
+      }
+    };
+    source.addEventListener('change', save);
+    size.addEventListener('change', save);
+    return el('div', { class: 'screen-display' },
+      el('label', { class: 'screen-display-field' }, el('span', { class: 'hint', text: t('screens.displayLabel') }), source),
+      el('label', { class: 'screen-display-field', hidden: size.hidden ? 'hidden' : null }, el('span', { class: 'hint', text: t('screens.sizeLabel') }), size),
+      note ? el('span', { class: 'hint screen-display-note', text: note }) : null,
       message);
   }
 
@@ -150,6 +200,7 @@
     state.screens = res.body.screens;
     state.baseUrl = res.body.baseUrl || null;
     if (Number.isInteger(res.body.safeMargin)) state.safeMargin = res.body.safeMargin;
+    if (res.body.translation) state.translation = res.body.translation;
     render();
     renderAddress();
   }
