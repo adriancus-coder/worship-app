@@ -65,7 +65,16 @@ function createSettingsRouter({ db, auth, config, logger, screensHub, live, stor
       email: email.status(), // { enabled, from }
       pexels: pexels ? pexels.status() : { enabled: false }, // { enabled } (lib/pexels.js)
       ai: ai ? ai.status(req.adminId) : { enabled: false }, // { enabled, model, used, limit } (lib/ai.js)
+      bridgeAuto: settings.bridgeAuto(req.adminId), // "Trimite automat cântările la traducere"
     });
+  });
+
+  // "Trimite automat cântările la traducere" (Settings → Sanctuary Voice, the owner): { on }.
+  router.put('/api/settings/bridge-auto', ownerOnly, (req, res) => {
+    const on = (req.body || {}).on;
+    if (typeof on !== 'boolean') return res.status(400).json({ error: req.t('errors.badRequest') });
+    settings.set(req.adminId, 'bridge_auto', on ? 'on' : 'off');
+    res.json({ bridgeAuto: on });
   });
 
   // "Trimite un email de test": to the owner's own address. 503 while email is disabled.

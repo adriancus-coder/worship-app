@@ -58,6 +58,7 @@
     renderService(res.body.service);
     renderEmail(res.body.email);
     renderPexels(res.body.pexels);
+    renderBridgeAuto(res.body.bridgeAuto);
     renderAi(res.body.ai);
     loadPairing();
     renderBackup(res.body.backup);
@@ -262,7 +263,24 @@
     $('sv-lost').hidden = !lost;
     $('sv-form').hidden = paired;
     $('sv-paired-actions').hidden = !(paired || lost);
+    // the address the church is paired with (a test address can differ from the public one)
+    $('sv-address').hidden = !(paired || lost);
+    $('sv-address').textContent = paired || lost ? t('settings.svAddress', { url: pairing.svBaseUrl || '' }) : '';
+    // "Trimite automat cântările la traducere": only with a pairing (lib/bridge autoConnect)
+    $('sv-auto-row').hidden = !paired;
   }
+  // The switch's state (GET /api/settings bridgeAuto); the row shows only when paired.
+  function renderBridgeAuto(on) {
+    $('sv-auto').setAttribute('aria-pressed', String(Boolean(on)));
+  }
+  $('sv-auto').addEventListener('click', async () => {
+    const on = $('sv-auto').getAttribute('aria-pressed') !== 'true';
+    const res = await api('/api/settings/bridge-auto', { method: 'PUT', body: { on } });
+    const msg = $('sv-message');
+    msg.className = `message ${res.ok ? 'success' : 'error'}`;
+    msg.textContent = res.ok ? t(res.body.bridgeAuto ? 'settings.svAutoSavedOn' : 'settings.svAutoSavedOff') : (res.body.error || t('common.networkError'));
+    if (res.ok) renderBridgeAuto(res.body.bridgeAuto);
+  });
   $('sv-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const msg = $('sv-message');
