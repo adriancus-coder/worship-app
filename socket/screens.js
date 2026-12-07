@@ -10,7 +10,7 @@ const { createScreenStore } = require('../lib/screens');
 const { createLiveStore } = require('../lib/live');
 const { createEventStore } = require('../lib/events');
 const { createAdminSettings } = require('../lib/admin-settings');
-const { projectorFrame } = require('../lib/projector');
+const { projectorFrame, clockFrame } = require('../lib/projector');
 const { parseVideoUrl, playable, createMediaSigner } = require('../lib/media');
 const { createBackgroundStore } = require('../lib/backgrounds');
 
@@ -121,12 +121,48 @@ function createScreensHub({ db, logger, config }) {
 
   const isTarget = (targets, screenId) => targets === null || targets.includes(screenId);
 
-  // The frame for one screen: the live frame when it is a target, else the idle screen (its
-  // own margin either way; the live version, so the screen knows how fresh it is).
+  const idleFrame = (adminId) => projectorFrame(null, null, null, { logoUrl: logoUrl(adminId), clock: clockDefaults(adminId), safeMargin: settings.safeMargin(adminId), fitMin: config.LYRICS_FIT_MIN_PCT });
+
+  // A screen fixed on the translation ("Ce arată acest ecran", migration 069): its own frame,
+  // the translated text in its language, flowing (kind 'translation', flow: true), whenever
+  // the live event has a bridge with dir_in on and the bridge offers that language, whatever
+  // the main projector source is and whatever "Pe ce ecrane" says. Otherwise (no live event,
+  // no bridge, dir_in off, the language gone): the idle screen. Text older than the screen's
+  // last language change is not replayed (langSince): it continues from the live edge.
+  function translationFrameFor(adminId, socket, version) {
+    const eventId = live.liveEventId(adminId);
+    const info = translationInfo(adminId);
+    const lang = socket.data.fixedLang;
+    if (!eventId || !info.connected || info.eventId !== eventId || !info.dirIn || !lang || !info.languages.includes(lang)) {
+      return forScreen({ ...idleFrame(adminId), version }, socket);
+    }
+    const text = translationSource(adminId, eventId, lang);
+    const fresh = text && (text.at || 0) >= (socket.data.langSince || 0) ? text : null;
+    const state = live.snapshot(adminId, eventId);
+    return forScreen({
+      kind: 'translation', flow: true, textSize: socket.data.textSize || 'm', lang,
+      lines: fresh && Array.isArray(fresh.lines) ? fresh.lines : [], partial: Boolean(fresh && fresh.partial), entryId: fresh && fresh.entryId ? fresh.entryId : null,
+      version, eventId, background: null, clock: clockFrame(state ? state.clock : null, 'translation'),
+      safeMargin: settings.safeMargin(adminId), fitMin: config.LYRICS_FIT_MIN_PCT,
+    }, socket);
+  }
+
+  // What the translation screens would show now, for update()'s "did anything change" key.
+  function translationKey(adminId) {
+    const fixed = socketsOf(adminId).filter((s) => s.data.fixedSource === 'translation');
+    if (!fixed.length) return '';
+    const eventId = live.liveEventId(adminId);
+    const info = translationInfo(adminId);
+    return JSON.stringify([info, fixed.map((s) => [s.data.screenId, s.data.fixedLang, s.data.textSize, s.data.langSince, eventId ? translationSource(adminId, eventId, s.data.fixedLang) : null])]);
+  }
+
+  // The frame for one screen: a screen fixed on the translation gets its own; else the live
+  // frame when it is a target, else the idle screen (its own margin either way; the live
+  // version, so the screen knows how fresh it is).
   function frameForSocket(adminId, frame, targets, socket) {
+    if (socket.data.fixedSource === 'translation') return translationFrameFor(adminId, socket, frame.version);
     if (isTarget(targets, socket.data.screenId)) return forScreen(frame, socket);
-    const idle = projectorFrame(null, null, null, { logoUrl: logoUrl(adminId), clock: clockDefaults(adminId), safeMargin: settings.safeMargin(adminId), fitMin: config.LYRICS_FIT_MIN_PCT });
-    return forScreen({ ...idle, version: frame.version }, socket);
+    return forScreen({ ...idleFrame(adminId), version: frame.version }, socket);
   }
 
   // The church's screens with their online state, for the pages' "Pe ce ecrane".
@@ -161,7 +197,7 @@ function createScreensHub({ db, logger, config }) {
     if (!nsp) return;
     const frame = frameFor(adminId);
     const targets = targetsFor(adminId);
-    const key = `${JSON.stringify(targets)}|${withoutVersion(frame)}`;
+    const key = `${JSON.stringify(targets)}|${withoutVersion(frame)}|${translationKey(adminId)}`;
     if (lastSent.get(adminId) === key) return;
     lastSent.set(adminId, key);
     for (const socket of socketsOf(adminId)) {
@@ -177,7 +213,7 @@ function createScreensHub({ db, logger, config }) {
     if (!nsp) return;
     const frame = frameFor(adminId);
     const targets = targetsFor(adminId);
-    lastSent.set(adminId, `${JSON.stringify(targets)}|${withoutVersion(frame)}`);
+    lastSent.set(adminId, `${JSON.stringify(targets)}|${withoutVersion(frame)}|${translationKey(adminId)}`);
     for (const socket of socketsOf(adminId)) {
       if (screenId !== null && socket.data.screenId !== screenId) continue;
       const screen = screens.get(adminId, socket.data.screenId);
@@ -265,8 +301,26 @@ function createScreensHub({ db, logger, config }) {
     if (typeof fn === 'function') translationInfoFn = fn;
   }
 
-  // "Ce arată acest ecran" changed for a screen (routes/screens.js): the watchers hear of it.
+  // "Ce arată acest ecran" changed for a screen (routes/screens.js): the screen re-reads it and
+  // gets its frame again at once (a changed language starts from the live edge: the old text
+  // is cleared, nothing older is replayed); the watchers hear of it.
   function displayChanged(adminId, screenId) {
+    if (nsp) {
+      const frame = frameFor(adminId);
+      const targets = targetsFor(adminId);
+      for (const socket of socketsOf(adminId)) {
+        if (socket.data.screenId !== screenId) continue;
+        const screen = screens.get(adminId, socket.data.screenId);
+        if (!screen) continue;
+        if (screen.fixedSource !== socket.data.fixedSource || screen.fixedLang !== socket.data.fixedLang) socket.data.langSince = Date.now();
+        socket.data.fixedSource = screen.fixedSource;
+        socket.data.fixedLang = screen.fixedLang;
+        socket.data.textSize = screen.textSize;
+        patterns.delete(socket.data.screenId);
+        socket.emit('projector:frame', frameForSocket(adminId, frame, targets, socket));
+      }
+      lastSent.set(adminId, `${JSON.stringify(targets)}|${withoutVersion(frame)}|${translationKey(adminId)}`);
+    }
     sendCount(adminId);
   }
 
@@ -299,7 +353,7 @@ function createScreensHub({ db, logger, config }) {
       const screen = screens.identify(socket.handshake.auth);
       if (!screen) return next(new Error('unauthorized'));
       if (!screen.adminActive) return next(new Error('suspended')); // deactivated church: retries later
-      socket.data = { screenId: screen.id, adminId: screen.adminId, safeMargin: screen.safeMargin };
+      socket.data = { screenId: screen.id, adminId: screen.adminId, safeMargin: screen.safeMargin, fixedSource: screen.fixedSource, fixedLang: screen.fixedLang, textSize: screen.textSize, langSince: 0 };
       next();
     });
     nsp.on('connection', (socket) => {

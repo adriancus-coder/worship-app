@@ -3078,18 +3078,22 @@ testAsync('bridge hub: connect opens the SV socket, translations feed the projec
   assert.strictEqual(st.connection.svEventId, 'sv-1');
   assert.ok(typeof handlers['translation.final'] === 'function', 'SV stream handlers wired');
 
-  // A final translation arrives, but dir_in is OFF: nothing is fed to the projector.
+  // A final translation arrives, but dir_in is OFF: nothing is fed to the projector. (The
+  // connect itself told the screens once: a screen fixed on the translation learns the bridge.)
+  const afterConnect = updates.length;
   handlers['translation.final']({ id: 'e1', translations: { en: 'Holy\nis the Lord', de: 'Heilig' } });
   assert.strictEqual(bridge.translationFor(1, eventId, 'en'), null, 'no text while dir_in off');
-  assert.strictEqual(updates.length, 0, 'no projector re-render while dir_in off');
+  assert.strictEqual(updates.length, afterConnect, 'no projector re-render while dir_in off');
 
   // Turn dir_in on: the stored translation now feeds the projector for the picked language.
   bridge.setSwitches(1, eventId, { dirIn: true, dirOut: false });
-  assert.deepStrictEqual(bridge.translationFor(1, eventId, 'en'), { lines: ['Holy', 'is the Lord'], partial: false });
-  assert.deepStrictEqual(bridge.translationFor(1, eventId, 'de'), { lines: ['Heilig'], partial: false });
+  const text = ({ lines, partial, entryId }) => ({ lines, partial, entryId }); // `at` is the arrival time
+  assert.deepStrictEqual(text(bridge.translationFor(1, eventId, 'en')), { lines: ['Holy', 'is the Lord'], partial: false, entryId: 'e1' });
+  assert.deepStrictEqual(text(bridge.translationFor(1, eventId, 'de')), { lines: ['Heilig'], partial: false, entryId: 'e1' });
+  assert.ok(Number.isFinite(bridge.translationFor(1, eventId, 'en').at), 'the text carries when it arrived (the translation screens start from the live edge)');
   assert.strictEqual(bridge.translationFor(2, eventId, 'en'), null, 'scoped to the connection admin');
   handlers['translation.partial']({ entryId: 'e2', partial: true, translations: { en: 'Holy is' } });
-  assert.deepStrictEqual(bridge.translationFor(1, eventId, 'en'), { lines: ['Holy is'], partial: true });
+  assert.deepStrictEqual(text(bridge.translationFor(1, eventId, 'en')), { lines: ['Holy is'], partial: true, entryId: 'e2' });
   assert.ok(updates.includes(1), 'a partial re-renders the projector when dir_in is on');
 
   // dir_out is available with no consent gate (every event role).
