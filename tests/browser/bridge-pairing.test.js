@@ -6,8 +6,12 @@
 // non-owner sees no pairing card; "Desparte" forgets it; the token never reaches a browser.
 // The bridge is the owner's and the operator's ('screens'): a leader has no Traducere tab,
 // no bridge API, no translation source.
+// "Trimite automat cântările la traducere" (bridge_auto, Settings, off by default): off = as
+// today; on = an event that goes live connects itself to SV's live event with dir_out on and
+// the panel says so; no live SV event = nothing; a manual disconnect is respected.
 // Against the SV stand-in in fixtures/mock-sv.js (https://sv.test).
 
+const fs = require('fs');
 const path = require('path');
 const { FIXTURES, layoutAudit, wait } = require('./harness');
 
@@ -50,6 +54,7 @@ module.exports = {
     check(/Biserica Harul \(SV\)/.test(await p.textContent('#sv-status')) && !(await p.isHidden('#sv-unpair')), 'paired: "Împerecheată cu „Biserica Harul (SV)”", "Desparte"', await p.textContent('#sv-status'));
     const pairing = (await app.api(owner, 'GET', '/api/bridge/pairing')).body.pairing;
     check(pairing.paired && pairing.svOrgName === 'Biserica Harul (SV)' && !JSON.stringify(pairing).includes('pt-test'), 'the API shows the pairing without the token');
+    check(/https:\/\/sv\.test/.test(await p.textContent('#sv-address')) && !(await p.isHidden('#sv-auto-row')) && (await p.getAttribute('#sv-auto', 'aria-pressed')) === 'false' && (await app.api(owner, 'GET', '/api/settings')).body.bridgeAuto === false, 'paired: the address the church is paired with, and "Trimite automat cântările la traducere", off');
     const a = await layoutAudit(p, '#sv-card');
     check(!a.overflow && !a.small.length, 'the card: no overflow, targets >= 44 px', a);
     // the event page: one tap
@@ -77,6 +82,46 @@ module.exports = {
     await op.waitForSelector('#bridge-panel .bridge-paired', { timeout: 5000 });
     await op.waitForSelector('#bridge-panel [data-sv-event]', { timeout: 5000 });
     check(true, 'the console: disconnected, the one-tap list is back');
+
+    // --- "Trimite automat cântările la traducere" (the second seed event goes live) ----------
+    const E2 = app.seed.event2Id;
+    const svMode = (events) => fs.writeFileSync(path.join(app.dataDir, 'sv-mode.json'), JSON.stringify({ events }));
+    const bridgeOf = async () => (await app.api(owner, 'GET', `/api/events/${E2}/bridge`)).body;
+    const goLive = async () => { const r = await app.command({ type: 'event.start', eventId: E2 }); if (!r.ok) throw new Error(`event.start: ${JSON.stringify(r)}`); await wait(900); };
+    const withdraw = async () => { await app.command({ type: 'event.withdraw', eventId: E2 }); await wait(200); };
+    await goLive();
+    check((await bridgeOf()).connected === false && global.__svCalls === undefined, 'the switch off: an event going live connects nothing (as today)');
+    await withdraw();
+    await p.click('#sv-auto');
+    await p.waitForFunction(() => document.getElementById('sv-auto').getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
+    check(/(Pornit|On)/.test(await p.textContent('#sv-message')) && (await app.api(owner, 'GET', '/api/settings')).body.bridgeAuto === true, 'the owner turns it on: "Pornit…", the setting is on');
+    svMode('none');
+    await goLive();
+    check((await bridgeOf()).connected === false, 'on, but no SV event: nothing happens');
+    await withdraw();
+    svMode('planned');
+    await goLive();
+    check((await bridgeOf()).connected === false, 'on, two SV events and none live: nothing happens');
+    await withdraw();
+    svMode('live');
+    await goLive();
+    const autoStatus = await bridgeOf();
+    check(autoStatus.connected && autoStatus.connection.svEventId === 'sv-live' && autoStatus.connection.dirOut === true && autoStatus.connection.dirIn === false && autoStatus.connection.auto === true, 'on + a live SV event: connected to it by itself, "Trimite cântările" on, "Afișează traducerea" untouched', autoStatus.connection);
+    await lp.goto(`${app.url}/events/${E2}`);
+    await lp.click('#tab-bridge');
+    await lp.waitForSelector('#bridge-card .bridge-connected', { timeout: 5000 });
+    check(!(await lp.isHidden('#bridge-card .bridge-auto-note')) && (await lp.getAttribute('#bridge-dir-out', 'aria-pressed')) === 'true', 'the panel: "Conectat automat …", the dir_out switch on');
+    lp.on('dialog', (d) => d.accept());
+    await lp.click('#bridge-card button:has-text("Deconectează")');
+    await lp.waitForSelector('#bridge-card .bridge-paired', { timeout: 5000 });
+    await withdraw();
+    await goLive();
+    check((await bridgeOf()).connected === false, 'disconnected by hand: the event is not reconnected by itself');
+    await withdraw();
+    await p.click('#sv-auto');
+    await p.waitForFunction(() => document.getElementById('sv-auto').getAttribute('aria-pressed') === 'false', null, { timeout: 5000 });
+    check((await app.api(owner, 'GET', '/api/settings')).body.bridgeAuto === false, 'the owner turns it off again');
+    await lp.goto(`${app.url}/events/${E}`);
     // unpair: the event page falls back to the code form
     p.on('dialog', (d) => d.accept());
     await p.click('#sv-unpair');

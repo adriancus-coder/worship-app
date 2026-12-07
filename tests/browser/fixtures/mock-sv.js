@@ -3,7 +3,15 @@
 // the pairing token is "pt-test"; two events (one live); connect hands out a bridge token.
 // Every call is recorded in global.__svCalls. The /bridge socket is not served: the hub's
 // socket.io-client just retries in the background (the bridge degrades gracefully).
+// The events list follows <DATA_DIR>/sv-mode.json, written by a test: { "events": "live" }
+// (the default: one live, one planned), "none" (no event) or "planned" (two, none live).
 const dns = require('dns');
+const fs = require('fs');
+const path = require('path');
+
+function mode() {
+  try { return JSON.parse(fs.readFileSync(path.join(process.env.DATA_DIR, 'sv-mode.json'), 'utf8')).events || 'live'; } catch (err) { return 'live'; }
+}
 
 global.__svCalls = [];
 let codeUsed = false;
@@ -32,6 +40,14 @@ global.fetch = async (url, opts) => {
   }
   if (headers.Authorization !== 'Bearer pt-test' || unpaired) return res(401, { ok: false, error: 'unpaired' });
   if (u.pathname === '/api/bridge/events') {
+    const kind = mode();
+    if (kind === 'none') return res(200, { ok: true, events: [] });
+    if (kind === 'planned') {
+      return res(200, { ok: true, events: [
+        { svEventId: 'sv-next', name: 'Seara de rugăciune', startsAt: Date.now() + 86400000, status: 'planned', targetLanguages: ['en'] },
+        { svEventId: 'sv-later', name: 'Tineret', startsAt: Date.now() + 2 * 86400000, status: 'planned', targetLanguages: ['en'] },
+      ] });
+    }
     return res(200, { ok: true, events: [
       { svEventId: 'sv-live', name: 'Serviciu duminică', startsAt: Date.now() - 600000, status: 'live', targetLanguages: ['en', 'no'] },
       { svEventId: 'sv-next', name: 'Seara de rugăciune', startsAt: Date.now() + 86400000, status: 'planned', targetLanguages: ['en'] },

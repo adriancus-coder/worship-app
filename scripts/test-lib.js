@@ -3146,15 +3146,19 @@ testAsync('bridge worship -> SV: song.current / song.clear on main-position chan
   assert.deepStrictEqual(pre.map((s) => s.text), ['Ne ridici din noaptea grea', 'Sfânt e Domnul']);
   assert.strictEqual(pre[0].hash, songs()[0][1].hash, 'pre-translation hash matches song.current');
   assert.ok(pre.every((s) => /^[0-9a-f]{64}$/.test(s.hash) && s.title === 'Sfânt'));
+  // The next main position is the chorus of the same song: nextLabel / nextHash name it (the
+  // same hash setlist.sections carries for the chorus).
+  assert.deepStrictEqual([songs()[0][1].nextLabel, songs()[0][1].nextHash], ['Refren', pre[1].hash], 'song.current names the next section of the same song');
 
   // Same position again: throttled (one message per position change).
   bridge.onLiveChanged(1, eventId);
   assert.strictEqual(songs().length, 1, 'no duplicate for the same section');
 
-  // Next -> the chorus.
+  // Next -> the chorus (the song's last step: what follows is the verse item, so no next fields).
   live.command(1, eventId, { type: 'worship.next' }, undefined, 'owner');
   bridge.onLiveChanged(1, eventId);
   assert.deepStrictEqual([songs().length, songs()[1][0], songs()[1][1].text], [2, 'song.current', 'Sfânt e Domnul']);
+  assert.deepStrictEqual(['nextLabel' in songs()[1][1], 'nextHash' in songs()[1][1]], [false, false], 'the next position is another item: no nextLabel / nextHash');
 
   // Next -> the verse item (not a song): song.clear, once.
   live.command(1, eventId, { type: 'worship.next' }, undefined, 'owner');
@@ -3171,6 +3175,127 @@ testAsync('bridge worship -> SV: song.current / song.clear on main-position chan
   db.close();
 });
 
+testAsync('bridge hub automatic connection (bridge_auto): off = nothing; on + live = connected with dir_out on; no live SV event = nothing; a manual disconnect is respected; SV offline = tried again at the next live change', async () => {
+  const Database = require('better-sqlite3');
+  const { runMigrations } = require('../lib/db');
+  const { createBridge } = require('../lib/bridge');
+  const { createLiveStore } = require('../lib/live');
+  const { createAdminSettings } = require('../lib/admin-settings');
+  const db = new Database(':memory:');
+  db.pragma('foreign_keys = ON');
+  runMigrations(db);
+  db.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0)").run();
+  db.prepare("INSERT INTO users (id, admin_id, email, name, password_hash, role, created_at) VALUES (1, 1, 'a@x.ro', 'Ana', 'x', 'owner', 0)").run();
+  const songId = Number(db.prepare("INSERT INTO songs (admin_id, title, title_norm, created_at, updated_at) VALUES (1, 'Sfânt', 'sfant', 0, 0)").run().lastInsertRowid);
+  db.prepare("INSERT INTO song_sections (song_id, admin_id, position, type, content, content_hash) VALUES (?, 1, 0, 'verse', '[G]Ne ridici', 'h1')").run(songId);
+  const event = (name) => {
+    const id = Number(db.prepare("INSERT INTO events (admin_id, name, event_date, status, created_at, updated_at) VALUES (1, ?, '2026-10-04', 'planned', 0, 0)").run(name).lastInsertRowid);
+    db.prepare("INSERT INTO setlist_items (event_id, admin_id, position, type, song_id) VALUES (?, 1, 0, 'song', ?)").run(id, songId);
+    return id;
+  };
+  const settings = createAdminSettings(db);
+  const live = createLiveStore(db);
+  const calls = [];
+  const logs = [];
+  let svEvents = [{ svEventId: 'sv-live', name: 'Duminică', startsAt: 1, status: 'live', targetLanguages: ['en'] }, { svEventId: 'sv-next', name: 'Seara', startsAt: 2, status: 'planned', targetLanguages: ['en'] }];
+  let offline = false;
+  const fetchImpl = async (url, opts = {}) => {
+    const path = new URL(url).pathname;
+    calls.push({ path, body: opts.body ? JSON.parse(opts.body) : null });
+    if (offline) throw new TypeError('fetch failed');
+    if (path === '/api/bridge/events') return fakeResponse(200, JSON.stringify({ ok: true, events: svEvents }));
+    if (path === '/api/bridge/connect') return fakeResponse(200, JSON.stringify({ ok: true, bridgeToken: `bt-${opts.body ? JSON.parse(opts.body).svEventId : ''}`, svEventId: JSON.parse(opts.body).svEventId, targetLanguages: ['en'], expiresAt: Date.now() + 3600000 }));
+    if (path === '/api/bridge/revoke') return fakeResponse(200, JSON.stringify({ ok: true }));
+    return fakeResponse(500, '{}');
+  };
+  const emitted = [];
+  const socket = { on: () => {}, removeAllListeners: () => {}, disconnect: () => {}, emit: (ev, payload) => emitted.push([ev, payload]) };
+  const logger = { info: (m) => logs.push(m), warn: (m) => logs.push(m), error: () => {} };
+  const bridge = createBridge({ db, config: {}, logger, fetchImpl, ioClient: () => socket });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+  const start = (eventId) => live.command(1, eventId, { type: 'event.start' }, undefined, 'owner');
+
+  // Off (the default): nothing, no call to SV, whatever the pairing and the event.
+  const e1 = event('E1');
+  bridge.store.savePairing(1, 1, { svBaseUrl: 'https://dev.sanctuaryvoice.com', pairingToken: 'pt', svOrgId: 'org', svOrgName: 'Org' });
+  start(e1);
+  assert.strictEqual(bridge.autoConnect(1, e1), false, 'bridge_auto off: nothing');
+  await settle();
+  assert.deepStrictEqual([calls.length, bridge.status(1, e1).connected], [0, false], 'off = today: no call to SV, no connection');
+
+  // On, but not live / not paired: nothing.
+  settings.set(1, 'bridge_auto', 'on');
+  const e2 = event('E2');
+  assert.strictEqual(bridge.autoConnect(1, e2), false, 'a planned event: nothing');
+  bridge.store.removePairing(1);
+  assert.strictEqual(bridge.autoConnect(1, e1), false, 'no pairing: nothing');
+  bridge.store.savePairing(1, 1, { svBaseUrl: 'https://dev.sanctuaryvoice.com', pairingToken: 'pt', svOrgId: 'org', svOrgName: 'Org' });
+
+  // On + live + a live SV event: connected to it, dir_out on, dir_in untouched, marked automatic.
+  assert.strictEqual(bridge.autoConnect(1, e1), true, 'an attempt starts in the background');
+  assert.strictEqual(bridge.autoConnect(1, e1), false, 'one attempt at a time');
+  assert.strictEqual(bridge.status(1, e1).connected, false, 'nothing in the live path: not connected yet when autoConnect returns');
+  await settle();
+  const st = bridge.status(1, e1);
+  assert.deepStrictEqual([st.connected, st.connection.svEventId, st.connection.dirOut, st.connection.dirIn, st.connection.auto], [true, 'sv-live', true, false, true], 'connected to the live SV event, songs to translation on, dir_in as it was, automatic');
+  assert.deepStrictEqual(calls.map((c) => c.path), ['/api/bridge/events', '/api/bridge/connect'], 'the paired path: list, then connect');
+  assert.deepStrictEqual(calls[1].body, { svEventId: 'sv-live', worshipEventName: 'E1' });
+  assert.ok(logs.some((m) => /connected to SV sv-live automatically/.test(m)), 'logged');
+  assert.ok(emitted.some(([ev]) => ev === 'song.current') && emitted.some(([ev]) => ev === 'setlist.sections'), 'dir_out on: the current section and the setlist go out');
+  assert.strictEqual(bridge.autoConnect(1, e1), false, 'already connected: nothing more');
+  bridge.setSwitches(1, e1, { dirIn: false, dirOut: false });
+  assert.strictEqual(bridge.autoConnect(1, e1), false, 'the switch turned off by hand stays off (no reconnect while connected)');
+  assert.strictEqual(bridge.status(1, e1).connection.dirOut, false);
+
+  // A manual disconnect: no automatic reconnect for this event, at any live change.
+  await bridge.disconnect(1, e1);
+  calls.length = 0;
+  assert.strictEqual(bridge.autoConnect(1, e1), false, 'disconnected by hand: left alone');
+  await settle();
+  assert.deepStrictEqual([calls.length, bridge.status(1, e1).connected], [0, false]);
+
+  // No live SV event: the only one is taken; none, or several without a live one: nothing, logged once.
+  const e3 = event('E3');
+  live.command(1, e1, { type: 'event.end' }, undefined, 'owner');
+  start(e3);
+  svEvents = [{ svEventId: 'sv-only', name: 'Singur', startsAt: 1, status: 'planned', targetLanguages: ['en'] }];
+  assert.strictEqual(bridge.autoConnect(1, e3), true);
+  await settle();
+  assert.deepStrictEqual([bridge.status(1, e3).connected, bridge.status(1, e3).connection.svEventId], [true, 'sv-only'], 'the only SV event, even if not live');
+  await bridge.disconnect(1, e3);
+  const e4 = event('E4');
+  live.command(1, e3, { type: 'event.end' }, undefined, 'owner');
+  start(e4);
+  svEvents = [];
+  logs.length = 0;
+  assert.strictEqual(bridge.autoConnect(1, e4), true);
+  await settle();
+  assert.strictEqual(bridge.status(1, e4).connected, false, 'no SV event: nothing');
+  assert.strictEqual(logs.filter((m) => /no automatic connection/.test(m)).length, 1, 'logged once');
+  bridge.autoConnect(1, e4);
+  await settle();
+  assert.strictEqual(logs.filter((m) => /no automatic connection/.test(m)).length, 1, 'the same outcome again is not logged again');
+  svEvents = [{ svEventId: 'a', name: 'A', startsAt: 1, status: 'planned', targetLanguages: [] }, { svEventId: 'b', name: 'B', startsAt: 2, status: 'planned', targetLanguages: [] }];
+  bridge.autoConnect(1, e4);
+  await settle();
+  assert.strictEqual(bridge.status(1, e4).connected, false, 'several SV events, none live: nothing');
+  assert.ok(logs.some((m) => /2 SV events, none live/.test(m)), 'logged (a different outcome)');
+
+  // SV offline: nothing for the live engine, tried again at the next live change.
+  offline = true;
+  svEvents = [{ svEventId: 'sv-live', name: 'Duminică', startsAt: 1, status: 'live', targetLanguages: ['en'] }];
+  assert.strictEqual(bridge.autoConnect(1, e4), true);
+  await settle();
+  assert.strictEqual(bridge.status(1, e4).connected, false, 'offline: not connected');
+  assert.ok(logs.some((m) => /automatic connection failed for event #\d+ .*unreachable/.test(m)), 'logged once with the code');
+  assert.strictEqual(bridge.store.pairing(1).status, 'paired', 'an unreachable SV does not break the pairing');
+  offline = false;
+  assert.strictEqual(bridge.autoConnect(1, e4), true, 'the next live change tries again');
+  await settle();
+  assert.deepStrictEqual([bridge.status(1, e4).connected, bridge.status(1, e4).connection.auto], [true, true]);
+  await bridge.disconnect(1, e4);
+  db.close();
+});
 
 testAsync('resurse chord sheets: auto / pick / none through the browser tests\' stand-in for the site', async () => {
   require('../tests/browser/fixtures/mock-resurse.js');

@@ -50,6 +50,9 @@ handshake, and reconnects with backoff. Nothing else changes if it drops.
   position leaves songs. Throttled to one message per position change. On connect and on any
   setlist change, `setlist.sections` sends all shared song sections ahead so SV can pre-translate
   (instant display, lower cost).
+  `song.current` has two **optional** fields, `nextLabel` and `nextHash`: set when the next MAIN
+  position is a section of the same song (the next step of its arrangement, with text), so SV can
+  have it ready; omitted otherwise. The hash is the same `lyricsHash` as everywhere else.
 
 The section **hash** is `lib/songs.lyricsHash` (sha256 of the chord-stripped, whitespace-collapsed
 lyrics), so it is stable across transposition and identical for `song.current` and
@@ -152,3 +155,29 @@ repo, whose `docs/BRIDGE.md` stays authoritative for the wire.
   same lifecycle as `connect` after the grant).
 - `routes/bridge.js` — the owner routes and `sv-events`; `public/settings.js` — the Settings card;
   `public/bridge-panel.js` — the one-tap list and "Conectează cu cod".
+
+## Automatic connection
+
+Optional, **off by default**: the per-admin setting `bridge_auto` (`'on' | 'off'`,
+`lib/admin-settings.js bridgeAuto`), the switch **"Trimite automat cântările la traducere"** on the
+Settings → Sanctuary Voice card (owner only, shown only when the church is paired;
+`PUT /api/settings/bridge-auto { on }`, `GET /api/settings` carries `bridgeAuto`). With it off the app
+behaves exactly as above. The card also shows the address the church is paired with, and the pairing
+form keeps its optional address field (a church can pair with a test address).
+
+With it **on** and a valid pairing, when an event goes live (or its live position changes) and it has
+no bridge connection, worship-app connects it by itself through the paired path
+(`lib/bridge/index.js autoConnect`, called from the live hooks `onLiveStarted` / `onLiveChanged`):
+
+1. SV's events are listed (`GET /api/bridge/events`); the one with status `live` is taken, else the
+   only one; none, or several without a live one, means nothing happens (logged once per outcome).
+2. The event is connected exactly as a one-tap connection (`POST /api/bridge/connect`), then
+   `dir_out` is turned on; `dir_in` is not changed.
+
+Never in the live path: the work runs in the background after the live change, with the client's
+own timeouts, one attempt per event at a time. A failure or an offline SV changes nothing for the live
+engine (CLAUDE.md rule 8) and is tried again at the next live change — not in a loop. A person can
+still disconnect, or turn a switch off, on the connection panel: a switch turned off stays off, and a
+manual disconnect is respected for that event (no automatic reconnect until the next event; kept in
+memory, so a server restart forgets it). The panel says when a connection was made automatically
+(`connection.auto` in `GET /api/events/:id/bridge`, in memory as well).
