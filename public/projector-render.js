@@ -19,6 +19,12 @@
 // backgrounds are kept (by media id) so they still show offline; one that cannot load
 // leaves the screen black behind the text. frame.nextBackground is loaded ahead.
 //
+// A screen fixed on the translation (frame.kind 'translation' with flow: true, socket/screens.js)
+// shows FLOWING text instead of a fitted block: a readable size from frame.textSize ('s' | 'm'
+// | 'l', relative to the container height), lines wrapping at the safe margin, the newest text
+// at the bottom and older text moving up and out; finished entries in full white, the one in
+// progress lighter and updated in place (no re-fade); re-flowed on resize like everything else.
+//
 // The corner clock (frame.clock, public/clock.js) is its own layer over the text: HH:MM in
 // the church timezone, in the corner and at the size the frame says, ticking locally at
 // every minute (no server traffic). Sized as in Sanctuary Voice on a full screen; a preview
@@ -38,6 +44,8 @@
   const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
   const DEFAULT_SAFE_MARGIN = 5;
+  const FLOW_SIZE = { s: 0.04, m: 0.055, l: 0.075 }; // of the container height (frame.textSize)
+  const FLOW_KEEP = 30; // finished entries kept on a flowing screen (older ones are gone anyway)
 
   // videoPlaceholder: the small preview shows "▶ title" for a video frame (the screen itself
   // plays it on its own layer, see video-player.js). guide: the dashed safe-margin rectangle.
@@ -87,6 +95,8 @@
     let bgToken = 0;
     let clock = null; // the frame's clock settings while shown
     let clockTimer = null;
+    // The flowing translation (a fixed screen): finished entries and the one in progress, by id.
+    const flow = { lang: null, entries: [], partial: null, nodes: new Map() };
 
     // --- the corner clock ---
 
@@ -181,12 +191,19 @@
     // The text box inside the safe area (public/lyrics-fit.js): the largest size at which
     // no line wraps; below fitMin % of the maximum, balanced wrapping with no short tails;
     // the song's own line breaks always kept. A box without lines (a title) just shrinks.
+    // A flowing box (a translation screen) is not fitted: its size comes from frame.textSize
+    // and the lines wrap at the safe edge; the box itself clips what has moved up and out.
     function fit() {
       const box = stage.firstElementChild;
       if (!box || !box.classList.contains('projector-text')) return;
       const height = container.clientHeight;
       const width = container.clientWidth;
       if (!height || !width) return;
+      if (box.classList.contains('projector-flow')) {
+        box.style.fontSize = `${Math.max(8, height * (FLOW_SIZE[box.dataset.size] || FLOW_SIZE.m)).toFixed(2)}px`;
+        box.scrollTop = box.scrollHeight; // the newest text at the bottom, whatever the height
+        return;
+      }
       const maxW = width * (1 - 2 * margin / 100);
       const maxH = height * (1 - 2 * margin / 100);
       const minSize = Math.max(6, height * MIN_FONT);
@@ -343,6 +360,14 @@
           box.append(frame.chorded ? chordedBlock(frame.chorded, 'projector-lyrics projector-chorded') : linesBlock(frame.lines, 'projector-lyrics'));
           break;
         case 'translation': {
+          if (frame.flow) {
+            // A screen fixed on the translation: the flowing box, filled by updateFlow.
+            box.classList.add('projector-flow');
+            box.dataset.size = FLOW_SIZE[frame.textSize] ? frame.textSize : 'm';
+            if (flow.lang !== frame.lang) resetFlow(frame.lang);
+            flow.nodes.clear();
+            break;
+          }
           // Bridge (SV -> worship): the translated lines, lighter while still in progress.
           const block = linesBlock(frame.lines && frame.lines.length ? frame.lines : [' '], 'projector-lyrics projector-translation');
           if (frame.partial) block.classList.add('is-partial');
@@ -417,20 +442,104 @@
     // The same picture: the version, a prepared video (its own layer), the background and the
     // clock (their own layers) do not count, except for the preview's video placeholder.
     const picture = (f) => JSON.stringify({ ...f, version: 0, background: undefined, nextBackground: undefined, clock: undefined, key: undefined,
-      // A translation frame keeps the same picture as its text streams in (kind + lang); the
-      // lines are updated in place (no re-fade). Every other kind keeps its lines in the picture.
+      // A translation frame keeps the same picture as its text streams in (kind + lang, and on
+      // a flowing screen the size); the lines are updated in place (no re-fade). Every other
+      // kind keeps its lines in the picture.
       lines: f.kind === 'translation' ? undefined : f.lines,
       partial: undefined,
+      entryId: undefined,
       video: f.kind === 'video' && videoPlaceholder ? f.video : undefined });
     const sameFrame = (a, b) => a && b && picture(a) === picture(b);
 
     // Update the translated lines in place, so a streaming translation does not re-fade.
     function updateTranslationLines(frame) {
+      if (frame.flow) { updateFlow(frame); return; }
       const block = stage.querySelector('.projector-translation');
       if (!block) return;
       block.classList.toggle('is-partial', Boolean(frame.partial));
       block.replaceChildren(...(frame.lines && frame.lines.length ? frame.lines : [' ']).map((line) => el('div', 'projector-line', line || ' ')));
       fit();
+    }
+
+    // --- the flowing translation (a fixed screen) ---
+
+    function resetFlow(lang) {
+      flow.lang = lang;
+      flow.entries = [];
+      flow.partial = null;
+      flow.nodes.clear();
+    }
+
+    function flowEntryNode(entry, partial) {
+      const node = el('div', `flow-entry${partial ? ' is-partial' : ''}`);
+      node.dataset.entry = entry.id;
+      for (const line of entry.lines) node.append(el('div', 'projector-line flow-line', line || ' '));
+      return node;
+    }
+
+    // A flow frame: an empty one (nothing yet, or the language just changed: the server sends
+    // no older text) clears the box; a partial is the entry in progress, updated in place; a
+    // final is appended once (by its id, else by its text, since the same frame comes again
+    // with every other change on the screen) and replaces its own partial. Older entries move
+    // up and out of the box; only the last FLOW_KEEP are kept.
+    function updateFlow(frame) {
+      const box = stage.querySelector('.projector-flow');
+      if (!box) return;
+      if (frame.lang !== flow.lang) { resetFlow(frame.lang); box.replaceChildren(); }
+      if (box.dataset.size !== (FLOW_SIZE[frame.textSize] ? frame.textSize : 'm')) { box.dataset.size = FLOW_SIZE[frame.textSize] ? frame.textSize : 'm'; fit(); }
+      const lines = Array.isArray(frame.lines) ? frame.lines : [];
+      if (!lines.length) {
+        if (flow.entries.length || flow.partial) { resetFlow(frame.lang); box.replaceChildren(); }
+        return;
+      }
+      const id = frame.entryId ? String(frame.entryId) : `t:${lines.join('\n')}`;
+      const last = flow.entries[flow.entries.length - 1];
+      if (frame.partial) {
+        if (last && last.id === id) return; // already finished: a late partial changes nothing
+        if (flow.partial && flow.partial.id === id) {
+          flow.partial.lines = lines;
+          const node = flow.nodes.get(id);
+          if (node) node.replaceChildren(...lines.map((line) => el('div', 'projector-line flow-line', line || ' ')));
+        } else {
+          if (flow.partial) { const old = flow.nodes.get(flow.partial.id); if (old) old.remove(); flow.nodes.delete(flow.partial.id); }
+          flow.partial = { id, lines };
+          const node = flowEntryNode(flow.partial, true);
+          node.classList.add('flow-new');
+          flow.nodes.set(id, node);
+          box.append(node);
+        }
+      } else {
+        if (last && last.id === id) {
+          if (last.lines.join('\n') !== lines.join('\n')) {
+            last.lines = lines;
+            const node = flow.nodes.get(id);
+            if (node) node.replaceChildren(...lines.map((line) => el('div', 'projector-line flow-line', line || ' ')));
+          }
+        } else {
+          const entry = { id, lines };
+          flow.entries.push(entry);
+          let node = flow.partial && flow.partial.id === id ? flow.nodes.get(id) : null;
+          if (node) {
+            node.classList.remove('is-partial');
+            node.replaceChildren(...lines.map((line) => el('div', 'projector-line flow-line', line || ' ')));
+          } else {
+            node = flowEntryNode(entry, false);
+            node.classList.add('flow-new');
+            flow.nodes.set(id, node);
+            // the final goes before the entry still in progress, if that is another one
+            const pending = flow.partial && flow.partial.id !== id ? flow.nodes.get(flow.partial.id) : null;
+            if (pending) box.insertBefore(node, pending); else box.append(node);
+          }
+          if (flow.partial && flow.partial.id === id) flow.partial = null;
+          while (flow.entries.length > FLOW_KEEP) {
+            const gone = flow.entries.shift();
+            const old = flow.nodes.get(gone.id);
+            if (old) old.remove();
+            flow.nodes.delete(gone.id);
+          }
+        }
+      }
+      box.scrollTop = box.scrollHeight;
     }
 
     async function show(frame) {
@@ -458,6 +567,7 @@
       stage.classList.remove('visible');
       stage.style.transition = 'none';
       stage.replaceChildren(node);
+      if (frame.kind === 'translation' && frame.flow) updateFlow(frame); // the first text of a flowing screen
       fit();
       void stage.offsetWidth; // restart the fade
       stage.style.transition = `opacity ${FADE_MS}ms ease-out`;
