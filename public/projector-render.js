@@ -361,11 +361,14 @@
           break;
         case 'translation': {
           if (frame.flow) {
-            // A screen fixed on the translation: the flowing box, filled by updateFlow.
+            // A screen fixed on the translation: the flowing box with what has flowed so far in
+            // this language (a new box, e.g. after another kind of frame), then updateFlow.
             box.classList.add('projector-flow');
             box.dataset.size = FLOW_SIZE[frame.textSize] ? frame.textSize : 'm';
             if (flow.lang !== frame.lang) resetFlow(frame.lang);
             flow.nodes.clear();
+            for (const entry of flow.entries) { const node = flowEntryNode(entry, false); flow.nodes.set(entry.id, node); box.append(node); }
+            if (flow.partial) { const node = flowEntryNode(flow.partial, true); flow.nodes.set(flow.partial.id, node); box.append(node); }
             break;
           }
           // Bridge (SV -> worship): the translated lines, lighter while still in progress.
@@ -448,6 +451,7 @@
       lines: f.kind === 'translation' ? undefined : f.lines,
       partial: undefined,
       entryId: undefined,
+      textSize: f.kind === 'translation' ? undefined : f.textSize, // a flowing box changes its size in place
       video: f.kind === 'video' && videoPlaceholder ? f.video : undefined });
     const sameFrame = (a, b) => a && b && picture(a) === picture(b);
 

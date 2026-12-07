@@ -268,6 +268,13 @@ never implement a later stage early. Mockups: claude.ai design canvas
   operator console does not run it yet.
   Team phones keep cached songs and navigate manually. Resync when back online.
   (A phone hotspot is the recommended backup internet.)
+- **Translation screens** (migration 069): one screen can be fixed, on purpose, on the live
+  translation in one language ("Ce arată acest ecran" on /screens: "Traducere · <limbă>" + the
+  text size), in its own window, while the other screens keep showing the songs; its text flows
+  (newest at the bottom, wrapping inside the safe margin, re-flowed on resize). During the
+  service the operator changes its language from "Ecrane de traducere" (console / live page);
+  the choice is saved on the screen. With no bridge, offline or the language gone it shows the
+  idle screen; the main projector source is never changed by it. Details: `docs/BRIDGE.md`.
 - A full local-server mode is NOT planned now; keep the live path free of external
   services so it stays possible (see CLAUDE.md rule 8).
 

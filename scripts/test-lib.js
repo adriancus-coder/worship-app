@@ -3179,6 +3179,48 @@ testAsync('bridge worship -> SV: song.current / song.clear on main-position chan
   db.close();
 });
 
+test('screens validateDisplay ("Ce arată acest ecran"): the source, the language with the translation, the size', () => {
+  const { validateDisplay } = require('../lib/screens');
+  const tro = (k, v) => t(k, v, 'ro');
+  assert.deepStrictEqual(validateDisplay({}, tro).value, { source: '', lang: null, textSize: 'm' }, 'the default: follows the projector');
+  assert.deepStrictEqual(validateDisplay({ source: 'translation', lang: ' EN ', textSize: 'l' }, tro).value, { source: 'translation', lang: 'en', textSize: 'l' });
+  assert.deepStrictEqual(validateDisplay({ source: '', lang: 'en', textSize: 's' }, tro).value, { source: '', lang: null, textSize: 's' }, 'following the projector drops the language');
+  assert.ok(validateDisplay({ source: 'translation' }, tro).error, 'the translation needs a language');
+  assert.ok(validateDisplay({ source: 'translation', lang: 'english!' }, tro).error);
+  assert.ok(validateDisplay({ source: 'lyrics' }, tro).error && validateDisplay({ textSize: 'xl' }, tro).error);
+});
+
+testAsync('bridge hub translationInfo (the translation screens): no bridge; the live event\'s connection with its languages and dir_in', async () => {
+  const Database = require('better-sqlite3');
+  const { runMigrations } = require('../lib/db');
+  const { createBridge } = require('../lib/bridge');
+  const { createLiveStore } = require('../lib/live');
+  const db = new Database(':memory:');
+  db.pragma('foreign_keys = ON');
+  runMigrations(db);
+  db.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0)").run();
+  const eventId = Number(db.prepare("INSERT INTO events (admin_id, name, event_date, status, created_at, updated_at) VALUES (1, 'E', '2026-10-04', 'planned', 0, 0)").run().lastInsertRowid);
+  db.prepare("INSERT INTO setlist_items (event_id, admin_id, position, type, reference, body) VALUES (?, 1, 0, 'verse', 'Ps 23', 'Domnul')").run(eventId);
+  const handlers = {};
+  const socket = { on: (ev, fn) => { handlers[ev] = fn; }, removeAllListeners: () => {}, disconnect: () => {}, emit: () => {} };
+  const fetchImpl = async () => fakeResponse(200, JSON.stringify({ ok: true, bridgeToken: 'tok', svEventId: 'sv-1', targetLanguages: ['en', 'de'], expiresAt: Date.now() + 3600000 }));
+  const updates = [];
+  const screensHub = { update: (a) => updates.push(['update', a]), listChanged: (a) => updates.push(['list', a]) };
+  const bridge = createBridge({ db, config: {}, logger: { info() {}, warn() {}, error() {} }, fetchImpl, ioClient: () => socket, screensHub });
+  const live = createLiveStore(db);
+  assert.deepStrictEqual(bridge.translationInfo(1), { connected: false, live: false, eventId: null, dirIn: false, languages: [] }, 'no bridge');
+  await bridge.connect(1, eventId, { svBaseUrl: 'https://dev.sanctuaryvoice.com', code: 'abc23d' });
+  assert.deepStrictEqual(bridge.translationInfo(1), { connected: true, live: false, eventId, dirIn: false, languages: ['en', 'de'] }, 'connected (the stored languages), the socket not ready yet, dir_in off');
+  assert.ok(updates.some(([k]) => k === 'list') && updates.some(([k]) => k === 'update'), 'the screens and the pages are told');
+  live.command(1, eventId, { type: 'event.start' }, undefined, 'owner');
+  handlers['bridge.ready']({ svEventId: 'sv-1', targetLanguages: ['en'] });
+  bridge.setSwitches(1, eventId, { dirIn: true, dirOut: false });
+  assert.deepStrictEqual(bridge.translationInfo(1), { connected: true, live: true, eventId, dirIn: true, languages: ['en'] }, 'ready: the languages the socket reported, dir_in on');
+  await bridge.disconnect(1, eventId);
+  assert.strictEqual(bridge.translationInfo(1).connected, false);
+  db.close();
+});
+
 testAsync('bridge hub automatic connection (bridge_auto): off = nothing; on + live = connected with dir_out on; no live SV event = nothing; a manual disconnect is respected; SV offline = tried again at the next live change', async () => {
   const Database = require('better-sqlite3');
   const { runMigrations } = require('../lib/db');

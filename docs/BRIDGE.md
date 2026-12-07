@@ -181,3 +181,42 @@ still disconnect, or turn a switch off, on the connection panel: a switch turned
 manual disconnect is respected for that event (no automatic reconnect until the next event; kept in
 memory, so a server restart forgets it). The panel says when a connection was made automatically
 (`connection.auto` in `GET /api/events/:id/bridge`, in memory as well).
+
+## Translation screens (a screen fixed on the translation)
+
+Every screen shows the main projector source — unless it is **fixed on the translation**: then it
+always shows the live translation in one language, in its own window, while the other screens keep
+showing the songs. Everything here is additive; a screen with no such setting behaves exactly as
+before, and the main projector source is never changed by it (CLAUDE.md rule 2).
+
+- **Setting** (migration 069, per screen): `fixed_source` (`''` = follows the projector, the default
+  | `'translation'`), `fixed_lang` (one of the bridge's target languages) and `text_size` (`'s' |
+  `'m'` | `'l'`, default `'m'`). On /screens (the roles that manage screens): "Ce arată acest ecran"
+  — "Urmează proiectorul" or "Traducere · <limbă>" from the connected bridge's languages, plus the
+  text size; with no bridge the choice is kept and shown as waiting. `PUT /api/screens/:id/display
+  { source, lang?, textSize? }`; `GET /api/screens` carries `translation: { connected, live, eventId,
+  dirIn, languages }` (the live event's connection, else the church's most recent one).
+- **Frame** (`socket/screens.js translationFrameFor`): a fixed screen gets its own frame — kind
+  `translation` with `flow: true`, `textSize`, `lang`, `lines`, `partial`, `entryId` — whenever the
+  live event has a bridge with `dir_in` on and the bridge offers its language, whatever the main
+  projector source is. "Pe ce ecrane" is for the song projection only: a fixed screen is left out of
+  that exclusion. With no live event, no bridge, `dir_in` off or the language gone it shows the idle
+  screen (rules 4 and 8: nothing in the live path depends on it). The text comes from the existing
+  `translation.partial` / `translation.final` messages and the languages from `bridge.ready` /
+  the connect grant; no wire change. With `bridge_auto` on, the automatic connection also turns
+  `dir_in` on when at least one screen of the church is fixed on the translation.
+- **Rendering** (`public/projector-render.js`): flowing text, not fitted like lyrics — a size from
+  `text_size` relative to the window height, lines wrapping at the window edge inside the safe
+  margin, the newest text at the bottom and older text moving up and out; finished entries in full
+  white, the one in progress lighter and updated in place without re-fading; re-flowed on resize,
+  so a window on half a display works with no setting. The "Traducere · <limbă>" projector source
+  keeps its fitted rendering.
+- **Live language** (`public/translation-screens.js`, the console and the live page, the roles that
+  manage screens): "Ecrane de traducere", shown only when the church has at least one fixed screen:
+  per screen its name, whether it is online, and the bridge's languages as a selection control. One
+  tap saves the language on the screen (`fixed_lang`, so it is still set at the next event) and the
+  screen clears and continues with the new language from the live edge (nothing older is replayed).
+  The languages travel with `projector:watch` / `projector:screens` and are refreshed when the
+  bridge connects, is ready, changes a switch or disconnects. A saved language the bridge no longer
+  offers: the screen shows the idle screen and the row says so; nothing is switched by itself.
+  Changing a language never touches the main projector or the other screens.

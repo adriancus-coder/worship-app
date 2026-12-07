@@ -604,6 +604,29 @@ async function main() {
     await frameWhere(screen, (f) => f.safeMargin === 5);
   });
 
+  await step('"Ce arată acest ecran" (migration 069): the display API (screen roles; the language is required with the translation); a screen fixed on the translation with no bridge shows the idle screen while the main projector shows the song; back to following the projector', async () => {
+    const mine = (await api('GET', '/api/screens', owner)).body.screens.find((s) => s.name === 'Proiector sală');
+    assert.deepStrictEqual([mine.fixedSource, mine.fixedLang, mine.textSize], ['', null, 'm'], 'the default: follows the projector');
+    assert.strictEqual((await api('PUT', `/api/screens/${mine.id}/display`, leader, { source: 'translation', lang: 'en' })).status, 403, 'screen roles only');
+    assert.strictEqual((await api('PUT', `/api/screens/${mine.id}/display`, operator, { source: 'translation' })).status, 400, 'the language is required');
+    assert.strictEqual((await api('PUT', `/api/screens/${mine.id}/display`, operator, { source: 'lyrics' })).status, 400, 'an unknown source');
+    assert.strictEqual((await api('PUT', `/api/screens/${mine.id}/display`, operator, { source: '', textSize: 'xl' })).status, 400, 'an unknown size');
+    const set = await api('PUT', `/api/screens/${mine.id}/display`, operator, { source: 'translation', lang: 'EN', textSize: 'l' });
+    assert.deepStrictEqual([set.status, set.body.screen.fixedSource, set.body.screen.fixedLang, set.body.screen.textSize, set.body.translation.connected], [200, 'translation', 'en', 'l', false], 'saved (the language lower-cased); no bridge');
+    const listed = (await api('GET', '/api/screens', owner)).body;
+    assert.deepStrictEqual([listed.screens.find((s) => s.id === mine.id).fixedLang, listed.translation.languages], ['en', []], 'listed with the languages the bridge offers (none)');
+    // no bridge: the idle screen, while the event is live on a song (the other screen keeps the song)
+    let frame = await frameWhere(screen, (f) => f.kind === 'idle' && f.version === version);
+    assert.strictEqual(frame.eventId, null);
+    assert.strictEqual((await api('GET', `/api/events/${ev.id}`, owner)).body.event.status, 'live');
+    await send(lead.socket, { type: 'worship.next' });
+    await send(lead.socket, { type: 'worship.prev' });
+    assert.strictEqual(screen.frames.filter((f) => f.version >= version - 1).every((f) => f.kind === 'idle'), true, 'the live moves never bring the song onto the fixed screen');
+    assert.strictEqual((await api('PUT', `/api/screens/${mine.id}/display`, operator, { source: '' })).body.screen.fixedSource, '', 'back to the projector');
+    frame = await frameWhere(screen, (f) => f.kind === 'lyrics' && f.version === version);
+    assert.strictEqual(frame.eventId, ev.id);
+  });
+
   await step('worship moves and projector.source change the screen frame; member refused', async () => {
     await send(lead.socket, { type: 'worship.goto', itemId: i2, step: 0 });
     let frame = await frameWhere(screen, (f) => f.kind === 'verse');
