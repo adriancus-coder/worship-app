@@ -123,8 +123,8 @@ app.use((req, res, next) => shutdown.middleware(req, res, next));
 app.use(compression());
 app.use(createI18nMiddleware());
 const jsonBody = express.json({ limit: '100kb' });
-// The library import and the AI guide draft (photos) parse their own, larger bodies.
-const OWN_BODY = new Set(['/api/songs/import', '/api/guides/ai/draft']);
+// The library import and the AI calls with photos parse their own, larger bodies.
+const OWN_BODY = new Set(['/api/songs/import', '/api/guides/ai/draft', '/api/events/plan/photo']);
 app.use((req, res, next) => (OWN_BODY.has(req.path) ? next() : jsonBody(req, res, next)));
 
 // Pages are served only through their routes, never as raw .html files.
@@ -141,7 +141,7 @@ app.use(createAuthRouter({ db, auth, config, logger, live }));
 app.use(createMeRouter({ db, auth, config, logger, live }));
 app.use(createSongsRouter({ db, auth, config, logger, live, storage }));
 app.use(createResurseRouter({ db, auth, logger, live }));
-app.use(createEventsRouter({ db, auth, logger, live }));
+app.use(createEventsRouter({ db, auth, logger, live, ai }));
 app.use(createBridgeRouter({ db, auth, logger, bridge }));
 app.use(createHomeRouter({ db, auth }));
 app.use(createTeamRouter({ db, auth, config, logger, live, email, invites }));

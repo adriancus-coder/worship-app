@@ -3,6 +3,9 @@
 //   a draft request (its schema has "steps")  -> a guide: 3 steps, 2 problems
 //   an ask request (its schema has "covered") -> an answer from the guide; a question with
 //                                                "pizza" is not covered
+//   a planner request (its schema has "events") -> three services 50, 57 and 64 days after the
+//                                                "Today is" date: the first named "Cina", with
+//                                                notes; the last one with a bad time
 // Each request is kept in global.__aiRequests (model, fallbacks, image count, the text).
 global.__aiRequests = [];
 
@@ -20,7 +23,17 @@ global.fetch = async (input, opts = {}) => {
   global.__aiRequests.push({ model: req.model, fallbacks: req.fallbacks, images: content.filter((c) => c.type === 'image').length, text });
   const schema = req.output_config.format.schema;
   let out;
-  if (schema.properties.steps) {
+  if (schema.properties.events) {
+    const today = /Today is (\d{4}-\d{2}-\d{2})/.exec(text)[1];
+    const plus = (n) => new Date(Date.parse(`${today}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+    out = {
+      events: [
+        { date: plus(50), startTime: '11:00', name: 'Cina', notes: 'Predica: Ion Popescu\nÎndemn / Rugăciune: Maria Ionescu, Dan Pop\nSala: Sala mare' },
+        { date: plus(57), startTime: '15:00', name: '', notes: 'Predica: Andrei Vasile' },
+        { date: plus(64), startTime: 'seara', name: 'Revelion', notes: '' },
+      ],
+    };
+  } else if (schema.properties.steps) {
     out = {
       summary: 'Cum pornești sunetul duminica, cu 30 de minute înainte.',
       steps: [

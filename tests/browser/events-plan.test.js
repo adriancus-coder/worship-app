@@ -26,6 +26,7 @@ module.exports = {
     await p.click('#plan-events');
     await p.waitForSelector('#plan-dialog[open] .plan-day');
     check(await p.isDisabled('#plan-create') && /Nicio zi/.test(await p.textContent('#plan-count')), 'opens on this month, nothing chosen, "Creează" off');
+    check(await p.isHidden('#plan-photo-start'), 'no AI on this server: no "Din poză"');
     // "Anulează" closes the dialog; opened again for the rest
     await p.click('#plan-cancel');
     await p.waitForSelector('#plan-dialog[open]', { state: 'detached' }).catch(() => null);

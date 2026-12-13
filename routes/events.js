@@ -17,7 +17,7 @@ const realDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) &
 // Events and setlists, scoped to req.adminId. Writes: the 'events' right; start / end /
 // withdraw: the 'live' right (lib/roles.js). Members see every event as soon as it exists.
 // Another admin's event does not exist here: 404.
-function createEventsRouter({ db, auth, logger, live }) {
+function createEventsRouter({ db, auth, logger, live, ai = null }) {
   const router = express.Router();
   const events = createEventStore(db);
   const assignments = createAssignmentStore(db); // a copy of an event copies its team (pending)
@@ -26,6 +26,14 @@ function createEventsRouter({ db, auth, logger, live }) {
   const suggest = createSuggestStore(db);
   const canLive = requirePerm('live');
   const canStart = requirePerm('screens'); // start / end / withdraw: the operator (and the owner)
+
+  const aiOn = () => Boolean(ai && ai.enabled);
+  const photoBody = express.json({ limit: '8mb' }); // one planner photo, resized in the browser
+  const AI_STATUS = { aiDisabled: 503, aiLimit: 429, aiBusy: 503, aiOffline: 503, aiKey: 503, aiRefused: 422, aiFailed: 502 };
+  const aiError = (req, res, err) => {
+    const code = err && AI_STATUS[err.code] ? err.code : 'aiFailed';
+    return res.status(AI_STATUS[code]).json({ code, error: req.t(`errors.${code}`) });
+  };
 
   const isEditor = (req) => seesAllEvents(req.user);
   const today = (req) => todayIn(settings.timezone(req.adminId));
@@ -63,7 +71,7 @@ function createEventsRouter({ db, auth, logger, live }) {
 
   // "+ Eveniment nou" (public/event-new.js): the form's defaults. Before /api/events/:id.
   router.get('/api/events/quick-defaults', canEdit, (req, res) => {
-    res.json(quickDefaults(req));
+    res.json({ ...quickDefaults(req), ai: aiOn() }); // ai: "Planifică" offers "Din poză"
   });
 
   router.get('/api/events/:id', (req, res) => {
@@ -207,9 +215,12 @@ function createEventsRouter({ db, auth, logger, live }) {
   // PLAN_MAX), name?, startTime?, notes? }: one event per date ("Serviciu de <ziua>" at the
   // church's usual time unless given), each with ten random songs. All or nothing.
   // -> 201 { created, events: [{ id, name, eventDate }] }
+  // Or { items: [{ eventDate, name?, startTime?, notes? }, ...] } (max PLAN_MAX): one event per
+  // item, each with its own name / time / note ("Din poză", the entries the person checked).
   router.post('/api/events/plan', canEdit, (req, res) => {
     const body = req.body || {};
-    const dates = Array.isArray(body.dates) ? [...new Set(body.dates)].sort() : [];
+    const items = Array.isArray(body.items) ? body.items.filter((i) => i && typeof i === 'object') : null;
+    const dates = items ? items.map((i) => i.eventDate) : Array.isArray(body.dates) ? [...new Set(body.dates)].sort() : [];
     if (!dates.length || dates.length > PLAN_MAX || !dates.every(realDate)) return res.status(400).json({ error: req.t('errors.badRequest') });
     const service = settings.service(req.adminId);
     const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -226,14 +237,16 @@ function createEventsRouter({ db, auth, logger, live }) {
       sourceId = source.event.id;
     }
     const metas = [];
-    for (const eventDate of dates) {
+    const str = (v) => (typeof v === 'string' ? v.trim() : '');
+    for (const [i, eventDate] of dates.entries()) {
       const weekday = new Intl.DateTimeFormat(req.lang === 'en' ? 'en' : 'ro', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${eventDate}T12:00:00Z`));
       const day = req.lang === 'en' ? weekday : weekday.toLowerCase();
+      const own = items ? items[i] : {};
       const { error, value } = validateEventMeta({
-        name: name || req.t('events.quickName', { day }),
+        name: str(own.name) || name || req.t('events.quickName', { day }),
         eventDate,
-        startTime: startTime || service.time,
-        notes: typeof body.notes === 'string' ? body.notes : '',
+        startTime: str(own.startTime) || startTime || service.time,
+        notes: items ? str(own.notes) : typeof body.notes === 'string' ? body.notes : '',
       }, req.t);
       if (error) return res.status(400).json({ error });
       metas.push(value);
@@ -244,10 +257,47 @@ function createEventsRouter({ db, auth, logger, live }) {
       if (programme === 'random') events.appendSongs(req.adminId, id, suggest.randomSongs(req.adminId, { eventId: id, today: today(req), themes }).songs);
       return { id, name: value.name, eventDate: value.eventDate };
     }))();
-    logger.info(`${created.length} event(s) planned by user #${req.user.id} (admin #${req.adminId}): ${programme}${sourceId ? ` of #${sourceId}` : ''}${themes.length ? ` (${themes.join(', ')})` : ''}`);
+    logger.info(`${created.length} event(s) planned${items ? ' from a planner photo' : ''} by user #${req.user.id} (admin #${req.adminId}): ${programme}${sourceId ? ` of #${sourceId}` : ''}${themes.length ? ` (${themes.join(', ')})` : ''}`);
     for (const ev of created) live.eventChanged(req.adminId, ev.id);
     res.status(201).json({ created: created.length, events: created });
   });
+
+  // ✨ "Din poză" in "Planifică": a photo of the church's service planner -> the services it
+  // lists, for the person to check before anything is created (POST /api/events/plan with
+  // items). { image: 'data:image/...;base64,...' } -> { events: [{ eventDate, startTime, name,
+  // notes, existing: [names] }], ai }. The photo is only passed to the AI: never stored or logged.
+  router.post('/api/events/plan/photo', canEdit, (req, res, next) => {
+    photoBody(req, res, (err) => { readPhoto(req, res, err).catch(next); });
+  });
+
+  async function readPhoto(req, res, err) {
+    if (err && err.type === 'entity.too.large') return res.status(400).json({ error: req.t('errors.guideImageTooLarge', { max: '8 MB' }) });
+    if (err) throw err;
+    if (!aiOn()) return aiError(req, res, { code: 'aiDisabled' });
+    const m = /^data:image\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/=]+)$/.exec(String((req.body || {}).image || ''));
+    if (!m) return res.status(400).json({ error: req.t('errors.guideImageInvalid') });
+    let image;
+    try {
+      // a table of small text: keep it sharp (the long side up to 2000 px)
+      const png = await require('sharp')(Buffer.from(m[1], 'base64'), { failOn: 'error' }).rotate()
+        .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true }).png().toBuffer();
+      image = { mediaType: 'image/png', data: png.toString('base64') };
+    } catch (e) {
+      return res.status(400).json({ error: req.t('errors.guideImageInvalid') });
+    }
+    let out;
+    try {
+      out = await ai.readPlanner(req.adminId, { lang: req.lang, today: today(req), image });
+    } catch (e) {
+      return aiError(req, res, e);
+    }
+    const day = today(req);
+    const found = out.events.filter((e) => realDate(e.eventDate) && e.eventDate >= day).slice(0, PLAN_MAX);
+    const existing = new Map();
+    for (const ev of events.list(req.adminId, { when: 'upcoming', today: day })) existing.set(ev.eventDate, [...(existing.get(ev.eventDate) || []), ev.name]);
+    logger.info(`Planner photo read for user #${req.user.id} (admin #${req.adminId}): ${found.length} event(s)`);
+    res.json({ events: found.map((e) => ({ ...e, existing: existing.get(e.eventDate) || [] })), skipped: out.events.length - found.length, ai: ai.status(req.adminId) });
+  }
 
   // "▶ Pornește live" from Acasă: starts the event in one tap (the page then opens the live
   // page or the console). Another event live: 409 with its name, unless { endOther: true }.

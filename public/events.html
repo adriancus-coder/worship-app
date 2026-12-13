@@ -67,17 +67,31 @@
     <dialog id="plan-dialog" class="plan-dialog" aria-labelledby="plan-heading">
       <form id="plan-form" method="dialog" novalidate>
         <h2 id="plan-heading" data-i18n="plan.heading"></h2>
-        <p class="hint" data-i18n="plan.hint"></p>
-        <div class="plan-month-row">
-          <button type="button" class="secondary" id="plan-prev" data-i18n-aria-label="plan.prev"><span aria-hidden="true">‹</span></button>
-          <strong id="plan-month" aria-live="polite"></strong>
-          <button type="button" class="secondary" id="plan-next" data-i18n-aria-label="plan.next"><span aria-hidden="true">›</span></button>
+        <!-- ✨ "Din poză": a photo of the service planner -> the services it lists, checked here
+             before anything is created (shown only when the server has AI) -->
+        <div class="plan-photo-start" id="plan-photo-start" hidden>
+          <button type="button" class="secondary" id="plan-photo-pick" data-icon="sparkle" data-i18n="plan.photoPick"></button>
+          <input type="file" id="plan-photo-file" accept="image/*" hidden>
+          <p class="hint" id="plan-photo-status" role="status" aria-live="polite" data-i18n="plan.photoHint"></p>
         </div>
-        <div id="plan-grid" class="plan-grid choice-group" role="group" aria-labelledby="plan-month"></div>
-        <p id="plan-count" class="plan-count" role="status" aria-live="polite"></p>
-        <div class="field-row">
-          <label class="field"><span data-i18n="plan.nameLabel"></span><input type="text" id="plan-name" maxlength="120" autocomplete="off"></label>
-          <label class="field"><span data-i18n="plan.timeLabel"></span><select id="plan-time"></select></label>
+        <div id="plan-photo" class="plan-photo" hidden>
+          <p class="hint" data-i18n="plan.photoReview"></p>
+          <ul id="plan-photo-list" class="plan-photo-list"></ul>
+          <button type="button" class="secondary" id="plan-photo-back" data-icon="undo" data-i18n="plan.photoBack"></button>
+        </div>
+        <div id="plan-calendar">
+          <p class="hint" data-i18n="plan.hint"></p>
+          <div class="plan-month-row">
+            <button type="button" class="secondary" id="plan-prev" data-i18n-aria-label="plan.prev"><span aria-hidden="true">‹</span></button>
+            <strong id="plan-month" aria-live="polite"></strong>
+            <button type="button" class="secondary" id="plan-next" data-i18n-aria-label="plan.next"><span aria-hidden="true">›</span></button>
+          </div>
+          <div id="plan-grid" class="plan-grid choice-group" role="group" aria-labelledby="plan-month"></div>
+          <p id="plan-count" class="plan-count" role="status" aria-live="polite"></p>
+          <div class="field-row">
+            <label class="field"><span data-i18n="plan.nameLabel"></span><input type="text" id="plan-name" maxlength="120" autocomplete="off"></label>
+            <label class="field"><span data-i18n="plan.timeLabel"></span><select id="plan-time"></select></label>
+          </div>
         </div>
         <!-- the same starting programme as "+ Eveniment nou", for every day chosen -->
         <span class="field-label" id="plan-programme-label" data-i18n="plan.programmeLabel"></span>
@@ -89,7 +103,7 @@
         <div class="field" id="plan-theme-field"><span id="plan-theme-label" data-i18n="newEvent.themeLabel"></span>
           <div class="themes-picks programme-themes" id="plan-theme" role="group" aria-labelledby="plan-theme-label"></div></div>
         <label class="field" id="plan-copy-field" hidden><span data-i18n="newEvent.copyLabel"></span><select id="plan-copy"></select></label>
-        <label class="field"><span data-i18n="plan.notesLabel"></span><textarea id="plan-notes" rows="2" maxlength="2000"></textarea></label>
+        <label class="field" id="plan-notes-field"><span data-i18n="plan.notesLabel"></span><textarea id="plan-notes" rows="2" maxlength="2000"></textarea></label>
         <p id="plan-message" class="message error" role="alert"></p>
         <div class="form-actions">
           <button type="submit" id="plan-create" data-icon="check"></button>

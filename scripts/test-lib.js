@@ -3524,6 +3524,28 @@ testAsync('ai (lib/ai.js): off without a key; a draft and an answer through the 
   await assert.rejects(ai.askGuide(2, { guide: { title: 'x' }, items: [], question: 'q?' }), (e) => e.code === 'aiFailed');
 });
 
+testAsync('ai readPlanner (lib/ai.js): a planner photo -> cleaned services; today and the photo sent', async () => {
+  const Database = require('better-sqlite3');
+  const { runMigrations } = require('../lib/db');
+  const { createAi, cleanPlanner } = require('../lib/ai');
+  const mem = new Database(':memory:');
+  mem.pragma('foreign_keys = ON');
+  runMigrations(mem);
+  mem.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0)").run();
+  const sent = [];
+  class Fake {
+    constructor() { this.beta = { messages: { create: async (req) => { sent.push(req); return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify({ events: [{ date: '2026-12-06', startTime: '11:00', name: ' Cina ', notes: 'Predica: A B\n\n  Sala:  Sala mare ' }, { date: '6.12.2026', startTime: '', name: '', notes: '' }] }) }] }; } } }; }
+  }
+  const ai = createAi({ config: { ANTHROPIC_API_KEY: 'k', AI_MONTHLY_CALLS: 3 }, db: mem, logger: { info() {}, warn() {} }, Client: Fake });
+  const out = await ai.readPlanner(1, { lang: 'ro', today: '2026-12-01', image: { mediaType: 'image/png', data: 'AAAA' } });
+  assert.deepStrictEqual(out, { events: [{ eventDate: '2026-12-06', startTime: '11:00', name: 'Cina', notes: 'Predica: A B\nSala: Sala mare' }] }, 'a date not as YYYY-MM-DD is dropped');
+  assert.deepStrictEqual(sent[0].messages[0].content.map((c) => c.type), ['image', 'text']);
+  assert.ok(/Today is 2026-12-01/.test(sent[0].messages[0].content[1].text));
+  assert.ok(sent[0].output_config.format.schema.properties.events);
+  assert.deepStrictEqual(cleanPlanner([{ date: '2026-12-31', startTime: '9.30' }, { date: '2026-12-31', startTime: '24:00' }, { date: '2026-12-31', startTime: '18:00-20:00' }]).map((e) => e.startTime), ['09:30', '', ''], 'only a clean HH:MM survives');
+  assert.deepStrictEqual(cleanPlanner(null), []);
+});
+
 testAsync('guides (migration 046): steps and problems in order, positions, photos resized to WebP, delete takes the photos', async () => {
   const Database = require('better-sqlite3');
   const os = require('os');
