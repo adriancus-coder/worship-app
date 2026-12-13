@@ -50,7 +50,7 @@ module.exports = {
       check(!(await p.evaluate(() => document.getElementById('notif-prefs-details').open)), `${tag} "Ce primești" starts folded`);
       await p.click('#notif-prefs-details summary');
       const kinds = await p.evaluate(() => [...document.querySelectorAll('#notif-prefs input')].map((i) => `${i.dataset.kind}:${i.checked}`));
-      check(kinds.length === 12 && kinds.every((k) => k.endsWith(':true')), `${tag} twelve kinds, all on`, kinds);
+      check(kinds.length === 13 && kinds.every((k) => k.endsWith(':true')), `${tag} thirteen kinds, all on`, kinds);
       await p.click('#notif-prefs input[data-kind="reminder"]');
       await p.waitForFunction(() => /\S/.test(document.getElementById('prefs-message').textContent));
       check((await app.api(app.cookies[role], 'GET', '/api/notifications')).body.prefs.reminder === false, `${tag} a switch saves (reminder off)`);
@@ -72,5 +72,26 @@ module.exports = {
       check(await p.isHidden('#notif-read-all'), `${tag} "Marchează toate ca citite": no unread rows, the badge gone`);
       await p.context().close();
     }
+
+    // "Planifică" three Sundays: two quiet minutes later the team gets ONE "3 evenimente noi"
+    // (the owner who planned them does not); it opens the events list
+    const announce = (ms) => app.api(owner, 'POST', '/api/notifications/tick', { announce: true, now: new Date(Date.now() + ms).toISOString() });
+    await announce(3 * 60 * 1000); // the seeded events: told first
+    const seen = new Set((await app.api(app.cookies.member, 'GET', '/api/notifications')).body.notifications.map((n) => n.id));
+    const planned = await app.api(owner, 'POST', '/api/events/plan', { dates: ['2031-03-02', '2031-03-09', '2031-03-16'], programme: 'empty' });
+    check(planned.status === 201, '"Planifică": three events created', planned.body);
+    check((await announce(30 * 1000)).body.sent === 0, 'new events: nothing while events may still be added');
+    const told = (await announce(3 * 60 * 1000)).body.sent;
+    check(told >= 2, `new events: the team is told once the adding stopped (${told} people)`);
+    const news = (await app.api(app.cookies.member, 'GET', '/api/notifications')).body.notifications.filter((n) => n.kind === 'events_added' && !seen.has(n.id));
+    check(news.length === 1 && news[0].title === '3 evenimente noi' && news[0].url === '/events', 'new events: the member gets one notice for the three', news);
+    check(!(await app.api(owner, 'GET', '/api/notifications')).body.notifications.some((n) => n.kind === 'events_added' && n.title === '3 evenimente noi'), 'new events: not the owner who added them');
+    check((await announce(10 * 60 * 1000)).body.sent === 0, 'new events: never twice');
+    const p = await signIn('member', { width: 375, lang: 'ro' });
+    await p.goto(`${app.url}/notifications`);
+    await p.waitForSelector('.notif-row[data-kind="events_added"]');
+    const row = await p.evaluate(() => { const r = document.querySelector('.notif-row[data-kind="events_added"]'); return { icon: r.querySelector('.notif-icon').textContent, title: r.querySelector('.notif-title').textContent }; });
+    check(row.icon === '📅' && row.title === '3 evenimente noi', '[ro 375 member] the "new events" row with its icon', row);
+    await p.context().close();
   },
 };

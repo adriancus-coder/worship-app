@@ -73,7 +73,7 @@
   });
 
   // --- the list by day and the per-kind switches (lib/notifications.js) --------------------
-  const ICONS = { assigned: '📋', invited: '✉️', attendance: '🙋', unassigned: '↩️', reminder: '⏰', setlist_changed: '🎵', accepted: '✅', declined: '❌', unavailable: '🚫', live_started: '▶️', proposal: '💡', proposal_decided: '💬' };
+  const ICONS = { assigned: '📋', invited: '✉️', attendance: '🙋', unassigned: '↩️', reminder: '⏰', setlist_changed: '🎵', accepted: '✅', declined: '❌', unavailable: '🚫', live_started: '▶️', proposal: '💡', proposal_decided: '💬', events_added: '📅' };
   const list = { items: [], unread: 0, prefs: {}, kinds: [] };
   const locale = () => (window.I18N.lang === 'en' ? 'en-GB' : 'ro-RO');
 

@@ -3352,6 +3352,21 @@ dialog.new-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .plan-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--worship); }
 .plan-day[aria-pressed="true"] .plan-dot { background: currentColor; }
 .plan-count { font-weight: 600; }
+/* ✨ "Din poză": the services read from a planner photo, each to check before creating */
+dialog.plan-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.plan-dialog [hidden] { display: none; }
+.plan-photo-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.plan-photo-start .hint { flex: 1 1 200px; margin: 0; }
+.plan-photo-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.plan-photo-row { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.plan-photo-row.off > :not(.plan-photo-include) { opacity: 0.45; }
+.plan-photo-row .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.plan-photo-row .field > span:first-child { font-size: 0.875rem; font-weight: 600; color: var(--text-muted); }
+.plan-photo-row .field-row { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.plan-photo-row .field-row > .field:first-child { flex: 1 1 100%; }
+.plan-photo-row .field-row > .field { flex: 1 1 120px; }
+.plan-photo-include { align-self: flex-start; min-height: var(--touch); padding: 8px 12px; }
+.plan-photo-existing { margin: 0; color: var(--warning); }
 
 /* --- The invitations pop-up (public/answer-popup.js) ---------------------------------------- */
 dialog.answer-popup { display: none; flex-direction: column; gap: 10px; }

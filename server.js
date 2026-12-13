@@ -125,8 +125,8 @@ app.use((req, res, next) => shutdown.middleware(req, res, next));
 app.use(compression());
 app.use(createI18nMiddleware());
 const jsonBody = express.json({ limit: '100kb' });
-// The library import and the AI guide draft (photos) parse their own, larger bodies.
-const OWN_BODY = new Set(['/api/songs/import', '/api/guides/ai/draft']);
+// The library import and the AI calls with photos parse their own, larger bodies.
+const OWN_BODY = new Set(['/api/songs/import', '/api/guides/ai/draft', '/api/events/plan/photo']);
 app.use((req, res, next) => (OWN_BODY.has(req.path) ? next() : jsonBody(req, res, next)));
 
 // Pages are served only through their routes, never as raw .html files.
@@ -143,7 +143,7 @@ app.use(createAuthRouter({ db, auth, config, logger, live }));
 app.use(createMeRouter({ db, auth, config, logger, live }));
 app.use(createSongsRouter({ db, auth, config, logger, live, storage }));
 app.use(createResurseRouter({ db, auth, logger, live }));
-app.use(createEventsRouter({ db, auth, logger, live }));
+app.use(createEventsRouter({ db, auth, logger, live, ai }));
 app.use(createBridgeRouter({ db, auth, logger, bridge }));
 app.use(createHomeRouter({ db, auth }));
 app.use(createTeamRouter({ db, auth, config, logger, live, email, invites }));
@@ -158,7 +158,8 @@ const push = createPush({ db, config, logger });
 logger.info(push.enabled ? 'Push: enabled (VAPID keys set)' : 'Push: disabled (no VAPID keys; npm run vapid, docs/PUSH.md)');
 app.use(createPushRouter({ auth, logger, push }));
 // The notifications centre: rows + pushes for the team events; the hooks of the live hub and
-// the assignments router; a minute tick for the day-before reminders (idempotent).
+// the assignments router; a minute tick for the day-before reminders and the "new events"
+// notice (both idempotent).
 const notifications = createNotifications({ db, logger, push });
 liveHooks.onLiveStarted = (adminId, eventId) => { notifications.onLiveStarted(adminId, eventId); bridge.autoConnect(adminId, eventId); };
 liveHooks.onSetlistChanged = (adminId, eventId) => { notifications.onSetlistChanged(adminId, eventId); bridge.onSetlistChanged(adminId, eventId); };
@@ -195,7 +196,10 @@ app.use(createNotificationsRouter({ auth, config, notifications }));
 app.use(createAnswerRouter({ db, logger, notifications }));
 app.use(createWhatsNewRouter({ auth }));
 app.use(createProposalsRouter({ db, auth, logger, live, notifications }));
-setInterval(() => notifications.tick().catch((err) => logger.error('reminder tick failed', err)), 60 * 1000).unref();
+setInterval(() => {
+  notifications.tick().catch((err) => logger.error('reminder tick failed', err));
+  notifications.announceNewEvents().catch((err) => logger.error('new events notice failed', err));
+}, 60 * 1000).unref();
 app.use(createPlatformRouter({ db, auth, config, logger, live, screensHub, storage, email, invites }));
 app.use(createInvitesRouter({ db, auth, config, logger, live, email, invites }));
 app.use(createPasskeysRouter({ db, auth, config, logger, live, invites })); // Face ID / amprentă

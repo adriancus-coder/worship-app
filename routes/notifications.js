@@ -8,7 +8,8 @@ const asyncRoute = require('../lib/async-route');
 //   GET  /api/notifications/unread   { unread }   (the tab bar badge)
 //   POST /api/notifications/read     { ids: [...] } or { all: true }
 //   PUT  /api/notifications/prefs    { kind: true|false, ... }
-//   POST /api/notifications/tick     tests only (NODE_ENV=test): { now } runs the reminder tick
+//   POST /api/notifications/tick     tests only (NODE_ENV=test): { now } runs the reminder tick;
+//                                    { now, announce: true } the "new events" notice instead
 function createNotificationsRouter({ auth, config, notifications }) {
   const router = express.Router();
   router.use('/api/notifications', auth.requireUser, (req, res, next) => {
@@ -43,6 +44,7 @@ function createNotificationsRouter({ auth, config, notifications }) {
   if (config.NODE_ENV === 'test') {
     router.post('/api/notifications/tick', asyncRoute(async (req, res) => {
       const now = (req.body || {}).now ? new Date((req.body || {}).now) : new Date();
+      if ((req.body || {}).announce === true) return res.json({ sent: await notifications.announceNewEvents(now) });
       res.json({ sent: await notifications.tick(now) });
     }));
   }
