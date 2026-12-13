@@ -3179,6 +3179,67 @@ testAsync('bridge worship -> SV: song.current / song.clear on main-position chan
   db.close();
 });
 
+testAsync('bridge worship -> SV in split mode: song.current follows what the projector shows (projector moves, a second song, a projector-only song)', async () => {
+  const Database = require('better-sqlite3');
+  const { runMigrations } = require('../lib/db');
+  const { createBridge } = require('../lib/bridge');
+  const { createLiveStore } = require('../lib/live');
+  const db = new Database(':memory:');
+  db.pragma('foreign_keys = ON');
+  runMigrations(db);
+  db.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0)").run();
+  db.prepare("INSERT INTO users (id, admin_id, email, name, password_hash, role, created_at) VALUES (1, 1, 'a@x.ro', 'A', 'x', 'owner', 0)").run();
+  const addSong = (title, contents) => {
+    const id = Number(db.prepare("INSERT INTO songs (admin_id, title, title_norm, created_at, updated_at) VALUES (1, ?, ?, 0, 0)").run(title, title.toLowerCase()).lastInsertRowid);
+    contents.forEach((c, i) => db.prepare("INSERT INTO song_sections (song_id, admin_id, position, type, content, content_hash) VALUES (?, 1, ?, 'verse', ?, ?)").run(id, i, c, 'h' + id + i));
+    return id;
+  };
+  const s1 = addSong('Unu', ['[G]Prima strofa', '[C]A doua strofa']);
+  const s2 = addSong('Doi', ['[D]Alt cantec']);
+  const s3 = addSong('Trei', ['[E]Doar pe proiector']);
+  const eventId = Number(db.prepare("INSERT INTO events (admin_id, name, event_date, status, created_at, updated_at) VALUES (1, 'E', '2026-10-04', 'planned', 0, 0)").run().lastInsertRowid);
+  db.prepare("INSERT INTO setlist_items (event_id, admin_id, position, type, song_id) VALUES (?, 1, 0, 'song', ?)").run(eventId, s1);
+  const item2 = Number(db.prepare("INSERT INTO setlist_items (event_id, admin_id, position, type, song_id) VALUES (?, 1, 1, 'song', ?)").run(eventId, s2).lastInsertRowid);
+  const item3 = Number(db.prepare("INSERT INTO setlist_items (event_id, admin_id, position, type, song_id, scope) VALUES (?, 1, 2, 'song', ?, 'projector')").run(eventId, s3).lastInsertRowid);
+
+  const emitted = [];
+  const socket = { on: () => {}, removeAllListeners: () => {}, disconnect: () => {}, emit: (ev, payload) => emitted.push([ev, payload]) };
+  const fetchImpl = async () => fakeResponse(200, JSON.stringify({ ok: true, bridgeToken: 'tok', svEventId: 'sv', targetLanguages: ['en'], expiresAt: Date.now() + 3600000 }));
+  const logger = { info: () => {}, warn: () => {}, error: () => {} };
+  const bridge = createBridge({ db, config: {}, logger, fetchImpl, ioClient: () => socket });
+  const live = createLiveStore(db);
+  await bridge.connect(1, eventId, { svBaseUrl: 'https://dev.sanctuaryvoice.com', code: 'abc23d' });
+  // The owner starts live from the console: they hold the projector (split mode).
+  const ctx = { userId: 1, online: [{ userId: 1, role: 'owner' }] };
+  live.command(1, eventId, { type: 'event.start' }, undefined, 'owner', ctx);
+  assert.strictEqual(live.snapshot(1, eventId).mode, 'split', 'the starter holds the projector');
+  bridge.setSwitches(1, eventId, { dirIn: false, dirOut: true });
+  const texts = () => emitted.filter(([ev]) => ev === 'song.current' || ev === 'song.clear').map(([ev, p]) => (ev === 'song.clear' ? 'clear' : p.text));
+  assert.deepStrictEqual(texts(), ['Prima strofa']);
+
+  // The projector moves on by itself (projector.next): the main position stays, the church sees verse 2.
+  live.command(1, eventId, { type: 'projector.next' }, undefined, 'owner', ctx);
+  bridge.onLiveChanged(1, eventId);
+  assert.deepStrictEqual(texts(), ['Prima strofa', 'A doua strofa'], 'the next strophe on the projector goes out');
+
+  // Another song on the projector.
+  live.command(1, eventId, { type: 'projector.goto', itemId: item2, step: 0 }, undefined, 'owner', ctx);
+  bridge.onLiveChanged(1, eventId);
+  assert.deepStrictEqual(texts().slice(-1), ['Alt cantec'], 'a new song on the projector goes out');
+
+  // A projector-only song (added by the operator during live) is translated too.
+  live.command(1, eventId, { type: 'projector.goto', itemId: item3, step: 0 }, undefined, 'owner', ctx);
+  bridge.onLiveChanged(1, eventId);
+  assert.deepStrictEqual(texts().slice(-1), ['Doar pe proiector'], 'a projector-only song goes out');
+  assert.ok(emitted.filter(([ev]) => ev === 'setlist.sections').some(([, list]) => list.some((s) => s.text === 'Doar pe proiector')), 'projector-only songs are pre-translated too');
+
+  // "Sfârșit" on the projector: song.clear.
+  live.command(1, eventId, { type: 'worship.endItem', target: 'projector' }, undefined, 'owner', ctx);
+  bridge.onLiveChanged(1, eventId);
+  assert.deepStrictEqual(texts().slice(-1), ['clear']);
+  db.close();
+});
+
 test('screens validateDisplay ("Ce arată acest ecran"): the source, the language with the translation, the size', () => {
   const { validateDisplay } = require('../lib/screens');
   const tro = (k, v) => t(k, v, 'ro');
