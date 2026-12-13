@@ -3939,6 +3939,46 @@ testAsync('notifications (migration 033): rows in the person\'s language + push 
   mem.close();
 });
 
+testAsync('new events (migration 069): one notice per batch, after 2 quiet minutes, to the whole team but the one who added them; never twice', async () => {
+  const Database = require('better-sqlite3');
+  const { runMigrations } = require('../lib/db');
+  const { createNotifications, QUIET_MS } = require('../lib/notifications');
+  const mem = new Database(':memory:');
+  mem.pragma('foreign_keys = ON');
+  runMigrations(mem);
+  mem.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0), (2, 'B', 0)").run();
+  mem.prepare("INSERT INTO admin_settings (admin_id, key, value) VALUES (1, 'timezone', 'Europe/Bucharest')").run();
+  mem.prepare("INSERT INTO users (id, admin_id, email, name, password_hash, role, created_at, locale, active) VALUES (1, 1, 'o@x.ro', 'Ana', 'x', 'owner', 0, 'ro', 1), (2, 1, 'l@x.ro', 'Lider', 'x', 'leader', 0, 'en', 1), (3, 1, 'm@x.ro', 'Maria', 'x', 'member', 0, 'ro', 1), (4, 1, 'g@x.ro', 'Gone', 'x', 'member', 0, 'ro', 0), (5, 2, 'b@x.ro', 'Bob', 'x', 'owner', 0, 'ro', 1)").run();
+  const pushed = [];
+  const push = { enabled: true, hasSubscription: (a, u) => u === 3, sendToUser: async (a, u, payload) => { pushed.push({ u, ...payload }); return { sent: 1 }; } };
+  const N = createNotifications({ db: mem, logger: { info: () => {}, warn: () => {}, error: () => {} }, push });
+  const T0 = Date.parse('2026-12-13T10:00:00Z');
+  const add = (id, name, date, by, at, extra = '') => mem.prepare(`INSERT INTO events (id, admin_id, name, event_date, start_time, status, is_template, created_by, created_at, updated_at) VALUES (?, 1, ?, ?, '10:00', 'planned', ${extra === 'template' ? 1 : 0}, ?, ?, ?)`).run(id, name, date, by, at, at);
+  // Ana plans six Sundays; a template and a past date in the same batch say nothing
+  ['2026-12-20', '2026-12-27', '2027-01-03', '2027-01-10', '2027-01-17', '2027-01-24'].forEach((d, i) => add(10 + i, 'Serviciu', d, 1, T0 + i * 1000));
+  add(20, 'Șablon', '2026-12-20', 1, T0, 'template');
+  add(21, 'Trecut', '2026-12-01', 1, T0);
+  assert.strictEqual(await N.announceNewEvents(new Date(T0 + 60 * 1000)), 0, 'still adding: wait for 2 quiet minutes');
+  assert.strictEqual(await N.announceNewEvents(new Date(T0 + 5000 + QUIET_MS)), 2, 'the leader and Maria; not Ana (she added them), not the inactive one, not another church');
+  assert.deepStrictEqual([N.list(1, 1).length, N.list(1, 4).length, N.list(2, 5).length], [0, 0, 0]);
+  const maria = N.list(1, 3)[0];
+  assert.deepStrictEqual([maria.kind, maria.title, maria.body, maria.url], ['events_added', '6 evenimente noi', 'Serviciu (20.12.2026), Serviciu (27.12.2026), Serviciu (03.01.2027), Serviciu (10.01.2027) și încă 2', '/events']);
+  assert.deepStrictEqual([N.list(1, 2)[0].title, N.list(1, 2)[0].body.endsWith('and 2 more')], ['6 new events', true], 'English for the leader');
+  assert.deepStrictEqual([pushed.length, pushed[0].u, pushed[0].title], [1, 3, '6 evenimente noi']);
+  assert.strictEqual(await N.announceNewEvents(new Date(T0 + 10 * QUIET_MS)), 0, 'never twice');
+  assert.strictEqual(mem.prepare('SELECT COUNT(*) FROM events WHERE announced_at IS NULL').pluck().get(), 0, 'the template and the past date are marked too');
+  // one event added by the leader: Ana and Maria hear its name and date
+  add(30, 'Seară de rugăciune', '2026-12-18', 2, T0 + QUIET_MS * 20);
+  assert.strictEqual(await N.announceNewEvents(new Date(T0 + QUIET_MS * 21)), 2);
+  const one = N.list(1, 1)[0];
+  assert.deepStrictEqual([one.title, one.body, one.url, one.eventId], ['Eveniment nou: Seară de rugăciune', '18.12.2026 10:00. Vezi programul în aplicație.', '/events/30', 30]);
+  // switched off by the person: nothing for them
+  N.setPrefs(1, 3, { events_added: false });
+  add(31, 'Botez', '2026-12-19', 1, T0 + QUIET_MS * 30);
+  assert.strictEqual(await N.announceNewEvents(new Date(T0 + QUIET_MS * 31)), 1, 'only the leader');
+  mem.close();
+});
+
 test('song proposals (migration 034): one open per song, five open per member, settle once, members see their own', () => {
   const Database = require('better-sqlite3');
   const { runMigrations } = require('../lib/db');

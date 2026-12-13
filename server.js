@@ -156,7 +156,8 @@ const push = createPush({ db, config, logger });
 logger.info(push.enabled ? 'Push: enabled (VAPID keys set)' : 'Push: disabled (no VAPID keys; npm run vapid, docs/PUSH.md)');
 app.use(createPushRouter({ auth, logger, push }));
 // The notifications centre: rows + pushes for the team events; the hooks of the live hub and
-// the assignments router; a minute tick for the day-before reminders (idempotent).
+// the assignments router; a minute tick for the day-before reminders and the "new events"
+// notice (both idempotent).
 const notifications = createNotifications({ db, logger, push });
 liveHooks.onLiveStarted = (adminId, eventId) => notifications.onLiveStarted(adminId, eventId);
 liveHooks.onSetlistChanged = (adminId, eventId) => { notifications.onSetlistChanged(adminId, eventId); bridge.onSetlistChanged(adminId, eventId); };
@@ -192,7 +193,10 @@ app.use(createNotificationsRouter({ auth, config, notifications }));
 app.use(createAnswerRouter({ db, logger, notifications }));
 app.use(createWhatsNewRouter({ auth }));
 app.use(createProposalsRouter({ db, auth, logger, live, notifications }));
-setInterval(() => notifications.tick().catch((err) => logger.error('reminder tick failed', err)), 60 * 1000).unref();
+setInterval(() => {
+  notifications.tick().catch((err) => logger.error('reminder tick failed', err));
+  notifications.announceNewEvents().catch((err) => logger.error('new events notice failed', err));
+}, 60 * 1000).unref();
 app.use(createPlatformRouter({ db, auth, config, logger, live, screensHub, storage, email, invites }));
 app.use(createInvitesRouter({ db, auth, config, logger, live, email, invites }));
 app.use(createPasskeysRouter({ db, auth, config, logger, live, invites })); // Face ID / amprentă

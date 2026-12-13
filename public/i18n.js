@@ -698,6 +698,7 @@
         live_started: { title: 'A început: {name}', body: 'Evenimentul e live. Deschide „Urmărește live”.' },
         proposal: { title: '{who} propune: {title}', body: '{name} · {date}{note}' },
         proposal_decided: { title: 'Propunerea ta: {title}', body: '{where}{note}', setlist: 'A fost adăugată în program.', projector: 'A fost adăugată (doar pe proiector).', declined: 'Nu a fost adăugată.' },
+        events_added: { title: '{headline}', body: '{list}', one: 'Eveniment nou: {name}', many: '{n} evenimente noi', manyDe: '{n} de evenimente noi', oneBody: '{date} {time}. Vezi programul în aplicație.', more: 'și încă {n}' },
       },
       notif: {
         pageTitle: 'Notificări — {appName}',
@@ -724,6 +725,7 @@
           live_started: 'Evenimentul a început',
           proposal: 'Cântări propuse de echipă (pentru lider)',
           proposal_decided: 'Răspuns la propunerea mea',
+          events_added: 'Evenimente noi în calendar',
         },
         heading: 'Notificări',
         pushHeading: 'Notificări pe acest dispozitiv',
@@ -3094,6 +3096,7 @@
         live_started: { title: 'Started: {name}', body: 'The event is live. Open “Follow live”.' },
         proposal: { title: '{who} proposes: {title}', body: '{name} · {date}{note}' },
         proposal_decided: { title: 'Your proposal: {title}', body: '{where}{note}', setlist: 'It was added to the setlist.', projector: 'It was added (projector only).', declined: 'It was not added.' },
+        events_added: { title: '{headline}', body: '{list}', one: 'New event: {name}', many: '{n} new events', manyDe: '{n} new events', oneBody: '{date} {time}. See the programme in the app.', more: 'and {n} more' },
       },
       notif: {
         pageTitle: 'Notifications — {appName}',
@@ -3120,6 +3123,7 @@
           live_started: 'The event started',
           proposal: 'Songs proposed by the team (for the leader)',
           proposal_decided: 'Answer to my proposal',
+          events_added: 'New events in the calendar',
         },
         heading: 'Notifications',
         pushHeading: 'Notifications on this device',

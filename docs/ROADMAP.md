@@ -369,6 +369,11 @@ never implement a later stage early. Mockups: claude.ai design canvas
     name for every such day of the month), pick a template (its items, team, name, time) or a
     name / time, a note for all; "Creează N evenimente" (`POST /api/events/plan`, max 60, all
     or nothing). Days that already hold an event carry a dot. The note shows on the event cards.
+  - *New events* (kind `events_added`, migration 069 `events.announced_at`): the minute tick
+    tells the whole active team (not whoever added them all) about events added since the
+    last notice, once nothing new came for 2 minutes: one notice per batch ("Eveniment nou:
+    X" / "N evenimente noi" naming up to four). Templates, past dates and live events are
+    marked without a notice; events that existed before the migration count as announced.
   - *Participation* (`event_attendance`, migration 049, `lib/attendance.js`): "Trimite
     invitația" asks the whole team (every active person, once; then "Reamintește celor fără
     răspuns"); each answers Vin / Poate / Nu pot (+ a note), changeable, on the home card or the
