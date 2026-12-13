@@ -8,13 +8,17 @@
 // theme, a copy of a past event, empty; the same as "+ Eveniment nou", public/event-new.js)
 // and a note apply to every day; "Creează N evenimente" makes them all (POST
 // /api/events/plan) and the list reloads.
+// ✨ "Din poză" (only when the server has AI): a photo of the church's service planner is read
+// by the AI (POST /api/events/plan/photo) and its services replace the calendar as a list to
+// check: each one with its own name, date, time and note (who preaches, ...), and a toggle to
+// leave it out. Nothing is created before "Creează N evenimente" (POST /api/events/plan, items).
 
 (function () {
   const { api, el, canEditEvents } = window.PAGE;
   const { t } = window.I18N;
   const $ = (id) => document.getElementById(id);
   const LOCALES = { ro: 'ro-RO', en: 'en-GB' };
-  const state = { today: null, month: null, chosen: new Set(), busy: new Map(), programme: 'random' };
+  const state = { today: null, month: null, chosen: new Set(), busy: new Map(), programme: 'random', photo: null, ai: false };
   const renderProgramme = () => window.EVENT_NEW.renderProgrammeChoice($('plan-programme'), state.programme, $('plan-theme-field'), $('plan-copy-field'));
 
   const iso = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -32,6 +36,9 @@
     window.EVENT_NEW.fillProgrammeLists($('plan-theme'), $('plan-copy'), { themes: themes.ok ? themes.body.themes : [], past: past.ok ? past.body.events : [], today: state.today });
     state.programme = 'random';
     renderProgramme();
+    state.ai = Boolean(defaults.ok && defaults.body.ai);
+    state.photo = null;
+    $('plan-photo-status').textContent = t('plan.photoHint');
     state.busy = new Map();
     for (const ev of upcoming.body.events) state.busy.set(ev.eventDate, [...(state.busy.get(ev.eventDate) || []), ev.name]);
     const [y, m] = state.today.split('-').map(Number);
@@ -42,6 +49,12 @@
   }
 
   function render() {
+    const photo = Boolean(state.photo);
+    $('plan-photo-start').hidden = !state.ai || photo;
+    $('plan-photo').hidden = !photo;
+    $('plan-calendar').hidden = photo;
+    $('plan-notes-field').hidden = photo; // each service has its own note
+    if (photo) return renderPhoto();
     const { y, m } = state.month;
     const first = new Date(Date.UTC(y, m, 1));
     const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -80,8 +93,87 @@
     $('plan-grid').replaceChildren(...weekdays, ...cells);
     const n = state.chosen.size;
     $('plan-count').textContent = n ? t('plan.chosen', { n, dates: [...state.chosen].sort().map((date) => fmt(new Date(`${date}T12:00:00Z`), { day: 'numeric', month: 'short' })).join(', ') }) : t('plan.noneChosen');
+    renderCount();
+  }
+
+  const dayLabel = (date) => {
+    const label = fmt(new Date(`${date}T12:00:00Z`), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return label.charAt(0).toLocaleUpperCase() + label.slice(1);
+  };
+
+  // The services read from the photo: each a row to check and correct before creating.
+  function renderPhoto() {
+    const rows = state.photo.map((item, i) => {
+      const toggle = el('button', {
+        type: 'button', class: 'secondary plan-photo-include', 'aria-pressed': String(item.include),
+        'aria-label': t('plan.photoInclude', { date: dayLabel(item.eventDate) }),
+        text: dayLabel(item.eventDate),
+        onclick: () => { item.include = !item.include; renderPhoto(); },
+      });
+      const input = (attrs, key) => el('input', { ...attrs, value: item[key] || '', oninput: (e) => { item[key] = e.target.value.trim(); if (key === 'eventDate') renderCount(); } });
+      const notes = el('textarea', { rows: '4', maxlength: '2000', oninput: (e) => { item.notes = e.target.value; } });
+      notes.value = item.notes || '';
+      const existing = state.busy.get(item.eventDate) || item.existing || [];
+      return el('li', { class: `plan-photo-row${item.include ? '' : ' off'}`, 'data-index': String(i) },
+        toggle,
+        el('div', { class: 'field-row' },
+          el('label', { class: 'field' }, el('span', { text: t('plan.nameLabel') }), input({ type: 'text', maxlength: '120', autocomplete: 'off', placeholder: t('plan.namePlaceholder'), class: 'plan-photo-name' }, 'name')),
+          el('label', { class: 'field' }, el('span', { text: t('plan.dateLabel') }), input({ type: 'date', min: state.today, class: 'plan-photo-date' }, 'eventDate')),
+          el('label', { class: 'field' }, el('span', { text: t('plan.timeLabel') }), input({ type: 'time', class: 'plan-photo-time' }, 'startTime'))),
+        el('label', { class: 'field' }, el('span', { text: t('plan.photoNotesLabel') }), notes),
+        existing.length ? el('p', { class: 'hint plan-photo-existing', text: t('plan.hasEvent', { names: existing.join(', ') }) }) : null);
+    });
+    $('plan-photo-list').replaceChildren(...(rows.length ? rows : [el('li', { class: 'muted', text: t('plan.photoNone') })]));
+    renderCount();
+  }
+
+  function renderCount() {
+    const n = state.photo ? state.photo.filter((item) => item.include).length : state.chosen.size;
     $('plan-create').textContent = n === 1 ? t('plan.createOne') : t('plan.create', { n });
     $('plan-create').disabled = !n;
+  }
+
+  // A photo -> a JPEG data URL at most 2400 px (the server resizes again): the planner's
+  // small text stays readable.
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', 0.9));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+
+  async function readPhoto() {
+    const file = ($('plan-photo-file').files || [])[0];
+    $('plan-photo-file').value = '';
+    if (!file) return;
+    const button = $('plan-photo-pick');
+    $('plan-message').textContent = '';
+    button.disabled = true;
+    $('plan-photo-status').textContent = t('plan.photoReading');
+    let res;
+    try {
+      res = await api('/api/events/plan/photo', { method: 'POST', body: { image: await shrink(file) } });
+    } catch (err) {
+      res = { ok: false, body: { error: err && err.message === 'image' ? t('plan.photoUnreadable') : t('common.networkError') } };
+    }
+    button.disabled = false;
+    $('plan-photo-status').textContent = t('plan.photoHint');
+    if (!res.ok) { $('plan-message').textContent = (res.body && res.body.error) || t('common.networkError'); return; }
+    // a service already planned that day starts left out (the person can still add it)
+    state.photo = res.body.events.map((item) => ({ ...item, include: !(state.busy.get(item.eventDate) || item.existing || []).length }));
+    if (!state.photo.length) { $('plan-message').textContent = t('plan.photoNone'); state.photo = null; return; }
+    render();
   }
 
   function move(delta) {
@@ -92,14 +184,17 @@
 
   async function create(event) {
     event.preventDefault();
-    if (!state.chosen.size) return;
+    const items = state.photo ? state.photo.filter((item) => item.include) : null;
+    if (items ? !items.length : !state.chosen.size) return;
     const button = $('plan-create');
     button.disabled = true;
     if (state.programme === 'copy' && !$('plan-copy').value) { $('plan-message').textContent = t('newEvent.copyMissing'); button.disabled = false; $('plan-copy').focus(); return; }
-    const body = {
-      dates: [...state.chosen].sort(), name: $('plan-name').value.trim(), startTime: $('plan-time').value, notes: $('plan-notes').value.trim(),
+    const programme = {
       programme: state.programme, themes: state.programme === 'random' ? window.EVENT_NEW.chosenThemes($('plan-theme')) : [], fromEventId: state.programme === 'copy' ? Number($('plan-copy').value) : undefined,
     };
+    const body = items
+      ? { items: items.map(({ eventDate, name, startTime, notes }) => ({ eventDate, name, startTime, notes: String(notes || '').trim() })), ...programme }
+      : { dates: [...state.chosen].sort(), name: $('plan-name').value.trim(), startTime: $('plan-time').value, notes: $('plan-notes').value.trim(), ...programme };
     const res = await api('/api/events/plan', { method: 'POST', body }).catch(() => ({ ok: false, body: {} }));
     button.disabled = false;
     if (!res.ok) {
@@ -107,6 +202,7 @@
       return;
     }
     state.chosen.clear();
+    state.photo = null;
     $('plan-name').value = '';
     $('plan-notes').value = '';
     $('plan-dialog').close();
@@ -118,6 +214,9 @@
   for (const button of document.querySelectorAll('#plan-programme [data-programme]')) {
     button.addEventListener('click', () => { state.programme = button.dataset.programme; renderProgramme(); });
   }
+  $('plan-photo-pick').addEventListener('click', () => $('plan-photo-file').click());
+  $('plan-photo-file').addEventListener('change', () => { readPhoto(); });
+  $('plan-photo-back').addEventListener('click', () => { state.photo = null; $('plan-message').textContent = ''; render(); });
   $('plan-form').addEventListener('submit', create);
   $('plan-cancel').addEventListener('click', () => $('plan-dialog').close());
   $('plan-events').addEventListener('click', open);
