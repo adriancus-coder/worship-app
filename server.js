@@ -101,6 +101,8 @@ const bridge = createBridge({ db, config, logger, ioClient, screensHub });
 screensHub.setTranslationSource((adminId, eventId, lang) => bridge.translationFor(adminId, eventId, lang));
 // The screens fixed on the translation ("Ce arată acest ecran") read the bridge's languages.
 screensHub.setTranslationInfo((adminId) => bridge.translationInfo(adminId));
+// Sanctuary Voice learns which language the translation screen shows (screen.language).
+screensHub.setScreensChangedHandler((adminId) => bridge.onScreensChanged(adminId));
 
 const app = express();
 app.disable('x-powered-by');
