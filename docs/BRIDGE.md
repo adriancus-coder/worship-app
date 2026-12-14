@@ -53,6 +53,10 @@ handshake, and reconnects with backoff. Nothing else changes if it drops.
   `song.current` has two **optional** fields, `nextLabel` and `nextHash`: set when the next MAIN
   position is a section of the same song (the next step of its arrangement, with text), so SV can
   have it ready; omitted otherwise. The hash is the same `lyricsHash` as everywhere else.
+- **worship → SV, `screen.language`** `{ lang }`: the language a screen here shows as translation,
+  or `{ lang: null }` when none does. SV translates the songs only into the languages someone
+  follows (its connected listeners, plus this one), so without it a translation screen gets lyrics
+  only when a listener follows the same language. See "The translation screen's language" below.
 
 The section **hash** is `lib/songs.lyricsHash` (sha256 of the chord-stripped, whitespace-collapsed
 lyrics), so it is stable across transposition and identical for `song.current` and
@@ -181,6 +185,27 @@ still disconnect, or turn a switch off, on the connection panel: a switch turned
 manual disconnect is respected for that event (no automatic reconnect until the next event; kept in
 memory, so a server restart forgets it). The panel says when a connection was made automatically
 (`connection.auto` in `GET /api/events/:id/bridge`, in memory as well).
+
+## The translation screen's language (`screen.language`)
+
+`lib/bridge/index.js screenLanguage(adminId, eventId)` decides the value:
+
+1. `null` while the connection's `dir_in` is off (no text comes in, so no screen shows any).
+2. A screen **fixed on the translation** (migration 069) that is **connected now**: its
+   `fixed_lang`. SV takes a single language: when several connected screens are fixed on the
+   translation in different languages, the first one in the screens list (by name) is sent.
+3. Else the main projector on the **"Traducere · <limbă>"** source (migration 038) of a live
+   event: its `translation_lang`.
+4. Else `null`.
+
+It is sent on every connected bridge of the church **when the value changes**: a screen connects
+or closes, "Ce arată acest ecran" changes (`socket/screens.js sendCount` calls the bridge's
+`onScreensChanged`), the projector source changes (`onLiveChanged`), `dir_in` changes
+(`setSwitches`). It is sent **again after every (re)connection**, at `bridge.ready`: a restart of
+either side, socket.io's own reconnection, a paired connection and the automatic connection
+(`bridge_auto`) all end there. Nothing is sent on a socket that is not connected (socket.io-client
+would buffer it and send it stale). Each change is logged once (`bridge: translation screen
+language for event #… (admin #…): <lang | none>`), without any song text.
 
 ## Translation screens (a screen fixed on the translation)
 

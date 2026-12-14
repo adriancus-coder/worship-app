@@ -3282,6 +3282,167 @@ testAsync('bridge hub translationInfo (the translation screens): no bridge; the 
   db.close();
 });
 
+testAsync('bridge screen.language: the translation screen\'s language on a change, null when it closes or is turned off, again after every reconnection (automatic connection too), logged once per change', async () => {
+  const Database = require('better-sqlite3');
+  const { runMigrations } = require('../lib/db');
+  const { createBridge } = require('../lib/bridge');
+  const { createLiveStore } = require('../lib/live');
+  const { createScreenStore } = require('../lib/screens');
+  const { createAdminSettings } = require('../lib/admin-settings');
+  const db = new Database(':memory:');
+  db.pragma('foreign_keys = ON');
+  runMigrations(db);
+  db.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0)").run();
+  db.prepare("INSERT INTO users (id, admin_id, email, name, password_hash, role, created_at) VALUES (1, 1, 'a@x.ro', 'Ana', 'x', 'owner', 0)").run();
+  const eventId = Number(db.prepare("INSERT INTO events (admin_id, name, event_date, status, created_at, updated_at) VALUES (1, 'E', '2026-10-04', 'planned', 0, 0)").run().lastInsertRowid);
+  db.prepare("INSERT INTO setlist_items (event_id, admin_id, position, type, reference, body) VALUES (?, 1, 0, 'verse', 'Ps 23', 'Domnul')").run(eventId);
+  db.prepare("INSERT INTO screens (id, admin_id, name, token_hash, created_at) VALUES (1, 1, 'Ecran nb', 'h1', 0), (2, 1, 'Ecran zz', 'h2', 0), (3, 1, 'Proiector', 'h3', 0)").run();
+  const screens = createScreenStore(db);
+  const live = createLiveStore(db);
+  let handlers = {};
+  const emitted = [];
+  const socket = { on: (ev, fn) => { handlers[ev] = fn; }, removeAllListeners: () => {}, disconnect: () => {}, emit: (ev, payload) => emitted.push([ev, payload]) };
+  const online = new Set([1, 2, 3]);
+  const screensHub = { update() {}, listChanged() {}, onlineIds: () => new Set(online) };
+  const logs = [];
+  const logger = { info: (m) => logs.push(m), warn() {}, error() {} };
+  const fetchImpl = async (url) => {
+    const path = new URL(url).pathname;
+    if (path === '/api/bridge/events') return fakeResponse(200, JSON.stringify({ ok: true, events: [{ svEventId: 'sv-1', name: 'D', startsAt: 1, status: 'live', targetLanguages: ['nb', 'en'] }] }));
+    if (path === '/api/bridge/revoke') return fakeResponse(200, JSON.stringify({ ok: true }));
+    return fakeResponse(200, JSON.stringify({ ok: true, bridgeToken: 'tok', svEventId: 'sv-1', targetLanguages: ['nb', 'en'], expiresAt: Date.now() + 3600000 }));
+  };
+  const bridge = createBridge({ db, config: {}, logger, fetchImpl, ioClient: () => socket, screensHub });
+  const sent = () => emitted.filter(([ev]) => ev === 'screen.language').map(([, p]) => p);
+  const languageLogs = () => logs.filter((m) => /translation screen language/.test(m));
+  const ready = () => { handlers.connect(); handlers['bridge.ready']({ svEventId: 'sv-1', targetLanguages: ['nb', 'en'] }); };
+
+  // Connected, dir_in on, no screen on the translation: SV is told null at bridge.ready.
+  live.command(1, eventId, { type: 'event.start' }, undefined, 'owner');
+  await bridge.connect(1, eventId, { svBaseUrl: 'https://dev.sanctuaryvoice.com', code: 'abc23d' });
+  bridge.setSwitches(1, eventId, { dirIn: true, dirOut: true });
+  assert.deepStrictEqual(sent(), [], 'nothing before the socket is ready (it would be buffered and sent stale)');
+  ready();
+  assert.deepStrictEqual(sent(), [{ lang: null }], 'ready: the current value, null');
+
+  // The operator fixes a screen on the translation in Norwegian, then changes it to English.
+  screens.setDisplay(1, 1, { source: 'translation', lang: 'nb', textSize: 'm' });
+  bridge.onScreensChanged(1);
+  assert.deepStrictEqual(sent().at(-1), { lang: 'nb' }, 'a change: the screen\'s language');
+  bridge.onScreensChanged(1);
+  bridge.onLiveChanged(1, eventId);
+  assert.strictEqual(sent().length, 2, 'the same language is not sent again');
+  screens.setDisplay(1, 1, { source: 'translation', lang: 'en', textSize: 'm' });
+  bridge.onScreensChanged(1);
+  assert.deepStrictEqual(sent().at(-1), { lang: 'en' });
+
+  // Two screens on the translation in different languages: the first in the list (by name).
+  screens.setDisplay(1, 2, { source: 'translation', lang: 'de', textSize: 'm' });
+  bridge.onScreensChanged(1);
+  assert.deepStrictEqual(sent().at(-1), { lang: 'en' }, '"Ecran nb" (en) comes before "Ecran zz" (de)');
+
+  // The first one closes (disconnected): the other one's language; both closed: null.
+  online.delete(1);
+  bridge.onScreensChanged(1);
+  assert.deepStrictEqual(sent().at(-1), { lang: 'de' }, 'the screen that still shows a translation');
+  online.delete(2);
+  bridge.onScreensChanged(1);
+  assert.deepStrictEqual(sent().at(-1), { lang: null }, 'closed: null');
+
+  // The main projector on the translation source counts too; turned back to the lyrics: null.
+  live.command(1, eventId, { type: 'projector.source', source: 'translation', lang: 'en' }, undefined, 'owner');
+  bridge.onLiveChanged(1, eventId);
+  assert.deepStrictEqual(sent().at(-1), { lang: 'en' }, 'the projector shows the translation in English');
+  live.command(1, eventId, { type: 'projector.source', source: 'content' }, undefined, 'owner');
+  bridge.onLiveChanged(1, eventId);
+  assert.deepStrictEqual(sent().at(-1), { lang: null }, 'the projector shows the lyrics again: null');
+
+  // A screen turned off ("Ce arată acest ecran" back to the projector) while connected: null.
+  online.add(1);
+  bridge.onScreensChanged(1);
+  assert.deepStrictEqual(sent().at(-1), { lang: 'en' });
+  screens.setDisplay(1, 1, { source: '', lang: null, textSize: 'm' });
+  bridge.onScreensChanged(1);
+  assert.deepStrictEqual(sent().at(-1), { lang: null }, 'turned off: null');
+  screens.setDisplay(1, 1, { source: 'translation', lang: 'nb', textSize: 'm' });
+  bridge.onScreensChanged(1);
+  // dir_in off keeps SV's text out: no screen shows a translation.
+  bridge.setSwitches(1, eventId, { dirIn: false, dirOut: true });
+  assert.deepStrictEqual(sent().at(-1), { lang: null }, 'dir_in off: null');
+  bridge.setSwitches(1, eventId, { dirIn: true, dirOut: true });
+  assert.deepStrictEqual(sent().at(-1), { lang: 'nb' });
+
+  // SV restarts: the socket drops and comes back; the value is sent again on bridge.ready,
+  // without a new log line (the value did not change).
+  const logsBefore = languageLogs().length;
+  handlers.disconnect('transport close');
+  bridge.onScreensChanged(1);
+  const before = sent().length;
+  assert.strictEqual(before, sent().length, 'nothing while disconnected');
+  ready();
+  assert.deepStrictEqual(sent().slice(before), [{ lang: 'nb' }], 'after the reconnection: sent again');
+  assert.strictEqual(languageLogs().length, logsBefore, 'no new log line for the same value');
+  assert.deepStrictEqual(languageLogs().slice(0, 3), [
+    `bridge: translation screen language for event #${eventId} (admin #1): none`,
+    `bridge: translation screen language for event #${eventId} (admin #1): nb`,
+    `bridge: translation screen language for event #${eventId} (admin #1): en`,
+  ], 'the value, or "none"');
+  assert.ok(languageLogs().every((m) => !/Domnul|Ps 23/.test(m)), 'no song text in the log');
+  const changes = sent().slice(0, before).map((p) => p.lang);
+  const distinct = changes.filter((lang, i) => i === 0 || lang !== changes[i - 1]);
+  assert.strictEqual(languageLogs().length, distinct.length, 'logged once per change of value');
+
+  // The worship app restarts: resume() opens the socket again; ready sends the value.
+  handlers = {};
+  assert.strictEqual(bridge.resume(), 1);
+  const beforeResume = sent().length;
+  ready();
+  assert.deepStrictEqual(sent().slice(beforeResume), [{ lang: 'nb' }], 'after a restart here: sent at bridge.ready');
+
+  // BRIDGE AUTO-CONNECT: disconnected, then connected by itself; ready sends the value.
+  await bridge.disconnect(1, eventId);
+  const e2 = Number(db.prepare("INSERT INTO events (admin_id, name, event_date, status, created_at, updated_at) VALUES (1, 'E2', '2026-10-05', 'planned', 0, 0)").run().lastInsertRowid);
+  db.prepare("INSERT INTO setlist_items (event_id, admin_id, position, type, reference, body) VALUES (?, 1, 0, 'verse', 'Ps 1', 'Ferice')").run(e2);
+  live.command(1, eventId, { type: 'event.end' }, undefined, 'owner');
+  live.command(1, e2, { type: 'event.start' }, undefined, 'owner');
+  createAdminSettings(db).set(1, 'bridge_auto', 'on');
+  bridge.store.savePairing(1, 1, { svBaseUrl: 'https://dev.sanctuaryvoice.com', pairingToken: 'pt', svOrgId: 'org', svOrgName: 'Org' });
+  handlers = {};
+  assert.strictEqual(bridge.autoConnect(1, e2), true);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.strictEqual(bridge.status(1, e2).connection.dirIn, true, 'a screen on the translation: dir_in turned on');
+  const beforeAuto = sent().length;
+  ready();
+  assert.deepStrictEqual(sent().slice(beforeAuto), [{ lang: 'nb' }], 'connected automatically: sent at bridge.ready');
+  await bridge.disconnect(1, e2);
+  db.close();
+});
+
+test('screens hub: every change to the church\'s screens reaches the bridge (screen.language); a failing handler is contained', () => {
+  const Database = require('better-sqlite3');
+  const os = require('os');
+  const fs = require('fs');
+  const pathMod = require('path');
+  const { runMigrations } = require('../lib/db');
+  const { createScreensHub } = require('../socket/screens');
+  const db = new Database(':memory:');
+  runMigrations(db);
+  const dataDir = fs.mkdtempSync(pathMod.join(os.tmpdir(), 'wa-screens-'));
+  const warned = [];
+  const hub = createScreensHub({ db, logger: { info() {}, warn: (m) => warned.push(m), debug() {}, error() {} }, config: { DATA_DIR: dataDir } });
+  const calls = [];
+  hub.setScreensChangedHandler((adminId) => calls.push(adminId));
+  hub.listChanged(1); // created / renamed
+  hub.displayChanged(1, 5); // "Ce arată acest ecran"
+  hub.revoked(2, 7); // revoked (a connection and a disconnection pass through the same sendCount)
+  assert.deepStrictEqual(calls, [1, 1, 2]);
+  hub.setScreensChangedHandler(() => { throw new Error('boom'); });
+  assert.doesNotThrow(() => hub.listChanged(1), 'the screens keep working');
+  assert.ok(warned.some((m) => /boom/.test(m)), 'logged');
+  db.close();
+  fs.rmSync(dataDir, { recursive: true, force: true });
+});
+
 testAsync('bridge hub automatic connection (bridge_auto): off = nothing; on + live = connected with dir_out on; no live SV event = nothing; a manual disconnect is respected; SV offline = tried again at the next live change', async () => {
   const Database = require('better-sqlite3');
   const { runMigrations } = require('../lib/db');

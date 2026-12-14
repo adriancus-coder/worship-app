@@ -35,6 +35,8 @@ function createScreensHub({ db, logger, config }) {
   const videoStatus = new Map(); // adminId -> Map(screenId -> last playback status of that screen)
   const patterns = new Map(); // screenId -> the labels of the test pattern it shows (until closed / the next live frame)
   let onVideoEvent = () => {};
+  // The bridge re-checks the translation screen's language on every screens change (setScreensChangedHandler).
+  let onScreensChanged = () => {};
   // The latest translated text for the projector's translation source (bridge, SV -> worship):
   // (adminId, eventId, lang) -> { lines, partial } or null. Set by the bridge (lib/bridge).
   let translationSource = () => null;
@@ -235,8 +237,12 @@ function createScreensHub({ db, logger, config }) {
 
   // The watchers: how many screens are connected, the list for "Pe ce ecrane" and the bridge's
   // languages for "Ecrane de traducere".
+  // Every change to the church's screens passes here (one connected or left, created, renamed,
+  // revoked, "Ce arată acest ecran"), so the bridge re-checks the translation screen's language
+  // (setScreensChangedHandler).
   function sendCount(adminId) {
     if (mainIo) mainIo.to(watchersRoom(adminId)).emit('projector:screens', { count: screenCount(adminId), screens: screenList(adminId), translation: translationInfo(adminId) });
+    try { onScreensChanged(adminId); } catch (err) { logger.warn(`screens: change handler failed: ${err && err.message}`); }
   }
 
   // A screen was created, renamed or revoked (routes/screens.js): the watchers hear of it.
@@ -293,6 +299,11 @@ function createScreensHub({ db, logger, config }) {
   // The live hub applies video events coming from screens.
   function setVideoHandler(handler) {
     onVideoEvent = handler;
+  }
+
+  // The bridge hears of every change to the church's screens (sendCount).
+  function setScreensChangedHandler(handler) {
+    onScreensChanged = typeof handler === 'function' ? handler : () => {};
   }
 
   // The bridge (lib/bridge) provides the live translated text for the translation projector
@@ -398,7 +409,7 @@ function createScreensHub({ db, logger, config }) {
   // pages compute the same frames offline) and the editor's "Implicit (…)".
   const backgroundsFor = (adminId, eventId, override) => backgrounds.forEvent(adminId, eventId, override);
 
-  return { attach, update, marginChanged, testPattern, showsPattern, frameFor, onlineIds, revoked, listChanged, suspend, watch, setVideoHandler, setTranslationSource, setTranslationInfo, translationInfo, displayChanged, lastVideoPosition, backgroundsFor };
+  return { attach, update, marginChanged, testPattern, showsPattern, frameFor, onlineIds, revoked, listChanged, suspend, watch, setVideoHandler, setScreensChangedHandler, setTranslationSource, setTranslationInfo, translationInfo, displayChanged, lastVideoPosition, backgroundsFor };
 }
 
 module.exports = { NAMESPACE, screensRoom, createScreensHub };
