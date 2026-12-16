@@ -87,9 +87,46 @@
   }
   $('person-close').addEventListener('click', () => $('person-dialog').close());
 
+  // Oaspeți (ROLE-GUEST) at the top: an active guest has no role yet; one click gives the
+  // Member role, "Alt rol" opens the person's edit dialog.
+  const isWaitingGuest = (user) => user.role === 'guest' && user.active;
+  function renderGuests() {
+    const guests = state.users.filter(isWaitingGuest);
+    $('guests').hidden = !guests.length;
+    $('guests-count').textContent = guests.length ? `(${guests.length})` : '';
+    // the list renders again (a reload): the focused "Dă rolul Membru" keeps the focus
+    const active = document.activeElement;
+    const focused = active && active.classList.contains('guest-give') ? active.closest('[data-guest]').dataset.guest : null;
+    $('guest-list').replaceChildren(...guests.map((user) => el('li', { class: `team-row guest-row${user.id === state.highlightGuest ? ' highlight' : ''}`, 'data-guest': String(user.id) },
+      el('div', { class: 'team-main' },
+        el('p', { class: 'team-name' }, personButton(user)),
+        el('p', { class: 'hint guest-email', text: user.email })),
+      el('div', { class: 'guest-actions' },
+        el('button', { type: 'button', class: 'secondary guest-give', 'data-icon': 'check', 'aria-label': t('team.guests.giveFor', { name: user.name }), text: t('team.guests.give'), onclick: (event) => giveMember(user, event.currentTarget) }),
+        el('button', { type: 'button', class: 'secondary', 'data-icon': 'edit', 'aria-label': t('team.guests.otherFor', { name: user.name }), text: t('team.guests.other'), onclick: () => openEdit(user) })))));
+    const again = focused && document.querySelector(`#guest-list [data-guest="${focused}"] .guest-give`);
+    if (again) again.focus();
+  }
+
+  async function giveMember(user, button) {
+    button.disabled = true;
+    try {
+      const res = await api(`/api/team/${user.id}`, { method: 'PATCH', body: { role: 'member' } });
+      if (!res.ok) return say('page-message', res.body.error || t('common.networkError'), 'error');
+      replaceUser({ ...user, ...res.body.user });
+      if (rolesEditor) rolesEditor.reload();
+      say('page-message', t('team.guests.done', { name: res.body.user.name, role: window.PAGE.roleName('member') }), 'success');
+    } catch (err) {
+      say('page-message', t('common.networkError'), 'error');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function render() {
     setTitle('team.pageTitle');
-    $('team').replaceChildren(...state.users.map((user) => {
+    renderGuests();
+    $('team').replaceChildren(...state.users.filter((user) => !isWaitingGuest(user)).map((user) => {
       const owner = user.role === 'owner';
       const status = statusOf(user);
       // The row is the name: the email, role, status, last sign-in, positions and unavailability
@@ -369,7 +406,7 @@
 
   // The role choices: the built-in ones (the emoji before each name, PAGE.roleLabel) and the
   // roles the owner created (Echipa → Roluri) after them.
-  const BUILT_IN = ['presenter', 'leader', 'operator', 'member'];
+  const BUILT_IN = ['presenter', 'leader', 'operator', 'member', 'guest'];
   let rolesEditor = null; // Echipa → Roluri (the owner): its counts follow the people's roles
   function renderRoleOptions() {
     const select = $('edit-role');
@@ -488,10 +525,18 @@
     // a role changed or deleted: the people's roles may have changed too (reload the list)
     rolesEditor = window.ROLES_EDITOR.mount($('roles-editor'), { intro: false, onChange: (roles) => { state.roles = roles; renderRoleOptions(); load(); } });
     await load();
-    // ?person=<id> (the "joined with the church account" notice): straight to their role
-    const person = Number(new URLSearchParams(window.location.search).get('person'));
-    const joined = state.users.find((u) => u.id === person);
-    if (joined) openEdit(joined);
+    // ?guest=<id> (the "joined with the church account" notice): their row among the Oaspeți,
+    // with "Dă rolul Membru" ready; a person who has a role by now: their edit dialog.
+    // ?person=<id>: straight to the person's edit dialog.
+    const query = new URLSearchParams(window.location.search);
+    const wanted = state.users.find((u) => u.id === Number(query.get('guest') || query.get('person')));
+    const row = wanted && query.get('guest') && isWaitingGuest(wanted) ? document.querySelector(`#guest-list [data-guest="${wanted.id}"]`) : null;
+    if (row) {
+      state.highlightGuest = wanted.id; // kept when the list renders again
+      row.classList.add('highlight');
+      row.scrollIntoView({ block: 'center' });
+      row.querySelector('.guest-give').focus();
+    } else if (wanted) openEdit(wanted);
     const asked = new URLSearchParams(window.location.search).get('tab');
     if (TABS.includes(asked) && asked !== 'people') {
       const index = tabButtons.findIndex((b) => b.dataset.tab === asked);

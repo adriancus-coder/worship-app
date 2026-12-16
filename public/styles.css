@@ -1628,6 +1628,11 @@ body.has-shell .shell-panel-body { padding-bottom: 12px; } /* the tab bar alread
    their own layout, list pages included (the bar takes its height from the flex column). */
 .view-as-bar { position: sticky; top: 0; z-index: 55; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; margin: 0; padding: calc(2px + env(safe-area-inset-top, 0px)) 12px 2px; font-size: 0.875rem; font-weight: 700; color: var(--on-accent); background: var(--accent-fill); }
 .view-as-bar[hidden] { display: none; }
+/* Oaspete (ROLE-GUEST): one quiet line above the page while the person has no role */
+.guest-bar { margin: 0; padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px; font-size: 0.875rem; text-align: center; color: var(--text); background: var(--accent-soft); }
+.guest-bar[hidden] { display: none; }
+body.list-page > .guest-bar { flex: 0 0 auto; }
+body.has-view-as .guest-bar { padding-top: 6px; }
 .view-as-back { min-height: var(--touch); padding: 0 14px; font-size: 0.875rem; font-weight: 700; color: var(--accent-fill); background: var(--on-accent); border: 0; border-radius: 999px; }
 .view-as-back:focus-visible { outline: 3px solid var(--on-accent); outline-offset: 2px; }
 body.has-view-as.list-page > .view-as-bar { flex: 0 0 auto; }
@@ -2072,6 +2077,13 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .team-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .team-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 6px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .team-row.inactive { opacity: 0.75; border-style: dashed; }
+/* Oaspeți (ROLE-GUEST): at the top of Echipa, each with a one-click role */
+.team-guests { margin: 0 0 16px; }
+.team-guests h2 { margin: 0 0 4px; font-size: 1.0625rem; }
+.team-guests > .hint { margin: 0 0 8px; }
+.guest-row .guest-email { margin: 0; overflow-wrap: anywhere; }
+.guest-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.guest-row.highlight { border-color: var(--accent-fill); background: var(--accent-soft); }
 .team-main { flex: 1 1 260px; min-width: 0; }
 .team-main p { margin: 0; overflow-wrap: anywhere; }
 .team-name { font-weight: 700; font-size: 1.0625rem; }
