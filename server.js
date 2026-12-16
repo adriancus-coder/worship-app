@@ -81,6 +81,7 @@ const { createPexels } = require('./lib/pexels');
 const pexels = createPexels({ config, logger });
 // AI for the Ghiduri (optional: off without ANTHROPIC_API_KEY).
 const { createAi } = require('./lib/ai');
+const { guestRefusals } = require('./lib/guest');
 const ai = createAi({ config, db, logger });
 logger.info(ai.enabled ? `AI: enabled (${config.AI_MODEL}, ${config.AI_MONTHLY_CALLS} calls a month per church)` : 'AI: disabled (no ANTHROPIC_API_KEY)');
 logger.info(email.enabled ? `Email: enabled, from ${config.EMAIL_FROM}` : 'Email: disabled (RESEND_API_KEY / EMAIL_FROM not set)');
@@ -136,6 +137,7 @@ app.use(helmet({
 app.use((req, res, next) => shutdown.middleware(req, res, next));
 app.use(compression());
 app.use(createI18nMiddleware());
+app.use(guestRefusals); // a guest's refusals say why (lib/guest.js)
 const jsonBody = express.json({ limit: '100kb' });
 // The library import and the AI calls with photos parse their own, larger bodies.
 const OWN_BODY = new Set(['/api/songs/import', '/api/guides/ai/draft', '/api/events/plan/photo']);

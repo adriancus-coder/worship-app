@@ -3759,6 +3759,64 @@ test('migration 027: the presenter role; existing users and sessions keep their 
   mem.close();
 });
 
+test('ROLE-GUEST-05 migration 071: the guest role; existing users keep every column, their sessions, positions and links', () => {
+  const Database = require('better-sqlite3');
+  const fs = require('fs');
+  const path = require('path');
+  const { runMigrations } = require('../lib/db');
+  const mem = new Database(':memory:');
+  mem.pragma('foreign_keys = ON');
+  const dir = path.join(__dirname, '..', 'lib', 'migrations');
+  const before = fs.readdirSync(dir).filter((f) => f.endsWith('.sql') && f < '071').sort();
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wa-mig-'));
+  for (const f of before) fs.copyFileSync(path.join(dir, f), path.join(tmp, f));
+  runMigrations(mem, tmp);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  mem.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0)").run();
+  mem.prepare("INSERT INTO custom_roles (id, admin_id, name, base, perms, created_at) VALUES (1, 1, 'Sunet', 'operator', 'live', 0)").run();
+  const add = mem.prepare(`INSERT INTO users (id, admin_id, email, name, password_hash, role, created_at, locale, chord_notation, must_change_password,
+    deactivated_at, created_by, last_login_at, theme, phone, custom_role_id, account_sub, active) VALUES (?, 1, ?, ?, 'h', ?, 5, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  add.run(1, 'o@x.ro', 'O', 'owner', 'en', 'solfege', 0, null, null, 7, 'light', '+47 1', null, 'sub-o', 1);
+  add.run(2, 'p@x.ro', 'P', 'presenter', null, null, 1, null, 1, null, null, null, null, null, 1);
+  add.run(3, 'l@x.ro', 'L', 'leader', 'ro', 'letters', 0, null, 1, 9, 'dark', null, null, null, 1);
+  add.run(4, 'op@x.ro', 'Op', 'operator', null, null, 0, null, 1, null, null, null, 1, 'sub-op', 1);
+  add.run(5, 'm@x.ro', 'M', 'member', null, null, 0, 99, 1, null, 'auto', null, null, null, 0);
+  mem.prepare("INSERT INTO sessions (id, user_id, admin_id, created_at, expires_at, view_as) VALUES ('s1', 1, 1, 0, 9999999999999, 'member'), ('s5', 5, 1, 0, 9999999999999, NULL)").run();
+  mem.prepare("INSERT INTO positions (id, admin_id, name) VALUES (1, 1, 'Voce')").run();
+  mem.prepare('INSERT INTO users_positions (user_id, position_id, admin_id) VALUES (3, 1, 1)').run();
+  assert.throws(() => mem.prepare("INSERT INTO users (admin_id, email, name, password_hash, role, created_at) VALUES (1, 'g@x.ro', 'G', 'x', 'guest', 0)").run(), /CHECK/);
+  const rows = () => mem.prepare('SELECT * FROM users ORDER BY id').all();
+  const was = rows();
+  assert.deepStrictEqual(runMigrations(mem), ['071_role_guest.sql']);
+  assert.deepStrictEqual(rows(), was, 'no user changed, no column lost');
+  assert.strictEqual(mem.prepare('SELECT COUNT(*) FROM sessions').pluck().get(), 2, 'sessions survive');
+  assert.strictEqual(mem.prepare('SELECT COUNT(*) FROM users_positions').pluck().get(), 1, 'positions survive');
+  assert.deepStrictEqual(mem.pragma('foreign_key_check'), []);
+  mem.prepare("INSERT INTO users (admin_id, email, name, password_hash, role, created_at) VALUES (1, 'g@x.ro', 'G', 'x', 'guest', 0)").run();
+  assert.throws(() => mem.prepare("INSERT INTO users (admin_id, email, name, password_hash, role, created_at) VALUES (1, 'x@x.ro', 'X', 'x', 'admin', 0)").run(), /CHECK/);
+  assert.throws(() => mem.prepare("INSERT INTO users (admin_id, email, name, password_hash, role, created_at, account_sub) VALUES (1, 'y@x.ro', 'Y', 'x', 'guest', 0, 'sub-o')").run(), /UNIQUE/, 'account_sub stays unique');
+  mem.close();
+});
+
+test('ROLE-GUEST-06 lib/guest.js: a guest reads (not the team, guides or proposals) and changes only their own settings and answers; no rights, follows live as a member', () => {
+  const { guestMay, guestPageHidden, isGuest } = require('../lib/guest');
+  const { builtinPerms, liveRoleOf } = require('../lib/roles');
+  const { validateRole } = require('../lib/team');
+  assert.deepStrictEqual(builtinPerms('guest', null), []);
+  assert.deepStrictEqual(builtinPerms('guest', 'library,events'), ['library', 'events'], 'role_settings never has a guest row (CHECK), so this never happens in the app');
+  assert.strictEqual(liveRoleOf('guest', []), 'member');
+  assert.deepStrictEqual(validateRole('guest', (k) => k), { value: 'guest' });
+  assert.ok(isGuest({ role: 'guest' }) && !isGuest({ role: 'member' }) && !isGuest(null));
+  for (const [m, p] of [['GET', '/api/events'], ['GET', '/api/events/3'], ['GET', '/api/songs/4'], ['GET', '/api/home'], ['GET', '/api/my-invitations'], ['HEAD', '/api/songs'],
+    ['PUT', '/api/me/theme'], ['PUT', '/api/me/locale'], ['PUT', '/api/me/profile'], ['POST', '/api/auth/logout'], ['POST', '/api/notifications/read'], ['PUT', '/api/notifications/prefs'],
+    ['POST', '/api/push/subscriptions'], ['DELETE', '/api/me/passkeys/2'], ['POST', '/api/events/3/assignments/9/respond'], ['POST', '/api/events/3/attendance/respond'],
+    ['POST', '/api/me/unavailability'], ['DELETE', '/api/me/unavailability/5']]) assert.ok(guestMay(m, p), `${m} ${p}`);
+  for (const [m, p] of [['GET', '/api/team'], ['GET', '/api/team/directory'], ['GET', '/api/team/directory/3'], ['GET', '/api/guides'], ['GET', '/api/guides/2'], ['GET', '/api/positions'],
+    ['GET', '/api/unavailability'], ['GET', '/api/events/3/proposals'], ['POST', '/api/songs'], ['PUT', '/api/songs/1'], ['DELETE', '/api/events/1'], ['POST', '/api/events/1/proposals'],
+    ['PATCH', '/api/team/1'], ['PUT', '/api/me/view-as'], ['POST', '/api/events/3/assignments/send'], ['PUT', '/api/me/theme/x'], ['POST', '/api/events/3/attendance/send']]) assert.ok(!guestMay(m, p), `${m} ${p}`);
+  assert.ok(guestPageHidden('/team') && guestPageHidden('/guides') && guestPageHidden('/guides/4') && !guestPageHidden('/events') && !guestPageHidden('/app'));
+});
+
 test('static link keys (migration 039): 12 safe characters, unique, on every screen; older rows get one; the key finds the screen until revoked', () => {
   const Database = require('better-sqlite3');
   const { runMigrations } = require('../lib/db');
@@ -4182,7 +4240,7 @@ test('chord diagrams: parse (letters / solfège, qualities, slash bass), piano k
 test('whats-new: releases newest first with RO / EN texts, every item says whom it is for; releasesFor filters by role / rights; releasesSince gives the newer ones (the newest only for a device that saw none)', () => {
   const { RELEASES, releasesFor, releasesSince, isFor, latest } = require('../lib/whats-new');
   const { PERMS } = require('../lib/roles');
-  const ROLES = ['owner', 'presenter', 'leader', 'operator', 'member'];
+  const ROLES = ['owner', 'presenter', 'leader', 'operator', 'member', 'guest'];
   assert.ok(RELEASES.length >= 1 && RELEASES.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.id) && r.title.ro && r.title.en && r.items.length
     && r.items.every((it) => it.ro && it.en && (it.for === 'all' || (Array.isArray(it.for) && it.for.length && it.for.every((f) => PERMS.includes(f) || ROLES.includes(f)))))));
   const owner = { role: 'owner', perms: [...PERMS] };

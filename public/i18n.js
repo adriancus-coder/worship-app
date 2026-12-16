@@ -117,6 +117,7 @@
         loadFailed: 'Serverul nu răspunde. Reîncarcă pagina.',
       },
       errors: {
+        guest: 'Ești oaspete: poți vedea evenimentele, programul și cântările. Cere unui administrator al bisericii un rol.',
         accountKeyInvalid: 'Cheia bisericii folosește litere mici, cifre, punct, minus sau _ (cel mult 63), începând cu o literă sau cifră.',
         accountKeyTaken: 'Altă biserică are deja această cheie.',
         localSignInOff: 'Intrarea cu parola este oprită. Intră cu contul bisericii.',
@@ -357,6 +358,16 @@
         emptyTeam: 'Când liderul pregătește un eveniment, îl găsești aici.',
       },
       team: {
+        guests: {
+          heading: 'Oaspeți – persoane noi',
+          intro: 'Au intrat cu contul bisericii și nu au încă un rol: văd doar evenimentele, programul și cântările. Un clic le dă rolul Membru; „Alt rol” deschide fișa.',
+          give: 'Dă rolul Membru',
+          giveFor: 'Dă rolul Membru lui {name}',
+          other: 'Alt rol',
+          otherFor: 'Alt rol pentru {name}',
+          done: '{name} are acum rolul {role}.',
+        },
+        guestNote: 'Ești oaspete; cere unui administrator al bisericii un rol.',
         pageTitle: 'Echipa — {appName}',
         heading: 'Echipa',
         intro: 'Conturile oamenilor din echipă. Fiecare intră cu emailul lui și o parolă temporară, pe care o schimbă la prima intrare.',
@@ -379,12 +390,14 @@
           leader: 'Lider',
           operator: 'Operator',
           member: 'Membru',
+          guest: 'Oaspete',
         },
         roleHelp: {
           presenter: 'Pregătește evenimentele și derulează cântările pentru echipă; ajunge pe pagina Live. Biblioteca, evenimentele, media și live-ul. Ecranele proiectorului le deschide operatorul; preia proiectorul doar cu acordul celui care îl deține.',
           leader: 'Conduce muzical de pe scenă; aceleași drepturi ca prezentatorul. Orice intrare la un eveniment (Acasă, pagina evenimentului, linkul Live) deschide direct versurile mari; ✕ / „Ieși” duce înapoi la pagina evenimentului, iar „Pagina Live completă” (pe pagina evenimentului sau „Pagina completă” din versuri) arată pagina Live întreagă. Programează echipa la fiecare eveniment (pozițiile, „Trimite programarea”, indisponibilitățile) și primește răspunsurile „Nu pot”.',
           operator: 'Biblioteca, evenimentele, media și live-ul, plus ecranele proiectorului (împerechere, „Deschide ecranul proiectorului”) și cântări noi scrise în timpul slujbei. La un eveniment ajunge în consola operator, unde acceptă sau refuză cererea liderului de a prelua proiectorul.',
           member: 'Vede programul, versurile și acordurile și urmărește live pe telefon. Răspunde „Vin” / „Nu pot” când e programat și își notează perioadele indisponibile în profil.',
+          guest: 'A intrat cu contul bisericii și nu are încă un rol: vede evenimentele, programul, cântările (versuri, tonalități, acorduri) și propriul program. Nu schimbă nimic și nu vede echipa sau ghidurile.',
         },
         create: 'Creează contul',
         cancel: 'Renunță',
@@ -745,7 +758,7 @@
         live_started: { title: 'A început: {name}', body: 'Evenimentul e live. Deschide „Urmărește live”.' },
         proposal: { title: '{who} propune: {title}', body: '{name} · {date}{note}' },
         proposal_decided: { title: 'Propunerea ta: {title}', body: '{where}{note}', setlist: 'A fost adăugată în program.', projector: 'A fost adăugată (doar pe proiector).', declined: 'Nu a fost adăugată.' },
-        joined: { title: '{who} a intrat în echipă', body: 'A intrat cu contul bisericii ({email}) și are rolul Membru. Alege-i rolul în Echipa.' },
+        joined: { title: '{who} a intrat în echipă', body: 'A intrat cu contul bisericii ({email}) și e Oaspete (vede doar evenimentele, programul și cântările). Dă-i un rol în Echipa.' },
         events_added: { title: '{headline}', body: '{list}', one: 'Eveniment nou: {name}', many: '{n} evenimente noi', manyDe: '{n} de evenimente noi', oneBody: '{date} {time}. Vezi programul în aplicație.', more: 'și încă {n}' },
       },
       notif: {
@@ -2422,6 +2435,7 @@
         leader: 'lider worship',
         operator: 'operator',
         member: 'membru worship',
+        guest: 'oaspete',
       },
       bridge: {
         heading: 'Traducere (Sanctuary Voice)',
@@ -2581,6 +2595,7 @@
         loadFailed: 'The server is not responding. Reload the page.',
       },
       errors: {
+        guest: 'You are a guest: you can see the events, setlists and songs. Ask a church admin for a role.',
         accountKeyInvalid: 'The church key uses lower-case letters, digits, dot, hyphen or _ (at most 63), starting with a letter or digit.',
         accountKeyTaken: 'Another church already has this key.',
         localSignInOff: 'Signing in with a password is turned off. Sign in with your church account.',
@@ -2821,6 +2836,16 @@
         emptyTeam: 'When the leader prepares an event, you will find it here.',
       },
       team: {
+        guests: {
+          heading: 'Guests – new people',
+          intro: 'They signed in with the church account and have no role yet: they only see the events, setlists and songs. One click gives the Member role; “Other role” opens their card.',
+          give: 'Give the Member role',
+          giveFor: 'Give {name} the Member role',
+          other: 'Other role',
+          otherFor: 'Other role for {name}',
+          done: '{name} now has the {role} role.',
+        },
+        guestNote: 'You are a guest; ask a church admin for a role.',
         pageTitle: 'Team — {appName}',
         heading: 'Team',
         intro: 'The accounts of your team. Everyone signs in with their email and a temporary password, which they change the first time.',
@@ -2843,12 +2868,14 @@
           leader: 'Leader',
           operator: 'Operator',
           member: 'Member',
+          guest: 'Guest',
         },
         roleHelp: {
           presenter: 'Prepares the events and runs the songs for the team; an event opens on the Live page. Library, events, media and live. The projector screens are the operator’s; the presenter takes the projector only with the holder’s consent.',
           leader: 'Leads the music from the stage; the same rights as the presenter. Every way into an event (Home, the event page, the Live link) opens the big lyrics directly; ✕ / “Exit” goes back to the event page, and “Full Live page” (on the event page, or “Full page” inside the lyrics) shows the whole Live page. Schedules the team for every event (positions, “Send the schedule”, unavailability) and receives the “I can’t” answers.',
           operator: 'Library, events, media and live, plus the projector screens (pairing, “Open the projector screen”) and new songs written during the service. An event opens in the operator console, where they accept or refuse the leader’s request to take the projector.',
           member: 'Sees the setlist, lyrics and chords and follows live on the phone. Answers “I’m in” / “I can’t” when scheduled and notes unavailable periods in the profile.',
+          guest: 'Signed in with the church account and has no role yet: sees the events, setlists, songs (lyrics, keys, chords) and their own schedule. Changes nothing and does not see the team or the guides.',
         },
         create: 'Create account',
         cancel: 'Cancel',
@@ -3209,7 +3236,7 @@
         live_started: { title: 'Started: {name}', body: 'The event is live. Open “Follow live”.' },
         proposal: { title: '{who} proposes: {title}', body: '{name} · {date}{note}' },
         proposal_decided: { title: 'Your proposal: {title}', body: '{where}{note}', setlist: 'It was added to the setlist.', projector: 'It was added (projector only).', declined: 'It was not added.' },
-        joined: { title: '{who} joined the team', body: 'Signed in with the church account ({email}) and has the Member role. Choose their role in Team.' },
+        joined: { title: '{who} joined the team', body: 'Signed in with the church account ({email}) and is a Guest (sees only the events, setlists and songs). Give them a role in Team.' },
         events_added: { title: '{headline}', body: '{list}', one: 'New event: {name}', many: '{n} new events', manyDe: '{n} new events', oneBody: '{date} {time}. See the programme in the app.', more: 'and {n} more' },
       },
       notif: {
@@ -4886,6 +4913,7 @@
         leader: 'worship leader',
         operator: 'operator',
         member: 'worship team member',
+        guest: 'guest',
       },
       bridge: {
         heading: 'Translation (Sanctuary Voice)',
