@@ -27,11 +27,25 @@ session and are not touched by any of this.
 - **New people are created on their first sign-in** (ACCOUNT-AUTOCREATE). The owner adds
   people only at cont.sanctuaryvoice.com: someone whose token lists this app for a church
   this app knows (its church key) and has no user here yet is created in that church
-  (the first listed key known here) as a plain team member (`member`, no custom role, no
-  admin rights), with the name and email from the token, linked by `sub`, and logged. Every
-  owner of that church gets an in-app notification "… a intrat în echipă" (kind `joined`; no
-  push, no email) whose link (`/team?person=<id>`) opens that person's role in Echipa.
+  (the first listed key known here) as a **Guest** (`guest`, ROLE-GUEST; no custom role, no
+  rights), with the name and email from the token, linked by `sub`, and logged. Every
+  owner of that church gets an in-app notification "… a intrat în echipă" (kind `joined`,
+  owners only; no push, no email) whose link (`/team?guest=<id>`) shows that person among
+  the Guests at the top of Echipa, with "Dă rolul Membru" ready.
   Nobody ever gets owner rights this way, and an existing user's role never changes.
+- **The Guest role** (`guest`, migration 071, `lib/guest.js`). Below every other role, no
+  rights, not configurable in Echipa → Roluri. A Guest sees the events, their setlists, the
+  songs (lyrics, keys, chords), their own schedule and follows live; changes only their own
+  settings (language, theme, notation, profile, password / passkeys, notifications, push)
+  and answers their own invitations / unavailable days. Everything else is refused **on the
+  server**: `requireUser` lets a guest call only those writes, and no team directory,
+  everyone's unavailability, positions, guides or song proposals; every 403 a guest gets
+  says `{ code: 'guest' }` with "Ești oaspete: … Cere unui administrator al bisericii un
+  rol." The live socket refuses their commands (no live right). The pages hide the
+  controls, Echipa / Ghiduri / Propuneri are gone, and every page shows the line "Ești
+  oaspete; cere unui administrator al bisericii un rol." The owner gives a role in Echipa
+  (Oaspeți at the top: "Dă rolul Membru" in one click, or "Alt rol") and may put someone
+  back to Guest. People already in the team keep their roles.
 - **Refused** with the "Fără acces" page (`/auth/no-access?reason=…`): the app not given
   (`no_app`), no verified email (`no_email`), no church key in the token that this app knows
   (`unknown_church`), the email already linked to another account (`taken`), a deactivated
@@ -121,5 +135,8 @@ dashboard.
 `scripts/test-account.js` (part of `npm run check`, marker `ACCOUNT-SIGNIN`) runs the real
 server against a real local OpenID Connect provider set up like the account service
 (`tests/support/account-provider.js`, `oidc-provider`, dev dependency): sign-in, first
-match by email, a new person created as a member (ACCOUNT-AUTOCREATE), refusals, the owners' notice, church not listed, refresh during a live event, both
+match by email, a new person created as a Guest (ACCOUNT-AUTOCREATE), every action refused to a Guest and what they may still do (ROLE-GUEST), refusals, the owners' notice, church not listed, refresh during a live event, both
 sign-outs, settings unset, provider down, partial settings, `LOCAL_SIGNIN=false`, export.
+`scripts/test-lib.js` checks migration 071 (existing users unchanged) and the guest rules;
+`tests/browser/guest.test.js` walks the app as a Guest at 360 px and 1280 px and the owner's
+one-click role (`GUEST_SHOTS=<dir>` keeps screenshots).
