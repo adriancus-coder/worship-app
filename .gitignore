@@ -5,3 +5,4 @@ data/
 
 # Impeccable engine binary (downloaded on first run)
 .claude/skills/impeccable/scripts/bin/
+test-results/

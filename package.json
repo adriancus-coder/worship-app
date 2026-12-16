@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "check": "node scripts/check-syntax.js && node scripts/check-i18n.js && node scripts/check-contrast.js && node scripts/test-lib.js && node scripts/test-live.js",
+    "check": "node scripts/check-syntax.js && node scripts/check-i18n.js && node scripts/check-contrast.js && node scripts/test-lib.js && node scripts/test-live.js && node scripts/test-account.js",
     "test:browser": "node tests/browser/run.js",
     "vapid": "node scripts/vapid.js",
     "export-accounts": "node scripts/export-accounts.js"
