@@ -54,7 +54,9 @@ const { createInviteService } = require('./lib/invites');
 const { createInvitesRouter } = require('./routes/invites');
 const { createPasskeysRouter } = require('./routes/passkeys');
 const { createShutdown } = require('./lib/shutdown');
+const { createAccount, localSignInGuard } = require('./lib/account');
 const { createAccountKeys } = require('./lib/account/keys');
+const { createAccountRouter } = require('./routes/account');
 
 const db = openDb(config.DATA_DIR);
 const applied = runMigrations(db);
@@ -95,6 +97,10 @@ setInterval(cleanupSessions, SESSION_CLEANUP_MS).unref();
 const screensHub = createScreensHub({ db, logger, config });
 const liveHooks = {}; // filled by the notifications module below
 const live = createLiveHub({ db, auth, logger, screensHub, hooks: liveHooks });
+// Sign-in with the church account (cont.sanctuaryvoice.com); null while not configured.
+const account = createAccount({ db, config, logger, live });
+logger.info(account ? `Church account sign-in: on (${config.ACCOUNT.issuer}, app "${config.ACCOUNT.clientId}"), local sign-in ${config.LOCAL_SIGNIN ? 'on' : 'off'}` : 'Church account sign-in: off (ACCOUNT_* not set)');
+if (account) account.refresher.start();
 
 // The bridge to Sanctuary Voice (stage 8): server-to-server only. socket.io-client is the
 // server-side socket to SV's /bridge namespace; global fetch handles the REST handshake.
@@ -144,7 +150,9 @@ const sendPage = createPageRenderer({ config, themeOf });
 app.use(createPwaRouter({ config, logger, sendPage, themeOf }));
 
 app.use(createSetupRouter({ db, config, logger, sendPage }));
-app.use(createAuthRouter({ db, auth, config, logger, live }));
+app.use(localSignInGuard(config));
+app.use(createAuthRouter({ db, auth, config, logger, live, account }));
+if (account) app.use(createAccountRouter({ db, auth, config, logger, live, sendPage, ...account }));
 app.use(createMeRouter({ db, auth, config, logger, live }));
 app.use(createSongsRouter({ db, auth, config, logger, live, storage }));
 app.use(createResurseRouter({ db, auth, logger, live }));

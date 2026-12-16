@@ -315,6 +315,16 @@ function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
     }
   }
 
+  // Whether that session has a socket open to the live view now (lib/account/refresh.js
+  // never ends such a session in the middle of a service).
+  function hasSession(sessionId) {
+    if (!io) return false;
+    for (const socket of io.sockets.sockets.values()) {
+      if (socket.data.sessionId === sessionId && socket.connected) return true;
+    }
+    return false;
+  }
+
   // A user was deactivated (or removed): close all their sockets.
   function closeUser(userId) {
     if (!io) return;
@@ -453,7 +463,7 @@ function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
   }
   const backgroundsChanged = settingsChanged;
 
-  return { attach, closeSession, closeUser, closeAdmin, startEvent, endEvent, addItem, noticeAll, roomName, setlistBefore, setlistChanged, songBefore, songChanged, eventChanged, backgroundsChanged, settingsChanged };
+  return { attach, closeSession, hasSession, closeUser, closeAdmin, startEvent, endEvent, addItem, noticeAll, roomName, setlistBefore, setlistChanged, songBefore, songChanged, eventChanged, backgroundsChanged, settingsChanged };
 }
 
 module.exports = { createLiveHub, roomName };
