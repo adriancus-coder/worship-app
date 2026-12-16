@@ -115,7 +115,19 @@
     }
     if (collectionSwitch) {
       for (const button of collectionSwitch.querySelectorAll('[data-collection]')) {
-        button.addEventListener('click', () => { collectionValue = button.dataset.collection; renderCollection(); load(); });
+        button.addEventListener('click', () => {
+          collectionValue = button.dataset.collection;
+          renderCollection();
+          // The other library's rows (and their quick "Tematică") go at once: the list under a
+          // tab is always that tab's, "Se încarcă…" until its songs arrive.
+          local.songs = null;
+          local.message = null;
+          list.replaceChildren();
+          $('local-count').textContent = '';
+          tone('muted');
+          setStatus(t('library.loading'));
+          load();
+        });
       }
     }
     // the theme filter (the library's tools row; the picker's, under the search field): the

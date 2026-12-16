@@ -3323,7 +3323,9 @@ dialog.big-lyrics.scrolls .big-body { align-items: flex-start; overflow-y: auto;
 .follow-source-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
 .follow-source-label { font-weight: 600; }
 .follow-source { flex: 1 1 260px; }
-.follow-source button { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+/* each option as wide as its words: "Echipa (Lider / Prezentator)" takes the room the short
+   "Operatorul (Ana)" leaves, rather than wrapping in an equal half */
+.follow-source button { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 
 /* --- "Planifică": many events from a month calendar (public/events-plan.js) ---------------- */
 dialog.plan-dialog { width: min(440px, calc(100vw - 24px)); padding: 12px; }
