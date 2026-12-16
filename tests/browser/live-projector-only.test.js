@@ -43,7 +43,12 @@ module.exports = {
     check(st.projector.itemId === itemId && st.holder && st.holder.role === 'owner', 'a tap: the owner takes the projector (nobody held it) and the song is on it', { projector: st.projector, holder: st.holder });
     check(/LIVE/.test(await o.textContent('#setlist .projector-only-row')), 'the row carries the LIVE badge');
     await o.waitForFunction(() => /Numai pe pânză/.test((document.querySelector('#current .current-title') || {}).textContent || ''), null, { timeout: 10000 });
-    check((await o.$$('#current .step-grid li')).length === 1 && (await o.$$('#setlist .live-badge')).length === 1 && !(await o.isDisabled('#end-item-button')), 'the page follows the projector: the song and its sections are in the middle, one LIVE badge in the list, the controls live');
+    check((await o.$$('#current .step-grid li')).length === 1 && (await o.$$('#setlist .live-badge')).length === 1, 'the page follows the projector: the song and its sections are in the middle, one LIVE badge in the list');
+    // "Așteaptă strofa": the projector waits black until the section is picked
+    check((await app.state()).projector.waiting === true, 'the projector waits for the section');
+    await o.click('#current .step-grid .step');
+    await o.waitForFunction(() => !document.getElementById('end-item-button').disabled, null, { timeout: 5000 });
+    check((await app.state()).projector.waiting === false, 'the section picked: on the projector, the controls live');
     check((await rows(l)).length === 0, 'the leader still does not see it');
 
     // --- the operator holding the projector sees the group too -----------------------------

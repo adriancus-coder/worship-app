@@ -378,7 +378,6 @@
     clockPanel.update({ clock: state.snap.clock, enabled: live() || planned });
     keyPanel.update({ clock: state.snap.songKey, enabled: live() || planned });
     chordsToggle.update({ show: Boolean(state.snap.chords && state.snap.chords.show), enabled: live() || planned });
-    awaitToggle.update({ show: Boolean(state.snap.awaitSection && state.snap.awaitSection.on), enabled: live() || planned });
     projectorSettings.update(state.snap);
     $('op-new-song').disabled = state.snap.status === 'finished';
     addSearch.render(); // its actions follow live()
@@ -437,8 +436,6 @@
   const keyPanel = window.CLOCK_PANEL.create($('key-panel'), { t, el, kind: 'key', prefix: 'key', onChange: (patch) => send('key.set', patch) });
   // "Acorduri" on the projector (chords.set: the lyrics with their chords above the words; key C).
   const chordsToggle = window.CHORDS_TOGGLE.create($('chords-panel'), { t, el, onChange: (show) => send('chords.set', { show }) });
-  // "Așteaptă strofa": a new song stays off the projector until a section is picked (projector.awaitSection).
-  const awaitToggle = window.CHORDS_TOGGLE.create($('await-panel'), { t, el, kind: 'await', onChange: (on) => send('projector.awaitSection', { on }) });
   // The left column: "Program" | "Adaugă" (the add panel with the search and the proposals),
   // one at a time so the Program has the whole column; the choice is kept on the device.
   const LEFT_KEY = 'wa_op_left';
@@ -588,7 +585,6 @@
     clockPanel.render();
     keyPanel.render();
     chordsToggle.render();
-    awaitToggle.render();
     liveClock.render();
     // Section labels come from the server in the connection's language: reconnect.
     state.client.socket.disconnect().connect();

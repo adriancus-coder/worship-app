@@ -379,11 +379,13 @@ async function main() {
     assert.strictEqual((await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 6 })).code, 'badPosition');
     assert.strictEqual((await send(lead.socket, { type: 'worship.goto', itemId: 999, step: 0 })).code, 'badPosition');
     await send(lead.socket, { type: 'worship.goto', itemId: i3, step: 1 });
+    await send(lead.socket, { type: 'worship.goto', itemId: i3, step: 1 }); // "Așteaptă strofa": the section picked
     s = await memberAt(version);
     // what the projector has shown so far (migration 059): i1 fully (its 6 steps), i2 and i3 partly
+    // (i3's first section never: it waited black there, "Așteaptă strofa")
     assert.deepStrictEqual([s.shown[i1].total, s.shown[i1].shown, s.shown[i1].done], [6, 6, true], 'the first song: every screen shown, done');
-    assert.deepStrictEqual([s.shown[i2].shown, s.shown[i3].shown], [1, 2]);
-    assert.strictEqual(s.shown[i3].done, s.shown[i3].total && 2 / s.shown[i3].total > 0.7, 'done follows the 70 % rule');
+    assert.deepStrictEqual([s.shown[i2].shown, s.shown[i3].shown], [1, 1]);
+    assert.strictEqual(s.shown[i3].done, s.shown[i3].total && 1 / s.shown[i3].total > 0.7, 'done follows the 70 % rule');
     // a tick by hand (migration 064, item.mark): over the rule, and back to it with null
     await send(lead.socket, { type: 'item.mark', itemId: i2, done: true });
     s = await memberAt(version);
@@ -418,6 +420,8 @@ async function main() {
     assert.strictEqual((await api('GET', `/api/events/${ev.id}`, owner)).body.event.status, 'live');
     const reply = await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0, expectedVersion: before });
     assert.strictEqual(reply.ok, true, 'version unchanged by the refused commands');
+    await memberAt(version);
+    await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 }); // "Așteaptă strofa": the section picked
     await memberAt(version);
   });
 
@@ -645,6 +649,7 @@ async function main() {
     const snap = await memberAt(version);
     assert.strictEqual(snap.projector.source, 'content');
     await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 });
+    await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 }); // "Așteaptă strofa": the section picked
     await memberAt(version);
     await new Promise((r) => setTimeout(r, 100));
     assert.ok(otherScreen.frames.every((f) => f.kind === 'idle'), 'other admin screen saw only idle');
@@ -767,6 +772,7 @@ async function main() {
     assert.strictEqual((await api('PUT', '/api/settings/song-key', owner, { show: 'yes' })).status, 400);
     assert.deepStrictEqual((await api('GET', '/api/settings', owner)).body.songKey, { show: false, position: 'top-left', scale: 1 }, 'off by default, top left, 100 %');
     await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 });
+    await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 }); // "Așteaptă strofa": the section picked
     let frame = await frameWhere(screen, (f) => f.version === version);
     assert.deepStrictEqual([frame.kind, frame.key], ['lyrics', undefined], 'no key while off');
     assert.strictEqual((await emit(mem.socket, 'live:command', { eventId: ev.id, type: 'key.set', show: true })).code, 'forbidden');
@@ -800,6 +806,7 @@ async function main() {
     assert.strictEqual((await api('PUT', '/api/settings/chords', owner, { show: 'da' })).status, 400);
     await send(lead.socket, { type: 'worship.goto', itemId: i2, step: 0 }); // a real move: a fresh frame
     await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 });
+    await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 }); // "Așteaptă strofa": the section picked
     let frame = await frameWhere(screen, (f) => f.version === version);
     assert.deepStrictEqual([frame.kind, frame.chorded, frame.lines], ['lyrics', undefined, ['verse']], 'the words alone while off');
     assert.strictEqual((await emit(mem.socket, 'live:command', { eventId: ev.id, type: 'chords.set', show: true })).code, 'forbidden');
@@ -825,17 +832,14 @@ async function main() {
     await api('PUT', '/api/settings/chords', owner, { show: false });
   });
 
-  await step('"Așteaptă strofa" (projector.awaitSection): the holder landing on another song leaves the projector black until a section is picked; verses show at once; a move inside the song shows; the church default; member refused', async () => {
-    assert.strictEqual((await api('GET', '/api/settings', owner)).body.awaitSection, false, 'off by default');
-    assert.strictEqual((await api('PUT', '/api/settings/await-section', owner, { on: 'da' })).status, 400);
+  await step('"Așteaptă strofa", always: the holder landing on another song leaves the projector black until a section is picked; verses show at once; a move inside the song shows; no setting any more', async () => {
+    assert.strictEqual((await api('GET', '/api/settings', owner)).body.awaitSection, undefined, 'no setting');
+    assert.strictEqual((await api('PUT', '/api/settings/await-section', owner, { on: false })).status, 404, 'no settings route');
+    assert.strictEqual((await send(lead.socket, { type: 'projector.awaitSection', on: false })).code, 'badCommand', 'no live command');
     await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 });
-    await memberAt(version);
-    assert.strictEqual((await emit(mem.socket, 'live:command', { eventId: ev.id, type: 'projector.awaitSection', on: true })).code, 'forbidden');
-    assert.strictEqual((await send(lead.socket, { type: 'projector.awaitSection', on: 'yes' })).code, 'badCommand');
-    let reply = await send(lead.socket, { type: 'projector.awaitSection', on: true });
-    assert.strictEqual(reply.ok, true, JSON.stringify(reply));
+    await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 }); // the section picked
     let snap = await memberAt(version);
-    assert.deepStrictEqual(snap.awaitSection, { on: true }, 'in the snapshots');
+    assert.strictEqual(snap.awaitSection, undefined, 'not in the snapshots');
     // onto another song: the team is there, the projector on it but black (ended)
     await send(lead.socket, { type: 'worship.goto', itemId: i3, step: 0 });
     snap = await memberAt(version);
@@ -860,14 +864,6 @@ async function main() {
     await send(lead.socket, { type: 'worship.next' });
     snap = await memberAt(version);
     assert.deepStrictEqual([snap.projector.itemId, snap.projector.step], [i3, 1], 'next again: the next section');
-    await send(lead.socket, { type: 'projector.awaitSection', on: false });
-    await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 });
-    snap = await memberAt(version);
-    assert.strictEqual(snap.projector.ended, false, 'off: a new song shows at once again');
-    assert.deepStrictEqual((await api('PUT', '/api/settings/await-section', owner, { on: true })).body, { awaitSection: true });
-    const evA = (await api('POST', '/api/events', owner, { name: 'Așteaptă', eventDate: day(3) })).body.event;
-    assert.deepStrictEqual((await joined(leader, evA.id)).state.awaitSection, { on: true }, 'an event not started yet shows what it would start with');
-    await api('PUT', '/api/settings/await-section', owner, { on: false });
   });
 
   await step('a holder: the holder\'s moves show on the projector and carry the team; the others\' moves reach the team only; versions in order', async () => {
@@ -875,6 +871,7 @@ async function main() {
     const opStates = [];
     op.socket.on('live:state', (st) => opStates.push(st));
     await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 });
+    await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 0 }); // "Așteaptă strofa": the section picked
     await memberAt(version);
     const start = version;
     // the leader holds the projector: next moves both; the operator's next moves the team only
@@ -962,9 +959,11 @@ async function main() {
     assert.strictEqual(screen.frames[screen.frames.length - 1].kind, 'verse', 'screen unchanged by the team move');
     // "Sari acolo" both ways: projector -> team, team -> projector
     await opSend({ type: 'projector.syncToWorship' });
+    await opSend({ type: 'projector.syncToWorship' }); // "Așteaptă strofa": the second shows it
     let frame = await frameWhere(screen, (f) => f.version === version);
     assert.deepStrictEqual([frame.kind, frame.lines], ['lyrics', ['chorus']]);
     await opSend({ type: 'projector.goto', itemId: i3, step: 1 });
+    await opSend({ type: 'projector.goto', itemId: i3, step: 1 }); // "Așteaptă strofa": the section picked
     await send(lead.socket, { type: 'worship.goto', itemId: i3, step: 1 });
     snap = await memberAt(version);
     assert.deepStrictEqual([snap.worship.itemId, snap.worship.step], [i3, 1]);
@@ -991,6 +990,7 @@ async function main() {
     assert.strictEqual(screen.frames[screen.frames.length - 1].kind, 'verse', 'the screen stays on the verse');
     // "Încep de unde eram": the leader, now the holder, takes the projector to their place
     await send(lead.socket, { type: 'worship.goto', itemId: i3, step: 1 });
+    await send(lead.socket, { type: 'worship.goto', itemId: i3, step: 1 }); // "Așteaptă strofa": the section picked
     frame = await frameWhere(screen, (f) => f.version === version);
     assert.deepStrictEqual([frame.kind, frame.lines], ['lyrics', ['chorus']]);
     assert.strictEqual(await opCode({ type: 'projector.next' }), 'notHolder');
@@ -1147,6 +1147,7 @@ async function main() {
     await send(lead.socket, { type: 'worship.goto', itemId: i2, step: 0 });
     // prev after the end: back into the ended song, at its last step
     await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 2 });
+    await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 2 }); // "Așteaptă strofa": the section picked
     await send(lead.socket, { type: 'worship.endItem' });
     await send(lead.socket, { type: 'worship.prev' });
     snap = await memberAt(version);
@@ -1173,6 +1174,7 @@ async function main() {
     assert.strictEqual((await memberAt(version)).worship.ended, false);
     // the last item: no special case - the position stays, the screen clears; next keeps it
     await send(lead.socket, { type: 'worship.goto', itemId: i3, step: 1 });
+    await send(lead.socket, { type: 'worship.goto', itemId: i3, step: 1 }); // "Așteaptă strofa": the section picked
     await send(lead.socket, { type: 'worship.endItem' });
     snap = await memberAt(version);
     assert.deepStrictEqual(at(snap), [i3, 1, true, 'content']);
@@ -1184,6 +1186,7 @@ async function main() {
     assert.strictEqual((await send(lead.socket, { type: 'worship.endItem', target: 'team' })).code, 'badCommand');
     // split: the console ends only the projector's item, the leader only the team's
     await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 1 });
+    await send(lead.socket, { type: 'worship.goto', itemId: i1, step: 1 }); // "Așteaptă strofa": the section picked
     await takeProjector(op.socket, lead.socket); // the operator takes the projector: split
     await opSend({ type: 'worship.endItem', target: 'projector' });
     snap = await memberAt(version);

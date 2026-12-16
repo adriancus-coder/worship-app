@@ -90,7 +90,6 @@
   // "Acorduri" on the projector: one selection toggle (aria-pressed; key C on the live pages).
   //   const toggle = CHORDS_TOGGLE.create(container, { t, el, onChange(show) });
   //   toggle.update({ show, enabled }); toggle.toggle(); toggle.render();
-  // kind 'await': the same toggle for "Așteaptă strofa" (labels live.projector.await*, no key).
   function createChordsToggle(container, { t, el, onChange, kind = 'chords' }) {
     let show = false;
     let enabled = false;

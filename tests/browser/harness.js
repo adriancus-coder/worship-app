@@ -85,7 +85,19 @@ async function startApp(options = {}) {
   };
 
   // A socket command as the owner (or `as`: a role of USERS) - moves live state without a page.
+  // A goto that lands the projector on another song leaves it black ("Așteaptă strofa",
+  // lib/live.js); the helper then picks the section, as the holder would with a second tap
+  // (`cmd.wait: true` keeps it waiting).
   app.command = async (cmd, as = 'owner') => {
+    const { wait, ...plain } = cmd;
+    const reply = await app.commandOnce(plain, as);
+    if (reply.ok && !wait && (plain.type === 'worship.goto' || plain.type === 'projector.goto')) {
+      const st = await app.state(plain.eventId);
+      if (st && st.projector && st.projector.waiting) return app.commandOnce(plain, as);
+    }
+    return reply;
+  };
+  app.commandOnce = async (cmd, as = 'owner') => {
     const { io } = require('socket.io-client');
     const socket = io(url, { transports: ['websocket'], extraHeaders: { Cookie: app.cookies[as] }, reconnection: false });
     const emit = (event, payload) => new Promise((resolve) => socket.emit(event, payload, resolve));

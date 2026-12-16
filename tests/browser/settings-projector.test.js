@@ -32,9 +32,9 @@ module.exports = {
       app.api(app.cookies.operator, 'GET', '/api/backup'),
     ]);
     check(denied.every((r) => r.status === 403), 'the church settings, email test and backup stay the owner\'s (403)', denied.map((r) => r.status));
-    const allowed = await app.api(app.cookies.operator, 'PUT', '/api/settings/await-section', { on: true });
-    check(allowed.status === 200, 'PUT await-section: the projector right may', allowed.status);
-    await app.api(app.cookies.owner, 'PUT', '/api/settings/await-section', { on: false });
+    const allowed = await app.api(app.cookies.operator, 'PUT', '/api/settings/chords', { show: true });
+    check(allowed.status === 200, 'PUT chords: the projector right may', allowed.status);
+    await app.api(app.cookies.owner, 'PUT', '/api/settings/chords', { show: false });
     await op.click('.shell-more');
     const menu = await op.$$eval('#shell-panel li:not([hidden]) .shell-row[data-page]', (l) => l.map((x) => x.dataset.page));
     check(menu.includes('settings') && !menu.includes('team'), 'the operator\'s "Mai mult" lists Setări (not Echipa\'s owner tools)', menu);
