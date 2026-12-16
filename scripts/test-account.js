@@ -199,15 +199,15 @@ async function main() {
     person(r, 'sub-unverified', 'membru@x.ro', [KEY], { emailVerified: false });
     const third = new TestBrowser();
     const refused = await signIn(r, third, 'sub-unverified');
-    assert.strictEqual(refused.pathname + refused.search, '/auth/no-access?reason=unknown');
+    assert.strictEqual(refused.pathname + refused.search, '/auth/no-access?reason=no_email');
     assert.strictEqual(r.db().prepare("SELECT account_sub FROM users WHERE email = 'membru@x.ro'").pluck().get(), null);
   });
 
-  await step('ACCOUNT-SIGNIN-05 an unknown email is refused with "ask your church admin"; nobody is created', async () => {
-    person(r, 'sub-stranger', 'strain@x.ro', [KEY]);
+  await step('ACCOUNT-SIGNIN-05 a church key this app does not know is refused with the no-access page; nobody is created', async () => {
+    person(r, 'sub-stranger', 'strain@x.ro', ['nowhere-church']);
     const browser = new TestBrowser();
     const at = await signIn(r, browser, 'sub-stranger');
-    assert.strictEqual(at.pathname + at.search, '/auth/no-access?reason=unknown');
+    assert.strictEqual(at.pathname + at.search, '/auth/no-access?reason=unknown_church');
     const page = await browser.request(at.href);
     assert.strictEqual(page.status, 200);
     assert.match(await page.text(), /no-access\.js/);
@@ -307,6 +307,66 @@ async function main() {
     assert.strictEqual(await new Promise((resolve) => child.once('exit', resolve)), 0);
     const written = JSON.parse(fs.readFileSync(out, 'utf8'));
     assert.deepStrictEqual(written.map((e) => e.church), [KEY, KEY, KEY]);
+  });
+
+  await step('ACCOUNT-AUTOCREATE-01 a new person given the app is created as a plain member of the listed church, linked by sub, no admin rights', async () => {
+    person(r, 'sub-nou', 'Nou@x.ro', ['nowhere-church', KEY], { name: 'Om Nou' });
+    const browser = new TestBrowser();
+    assert.strictEqual((await signIn(r, browser, 'sub-nou')).pathname, '/app');
+    const row = r.db().prepare("SELECT admin_id, name, email, role, custom_role_id, active, must_change_password, account_sub FROM users WHERE email = 'nou@x.ro'").get();
+    assert.deepStrictEqual(row, { admin_id: 1, name: 'Om Nou', email: 'nou@x.ro', role: 'member', custom_role_id: null, active: 1, must_change_password: 0, account_sub: 'sub-nou' });
+    const who = await (await browser.request(`${r.base}/api/auth/me`)).json();
+    assert.strictEqual(who.user.role, 'member');
+    assert.strictEqual(who.platformOwner, false);
+    const cookie = browser.cookieHeader(r.base);
+    assert.strictEqual((await api(r, 'GET', '/api/team', cookie)).status, 403, 'not the team admin');
+    assert.strictEqual((await api(r, 'GET', '/api/settings', cookie)).status, 403, 'no church settings');
+    assert.strictEqual((await api(r, 'GET', '/api/platform/admins', cookie)).status, 403, 'not the platform');
+    assert.strictEqual((await api(r, 'POST', '/api/team', cookie, { name: 'X', email: 'x9@x.ro', role: 'owner' })).status, 403);
+    // the next sign-in finds them by sub; nothing about them changes
+    assert.strictEqual((await signIn(r, new TestBrowser(), 'sub-nou')).pathname, '/app');
+    assert.strictEqual(r.db().prepare("SELECT COUNT(*) FROM users WHERE account_sub = 'sub-nou'").pluck().get(), 1);
+    assert.strictEqual(r.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-nou'").pluck().get(), 'member');
+  });
+
+  await step('ACCOUNT-AUTOCREATE-02 the church\'s owners get a notice in the app with the link to set the role; nobody else, no email', async () => {
+    const id = r.db().prepare("SELECT id FROM users WHERE email = 'nou@x.ro'").pluck().get();
+    const notes = r.db().prepare("SELECT u.email, n.title, n.body, n.url FROM notifications n JOIN users u ON u.id = n.user_id WHERE n.kind = 'joined'").all();
+    assert.deepStrictEqual(notes.map((n) => [n.email, n.url]), [['ana@x.ro', `/team?person=${id}`]], 'only the owner of that church');
+    assert.match(notes[0].title, /Om Nou/);
+    assert.match(notes[0].body, /nou@x\.ro/);
+    const owner = /wa_sid=[0-9a-f]+/.exec((await passwordLogin(r, 'ana@x.ro')).headers.get('set-cookie'))[0];
+    const list = (await api(r, 'GET', '/api/notifications', owner)).body;
+    assert.ok(list.notifications.some((n) => n.kind === 'joined' && n.url === `/team?person=${id}`), 'listed in the owner\'s notifications');
+    assert.ok(list.kinds.includes('joined'));
+    // the owner sets the role; a later sign-in never changes it back
+    assert.strictEqual((await api(r, 'PATCH', `/api/team/${id}`, owner, { name: 'Om Nou', role: 'operator' })).status, 200);
+    await signIn(r, new TestBrowser(), 'sub-nou');
+    assert.strictEqual(r.db().prepare('SELECT role FROM users WHERE id = ?').pluck().get(id), 'operator');
+  });
+
+  await step('ACCOUNT-AUTOCREATE-03 refused without a verified email, without a listed church, or an email already linked to another account; existing users unchanged', async () => {
+    const count = () => r.db().prepare('SELECT COUNT(*) FROM users').pluck().get();
+    const before = count();
+    const roles = () => r.db().prepare('SELECT email, role, account_sub FROM users ORDER BY id').all();
+    const rolesBefore = roles();
+    person(r, 'sub-neconfirmat', 'neconfirmat@x.ro', [KEY], { emailVerified: false });
+    let at = await signIn(r, new TestBrowser(), 'sub-neconfirmat');
+    assert.strictEqual(at.search, '?reason=no_email');
+    person(r, 'sub-faraapp', 'faraapp@x.ro', null);
+    at = await signIn(r, new TestBrowser(), 'sub-faraapp');
+    assert.strictEqual(at.search, '?reason=no_app');
+    person(r, 'sub-faralista', 'faralista@x.ro', []);
+    at = await signIn(r, new TestBrowser(), 'sub-faralista');
+    assert.strictEqual(at.search, '?reason=unknown_church');
+    person(r, 'sub-altul', 'lider.nou@x.ro', [KEY]); // the leader's email, linked to sub-lider
+    at = await signIn(r, new TestBrowser(), 'sub-altul');
+    assert.strictEqual(at.search, '?reason=taken');
+    assert.strictEqual(count(), before, 'nobody created');
+    assert.deepStrictEqual(roles(), rolesBefore, 'no role or link changed');
+    // the existing leader, by sub: still leader
+    assert.strictEqual((await signIn(r, new TestBrowser(), 'sub-lider')).pathname, '/app');
+    assert.strictEqual(r.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-lider'").pluck().get(), 'leader');
   });
   await r.close();
 
