@@ -87,7 +87,11 @@ module.exports = {
     await s.click('#collection-switch [data-collection="main"]');
     await s.waitForFunction(() => document.querySelector('#collection-switch [aria-pressed="true"]').dataset.collection === 'main');
     await s.waitForFunction(() => document.getElementById('new-song').hidden);
+    // at once: the school's rows are gone (not left under the church tab while it loads)
     check(!(await s.locator('#songs .song-themes-quick').count()), 'on the church tab: no "Cântare nouă", no quick "Tematică" on the rows');
+    // then the church's own rows: still no quick "Tematică" (the school writer cannot edit them)
+    await s.waitForFunction((n) => document.querySelectorAll('#songs li .song-link').length === n, listMain.length);
+    check(!(await s.locator('#songs .song-themes-quick').count()), 'on the church tab, its songs loaded: no quick "Tematică" on the rows');
     await s.goto(`${app.url}/songs/${churchSong}`);
     await s.waitForSelector('#song-key-box');
     check(await s.isHidden('#edit-song') && !(await s.locator('#song-key-box .song-key-change').count()), 'a church song page: no "Editează", no key setter for the school writer');
