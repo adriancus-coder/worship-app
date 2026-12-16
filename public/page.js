@@ -200,7 +200,7 @@
 
   // Emoji before a role or a position name (Echipa, the event's team, the pickers). The role
   // ones are fixed; a position's comes from Echipa → Poziții (lib/positions.js).
-  const ROLE_EMOJI = { owner: '👑', presenter: '🎙️', leader: '⭐', operator: '💻', member: '🎵' };
+  const ROLE_EMOJI = { owner: '👑', presenter: '🎙️', leader: '⭐', operator: '💻', member: '🎵', guest: '👋' };
   const withEmoji = (emoji, text) => (emoji ? `${emoji} ${text}` : text);
   // A built-in role the owner renamed (/api/auth/me roleNames, set by the shell) shows that
   // name and emoji; the owner role never changes.
