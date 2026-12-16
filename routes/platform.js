@@ -314,6 +314,14 @@ function createPlatformRouter({ db, auth, config, logger, live, screensHub, stor
     const admin = target(req, res);
     if (!admin) return;
     const body = req.body || {};
+    // The church key at the account service (cont.sanctuaryvoice.com): the same key
+    // Sanctuary Voice uses for this church.
+    if (body.accountKey !== undefined) {
+      const result = store.setAccountKey(admin.id, body.accountKey);
+      if (result.error) return res.status(result.error === 'taken' ? 409 : 400).json({ error: req.t(result.error === 'taken' ? 'errors.accountKeyTaken' : 'errors.accountKeyInvalid') });
+      audit(req, `set the account church key of church #${admin.id} to "${result.key}"`);
+      return res.json({ admin: view(req, admin.id) });
+    }
     if (body.mediaMaxMb === undefined) return res.status(400).json({ error: req.t('errors.badRequest') });
     const quota = validateQuota(body.mediaMaxMb, req.t);
     if (quota.error) return res.status(400).json({ error: quota.error });

@@ -54,6 +54,7 @@ const { createInviteService } = require('./lib/invites');
 const { createInvitesRouter } = require('./routes/invites');
 const { createPasskeysRouter } = require('./routes/passkeys');
 const { createShutdown } = require('./lib/shutdown');
+const { createAccountKeys } = require('./lib/account/keys');
 
 const db = openDb(config.DATA_DIR);
 const applied = runMigrations(db);
@@ -70,6 +71,8 @@ const usage = storage.refresh();
 logger.info(`Storage: data ${usage.dataBytes} bytes, disk free ${usage.freeBytes} of ${usage.diskBytes} bytes (uploads keep ${config.DISK_MIN_FREE_PCT} % free)`);
 
 const auth = createAuth({ db, config });
+// Every church has its church key for the account service (lib/account/keys.js).
+for (const { id, key } of createAccountKeys(db).fillMissing()) logger.info(`Church #${id}: account church key set to "${key}"`);
 // Outgoing email (Resend); disabled without RESEND_API_KEY + EMAIL_FROM (lib/email.js).
 const email = createEmail({ config, logger });
 const { createPexels } = require('./lib/pexels');
