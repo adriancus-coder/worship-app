@@ -1,0 +1,116 @@
+# Sign-in with the church account (cont.sanctuaryvoice.com)
+
+The worship app can let its people (team, leaders, owners) sign in with the church's one
+account at https://cont.sanctuaryvoice.com, the same way Sanctuary Voice does. The account
+service is an OpenID Connect provider (repo `adriancus-coder/sanctuary-account`, its
+`docs/INTEGRATION.md`); this app is one of its clients, with the app id `worship`.
+
+Projector screens (their pairing codes and static links), the public pages (answer links,
+emergency help, the follow page) and the bridge to Sanctuary Voice do not use a person's
+session and are not touched by any of this.
+
+## What happens
+
+- **Off by default.** It exists only when `ACCOUNT_ISSUER`, `ACCOUNT_CLIENT_ID` and
+  `ACCOUNT_CLIENT_SECRET` are all set. Only some of them: the server refuses to start and
+  says which ones are missing. While they are unset the app signs in exactly as before.
+- **Sign-in page.** With the settings, `/login` offers "Intră cu contul bisericii" first
+  (`/auth/login`): authorization code flow with PKCE (S256), `state`, `nonce`, scopes
+  `openid profile email access`, done by `openid-client` (discovery, code exchange, ID-token
+  checks, refresh, end-session) and `jose` (back-channel logout token). No protocol code by
+  hand. Today's sign-in (password, Face ID / amprentă, "Ai uitat parola?") stays below it
+  while `LOCAL_SIGNIN` is on (the default).
+- **Who comes in** (`lib/account/members.js`). The token's `sub` is stored on the person
+  (`users.account_sub`). The first time, the person is found by **verified** email and linked
+  once; after that only by `sub` (an email change at the account service follows here). An
+  email nobody here has is refused ("cere-i administratorului bisericii"): nobody is created
+  here, a church admin adds people in Echipa as before. Roles, positions and rights stay in
+  this app. The person may come in only when the token's `apps.worship` lists **their
+  church's key**; otherwise (or without the app at all, or a deactivated person / church) a
+  "Fără acces" page (`/auth/no-access`) says why, with "Intră cu alt cont" and the way back.
+- **Church key** (`admins.account_key`). The same key Sanctuary Voice uses for the church
+  (its address slug), e.g. `maranata-stavanger`. Every church gets one from its name at
+  start-up and when it is created ("Maranata Stavanger" → `maranata-stavanger`, made the way
+  Sanctuary Voice makes slugs). The platform owner sees it on Platformă → the church →
+  Prezentare ("Cheia bisericii") and changes it with "Cheia contului". It must match the key
+  at the account service; if Sanctuary Voice's slug for a church differs, set it here.
+- **Sessions.** A sign-in through the account service is an ordinary app session (cookie
+  `wa_sid`, 30 days like "Ține-mă minte") that also keeps the provider's `sub`, `sid`, the
+  ID token and the rotating refresh token (never logged, never in backups: backups drop
+  the sessions table).
+- **Background refresh** (`lib/account/refresh.js`). Every 5 minutes the server re-reads,
+  server to server, the access of sessions older than 45 minutes with their refresh token.
+  The browser is never involved, so the live page, the operator view and the projector are
+  never interrupted. The account service down: nothing changes, tried again. Access ended
+  (signed out there, disabled, church no longer listed): the session ends, but while that
+  session is connected to the live view it is kept until the person leaves it.
+- **Sign-out.** "Ieși" in the app ends the app session and, for a session from the account
+  service, sends the browser to the account service's end-session address (RP-initiated
+  logout, with `id_token_hint`), which comes back to the app's home. Signing out elsewhere
+  (launcher, another app, all devices, password change, disabled by the owner): the account
+  service calls `POST /auth/backchannel-logout`; the app verifies the logout token and ends
+  the matching sessions (and their live sockets) at once.
+- **Never locked out.** If the account service cannot be reached, the sign-in page says so
+  and offers today's sign-in while `LOCAL_SIGNIN` is on. Without the `ACCOUNT_*` settings
+  `LOCAL_SIGNIN` is always on. With `LOCAL_SIGNIN=false` (only after everyone signed in with
+  the church account once) password, passkey, "Ai uitat parola?" and reset links answer
+  403; invitation links still work.
+
+## Settings on Render (service `worship-app`, Environment)
+
+| Key | Value |
+| --- | --- |
+| `ACCOUNT_ISSUER` | `https://cont.sanctuaryvoice.com` |
+| `ACCOUNT_CLIENT_ID` | `worship` |
+| `ACCOUNT_CLIENT_SECRET` | the secret the account admin shows once when the app is saved |
+| `PUBLIC_BASE_URL` | `https://worship.sanctuaryvoice.com` (no trailing slash; the addresses below are made from it) |
+| `LOCAL_SIGNIN` | leave unset (on); `false` later, once everyone signs in with the church account |
+
+All three `ACCOUNT_*` together, or none. `render.yaml` is not changed; set them in the
+dashboard.
+
+## What the owner enters in the account admin (Administrare → Aplicații → Adaugă)
+
+| Field | Value |
+| --- | --- |
+| Identifier (app id) | `worship` |
+| Name | Worship (icon: music) |
+| Home address | `https://worship.sanctuaryvoice.com` |
+| Redirect addresses | `https://worship.sanctuaryvoice.com/auth/callback` |
+| Post-logout address | `https://worship.sanctuaryvoice.com` (the home address, exact, no trailing slash) |
+| Back-channel logout address | `https://worship.sanctuaryvoice.com/auth/backchannel-logout` |
+| Start sign-in address | `https://worship.sanctuaryvoice.com/auth/login` |
+| Given per church | yes |
+| Client type | Secret |
+
+## Bringing the existing team over
+
+1. In the worship app's Render Shell: `npm run export-accounts -- --out team.json`
+   (or `npm run export-accounts` to print it; `--church <key>` for one church). One entry per
+   active person of an active church: `email`, `name`, `app` (`worship`), `church` (the
+   church key), `churchName`, `role` (kept there for reference only), `lang` when set.
+2. Copy the file to the account admin: Administrare → Import (or the account service's
+   `npm run cli -- import team.json --apply`). People are matched by email there; new
+   people get the app in their church and are invited from Invitații.
+3. Set the three `ACCOUNT_*` settings; people sign in with the church account and are linked
+   by their verified email the first time.
+
+## Trying it locally
+
+1. sanctuary-account: `npm run build && DATA_DIR=/tmp/acc OWNER_EMAIL=you@example.org npm start`
+   (port 3000), then `npm run cli -- owner-link` to set the owner's sign-in. In Administrare →
+   Aplicații add `worship` with home `http://localhost:4000`, redirect
+   `http://localhost:4000/auth/callback`, back-channel
+   `http://localhost:4000/auth/backchannel-logout`, start `http://localhost:4000/auth/login`,
+   per church yes, Secret; give yourself the app in the church key of your local church.
+2. worship-app: `PORT=4000 PUBLIC_BASE_URL=http://localhost:4000 ACCOUNT_ISSUER=http://localhost:3000
+   ACCOUNT_CLIENT_ID=worship ACCOUNT_CLIENT_SECRET=<shown once> npm start` (plain http to the
+   provider is allowed only outside production).
+
+## Tests
+
+`scripts/test-account.js` (part of `npm run check`, marker `ACCOUNT-SIGNIN`) runs the real
+server against a real local OpenID Connect provider set up like the account service
+(`tests/support/account-provider.js`, `oidc-provider`, dev dependency): sign-in, first
+match by email, unknown email, church not listed, refresh during a live event, both
+sign-outs, settings unset, provider down, partial settings, `LOCAL_SIGNIN=false`, export.
