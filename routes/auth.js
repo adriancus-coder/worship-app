@@ -8,8 +8,9 @@ const { isLang, setLangCookie } = require('../lib/i18n');
 const { createAdminSettings } = require('../lib/admin-settings');
 const { createRoleStore } = require('../lib/roles');
 const { setThemeCookie, themeCookie } = require('../lib/theme');
+const { accountEndSessionUrl } = require('./account');
 
-function createAuthRouter({ db, auth, config, logger, live }) {
+function createAuthRouter({ db, auth, config, logger, live, account = null }) {
   const router = express.Router();
   const limiter = createFailureLimiter({ maxFailures: 5, windowMs: 15 * 60 * 1000 });
   const settings = createAdminSettings(db);
@@ -67,15 +68,22 @@ function createAuthRouter({ db, auth, config, logger, live }) {
     });
   }));
 
-  router.post('/api/auth/logout', (req, res) => {
+  // A session started through the church account also ends the account session: the answer
+  // carries `redirect`, the account service's end-session address (RP-initiated logout),
+  // which brings the browser back to this app's home.
+  router.post('/api/auth/logout', asyncRoute(async (req, res) => {
     const sessionId = auth.getSessionId(req);
+    const redirect = account ? await accountEndSessionUrl({
+      sso: account.sso, sessions: account.sessions, sessionId,
+      postLogoutRedirectUri: config.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`,
+    }) : null;
     if (sessionId) {
       auth.deleteSession(sessionId);
       live.closeSession(sessionId);
     }
     auth.clearSessionCookie(res);
-    res.json({ ok: true });
-  });
+    res.json(redirect ? { ok: true, redirect } : { ok: true });
+  }));
 
   router.get('/api/auth/me', auth.requireUser, (req, res) => {
     res.set('Cache-Control', 'no-store');

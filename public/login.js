@@ -128,7 +128,34 @@
     }
   })();
 
+  // --- "Intră cu contul bisericii" (routes/account.js) -------------------------------------
+  // First when the server has it; ?account=<notice> is why the last try did not end signed
+  // in. Today's sign-in stays below, as the secondary way, while LOCAL_SIGNIN is on.
+  const NOTICES = ['unreachable', 'failed', 'expired', 'cancelled'];
+  function showAccount(features) {
+    if (!features.accountSignIn) return;
+    const params = new URLSearchParams(window.location.search);
+    document.getElementById('account-row').hidden = false;
+    const local = features.localSignIn !== false;
+    document.getElementById('local-signin').hidden = !local;
+    document.getElementById('account-or').hidden = !local;
+    // one primary action: the church account; the rest become secondary
+    if (local) {
+      passkeyButton.classList.add('secondary');
+      button.classList.add('secondary');
+    }
+    const notice = params.get('account');
+    if (NOTICES.includes(notice)) {
+      const box = document.getElementById('account-message');
+      box.hidden = false;
+      const render = () => { box.textContent = `${t(`account.notice.${notice}`)} ${t(local ? 'account.fallback' : 'account.noFallback')}`; };
+      render();
+      document.addEventListener('i18n:change', render);
+    }
+  }
+
   fetch('/api/auth/features', { cache: 'no-store' }).then((res) => (res.ok ? res.json() : {})).then((features) => {
+    showAccount(features);
     if (!features.emailEnabled) return;
     document.getElementById('forgot-row').hidden = false;
     if (new URLSearchParams(window.location.search).get('forgot') === '1') showForgot(true);

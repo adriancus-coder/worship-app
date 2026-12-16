@@ -286,15 +286,20 @@
     class: 'shell-row shell-logout',
     onclick: async () => {
       logout.disabled = true;
+      let next = '/login';
       try {
         // this phone's push subscription leaves the account: a signed-out phone gets no notices
         if ('serviceWorker' in navigator && 'PushManager' in window) {
           const sub = await navigator.serviceWorker.getRegistration('/').then((reg) => (reg ? reg.pushManager.getSubscription() : null)).catch(() => null);
           if (sub) await fetch('/api/push/subscriptions', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
         }
-        await fetch('/api/auth/logout', { method: 'POST' });
+        // signed in with the church account: the account session ends too (the answer's
+        // `redirect` is the account service's sign-out, which comes back to this app)
+        const res = await fetch('/api/auth/logout', { method: 'POST' });
+        const body = await res.json().catch(() => ({}));
+        if (typeof body.redirect === 'string' && /^https?:\/\//.test(body.redirect)) next = body.redirect;
       } finally {
-        window.location.replace('/login');
+        window.location.replace(next);
       }
     },
   }, icon('logout'), logoutLabel);

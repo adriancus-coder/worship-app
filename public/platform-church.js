@@ -93,6 +93,7 @@
       [t('settings.serviceHeading'), `${weekday}, ${s.service.time}`],
       [t('settings.themeHeading'), t(`theme.${s.themeDefault}`)],
       [t('settings.notationHeading'), t(s.chordNotationDefault === 'solfege' ? 'settings.notationSolfege' : 'settings.notationLetters')],
+      [t('account.keyLabel'), a.accountKey || t('account.keyNone')],
     ];
     $('settings').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]));
     const last = a.backup && a.backup.lastAt;
@@ -281,6 +282,25 @@
     $('quota-dialog').close();
     await load();
     say('page-message', t('platform.quotaSaved', { name: state.admin.name, max: size(state.admin.mediaMaxBytes) }), 'success');
+  });
+
+  // "Cheia contului": the church key at the account service (the same as in Sanctuary Voice).
+  $('act-account-key').addEventListener('click', () => {
+    const a = state.admin;
+    $('account-key-heading').textContent = t('account.keyDialogHeading', { name: a.name });
+    $('account-key').value = a.accountKey || '';
+    say('account-key-message', '', 'error');
+    $('account-key-dialog').showModal();
+    $('account-key').focus();
+  });
+
+  $('account-key-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const res = await api(path(), { method: 'PATCH', body: { accountKey: $('account-key').value.trim() } });
+    if (!res.ok) return say('account-key-message', res.body.error || t('common.networkError'), 'error');
+    $('account-key-dialog').close();
+    await load();
+    say('page-message', t('account.keySaved', { name: state.admin.name, key: state.admin.accountKey }), 'success');
   });
 
   // action: deactivate | reactivate | reset (the church) | userReset | userDeactivate |

@@ -25,6 +25,7 @@
         <div class="church-actions" id="church-actions">
           <button type="button" class="secondary" id="act-reset" data-icon="key" data-i18n="platform.reset"></button>
           <button type="button" class="secondary" id="act-quota" data-icon="upload" data-i18n="platform.quota"></button>
+          <button type="button" class="secondary" id="act-account-key" data-icon="key" data-i18n="account.keyButton"></button>
           <button type="button" class="secondary danger-text" id="act-deactivate" data-icon="close" data-i18n="platform.deactivate"></button>
           <button type="button" class="secondary" id="act-reactivate" data-icon="restart" data-i18n="platform.reactivate"></button>
           <button type="button" class="secondary" id="act-cancel-delete" hidden data-icon="undo" data-i18n="platform.cancelDelete"></button>
@@ -136,6 +137,20 @@
         <p id="quota-message" class="message error" role="alert"></p>
         <div class="form-actions">
           <button type="submit" id="quota-submit" data-icon="check" data-i18n="team.save"></button>
+          <button type="button" class="secondary" data-close data-i18n="team.cancel"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- The church key at the account service (cont.sanctuaryvoice.com, docs/ACCOUNT.md). -->
+    <dialog id="account-key-dialog" aria-labelledby="account-key-heading">
+      <form id="account-key-form" method="dialog" novalidate>
+        <h2 id="account-key-heading"></h2>
+        <label><span data-i18n="account.keyLabel"></span><input type="text" id="account-key" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+        <p class="hint" data-i18n="account.keyHint"></p>
+        <p id="account-key-message" class="message error" role="alert"></p>
+        <div class="form-actions">
+          <button type="submit" id="account-key-submit" data-icon="check" data-i18n="team.save"></button>
           <button type="button" class="secondary" data-close data-i18n="team.cancel"></button>
         </div>
       </form>

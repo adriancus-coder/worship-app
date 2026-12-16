@@ -2158,6 +2158,13 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .passkey-row > button { width: 100%; }
 .passkey-row .message:empty { display: none; }
 .passkey-or { margin: 4px 0 0; text-align: center; font-size: 0.875rem; }
+/* "Intră cu contul bisericii" (public/login.js): first, full width; today's sign-in below. */
+.account-row { display: flex; flex-direction: column; gap: 8px; margin: 0 0 20px; }
+.account-row > a.button { width: 100%; justify-content: center; text-align: center; }
+.account-row .hint { margin: 0; }
+.account-or { margin: 8px 0 0; text-align: center; font-size: 0.875rem; }
+.no-access-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.no-access-actions > .button { width: 100%; justify-content: center; text-align: center; }
 .passkey-invite { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
 .passkey-invite .hint { margin: 0; }
 #password-fields[hidden] { display: none; }

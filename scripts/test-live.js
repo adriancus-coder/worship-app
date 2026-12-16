@@ -1838,7 +1838,7 @@ async function main() {
   });
 
   await step('email links while email is disabled: the login flag is off, invite / reset-link / forgot answer 503 emailDisabled, a garbage token is 404', async () => {
-    assert.deepStrictEqual((await api('GET', '/api/auth/features')).body, { emailEnabled: false });
+    assert.strictEqual((await api('GET', '/api/auth/features')).body.emailEnabled, false);
     const users = (await api('GET', '/api/team', owner)).body;
     assert.strictEqual(users.emailEnabled, false);
     const someone = (await api('POST', '/api/team', owner, { name: 'Neinvitat', email: 'neinvitat@x.ro', role: 'member' })).body.user;

@@ -1,5 +1,6 @@
 'use strict';
 
+const { createAccountKeys } = require('../lib/account/keys');
 const express = require('express');
 const asyncRoute = require('../lib/async-route');
 const { safeEqual, hashPassword } = require('../lib/auth');
@@ -47,12 +48,14 @@ function createSetupRouter({ db, config, logger, sendPage }) {
     (admin_id, email, name, password_hash, role, active, created_at)
     VALUES (?, ?, ?, ?, 'owner', 1, ?)`);
 
+  const accountKeys = createAccountKeys(db);
   const createAdminAndOwner = db.transaction((input, passwordHash) => {
     if (countAdmins.get() > 0) throw new SetupConflict();
     const now = Date.now();
     const adminId = Number(insertAdmin.run(input.adminName, now).lastInsertRowid);
     insertSetting.run(adminId, 'timezone', DEFAULT_SETTINGS.timezone);
     const userId = Number(insertUser.run(adminId, input.ownerEmail, input.ownerName, passwordHash, now).lastInsertRowid);
+    accountKeys.fillMissing(); // its church key for the account service, from its name
     return { adminId, userId };
   });
 
