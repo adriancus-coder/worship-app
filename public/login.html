@@ -18,6 +18,17 @@
     <h1 data-i18n="login.heading"></h1>
     <p class="muted" data-i18n="login.intro"></p>
 
+    <!-- The church account (cont.sanctuaryvoice.com, docs/ACCOUNT.md): first, when the server
+         has it (GET /api/auth/features → accountSignIn). Today's sign-in stays below while
+         LOCAL_SIGNIN is on. -->
+    <div id="account-row" class="account-row" hidden>
+      <a class="button" id="account-button" href="/auth/login" data-icon="login" data-i18n="account.button"></a>
+      <p class="hint" data-i18n="account.hint"></p>
+      <p class="message error" id="account-message" role="alert" aria-live="polite" hidden></p>
+      <p class="muted account-or" id="account-or" hidden data-i18n="account.orLocal"></p>
+    </div>
+
+    <div id="local-signin">
     <!-- Passkeys (public/passkeys.js): "Intră cu Face ID sau amprentă", shown when this
          browser has a platform authenticator; the passkey is offered in the email field too. -->
     <div id="passkey-row" class="passkey-row" hidden>
@@ -45,6 +56,7 @@
         <button type="button" class="link-button" id="forgot-link" data-i18n="login.forgot"></button>
       </p>
     </form>
+    </div>
 
     <form id="forgot-form" novalidate hidden aria-labelledby="forgot-heading">
       <h2 id="forgot-heading" data-i18n="login.forgotHeading"></h2>
