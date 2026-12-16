@@ -1246,7 +1246,9 @@ test('live store: whoever holds the projector controls it; the others move the t
   assert.strictEqual(code({ type: 'projector.next' }, 'member', { userId: 9 }), 'forbidden');
   // "Sari acolo": the projector jumps to the team, or the team to the projector
   cmd({ type: 'projector.syncToWorship' }, 'operator', OP);
-  assert.deepStrictEqual(pos(snap().projector), [song, 1]);
+  assert.deepStrictEqual([...pos(snap().projector), snap().projector.waiting], [song, 1, true], 'onto another song: the projector waits ("Așteaptă strofa")');
+  cmd({ type: 'projector.syncToWorship' }, 'operator', OP);
+  assert.deepStrictEqual([...pos(snap().projector), snap().projector.ended], [song, 1, false], 'again: shown');
   const v = snap().version;
   cmd({ type: 'projector.syncToWorship' }, 'operator', OP);
   assert.strictEqual(snap().version, v, 'already there: no-op');
@@ -1267,6 +1269,8 @@ test('live store: whoever holds the projector controls it; the others move the t
   assert.deepStrictEqual([back.handoverEvent.type, back.handoverEvent.previous, back.handoverEvent.continued], ['taken', { itemId: song, step: 0 }, { itemId: v1, step: 0 }]);
   cmd({ type: 'worship.goto', itemId: song, step: 0 }, 'leader', LEAD); // "Încep de unde eram": the holder takes the projector there
   assert.deepStrictEqual([pos(snap().worship), pos(snap().projector)], [[song, 0], [song, 0]]);
+  assert.strictEqual(snap().projector.waiting, true, 'another song: the projector waits for the section ("Așteaptă strofa")');
+  cmd({ type: 'worship.goto', itemId: song, step: 0 }, 'leader', LEAD); // the section picked
   assert.strictEqual(projectorFrame(snap(), events.get(1, eventId), new Map()).kind, 'title', 'the song item (no song map here)');
   assert.strictEqual(code({ type: 'projector.next' }, 'operator', OP), 'notHolder');
   // team mode: any event role; same mode = no-op
@@ -3223,11 +3227,16 @@ testAsync('bridge worship -> SV in split mode: song.current follows what the pro
   assert.deepStrictEqual(texts(), ['Prima strofa', 'A doua strofa'], 'the next strophe on the projector goes out');
 
   // Another song on the projector.
+  // ("Așteaptă strofa": black first, so song.clear; the section picked goes out.)
+  live.command(1, eventId, { type: 'projector.goto', itemId: item2, step: 0 }, undefined, 'owner', ctx);
+  bridge.onLiveChanged(1, eventId);
+  assert.deepStrictEqual(texts().slice(-1), ['clear'], 'a new song waits black: nothing on screen to translate');
   live.command(1, eventId, { type: 'projector.goto', itemId: item2, step: 0 }, undefined, 'owner', ctx);
   bridge.onLiveChanged(1, eventId);
   assert.deepStrictEqual(texts().slice(-1), ['Alt cantec'], 'a new song on the projector goes out');
 
   // A projector-only song (added by the operator during live) is translated too.
+  live.command(1, eventId, { type: 'projector.goto', itemId: item3, step: 0 }, undefined, 'owner', ctx);
   live.command(1, eventId, { type: 'projector.goto', itemId: item3, step: 0 }, undefined, 'owner', ctx);
   bridge.onLiveChanged(1, eventId);
   assert.deepStrictEqual(texts().slice(-1), ['Doar pe proiector'], 'a projector-only song goes out');

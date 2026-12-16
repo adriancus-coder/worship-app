@@ -1,14 +1,14 @@
 'use strict';
 
 // "Setări proiector" on the live page and the operator console: the projector panel's
-// one-time choices (background, clock, key, chords, "Așteaptă strofa", video) fold under one
+// one-time choices (background, clock, key, chords, video) fold under one
 // row, so during the service only what is used every minute stays in view (the preview and
-// Cântare / Logo / Negru). The row says what is on ("Ceas ↘ · Acorduri · Așteaptă strofa").
+// Cântare / Logo / Negru). The row says what is on ("Ceas ↘ · Acorduri").
 // Open / closed is kept on the device. A video that is prepared or started opens the row
 // once (its Play / Stop must stay reachable); the keys K, G, C work either way.
 //
 //   const settings = PROJECTOR_SETTINGS.mount(details, { t, el });
-//   settings.update(snap);     // the live snapshot (clock, songKey, chords, awaitSection, video)
+//   settings.update(snap);     // the live snapshot (clock, songKey, chords, video)
 //   settings.render();         // after a language change
 
 (function () {
@@ -35,7 +35,6 @@
       if (snap.clock && snap.clock.show) list.push(`${t('live.projector.clock')} ${ARROWS[snap.clock.position] || ''}`.trim());
       if (snap.songKey && snap.songKey.show) list.push(`${t('live.projector.key')} ${ARROWS[snap.songKey.position] || ''}`.trim());
       if (snap.chords && snap.chords.show) list.push(t('live.projector.chords'));
-      if (snap.awaitSection && snap.awaitSection.on) list.push(t('live.projector.await'));
       if (snap.video && VIDEO_ON.includes(snap.video.state)) list.push(t('video.heading'));
       return list;
     }

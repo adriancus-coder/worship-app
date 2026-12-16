@@ -107,6 +107,10 @@ module.exports = {
         };
         await swipe(box.x + 60, box.x + box.width - 60);
         check(await at() === 'G.1', `${tag} swipe right -> prev (G.1)`);
+        // back onto the song the projector waits black ("Așteaptă strofa"): the first "next"
+        // shows the song where it waits, the second moves on
+        await swipe(box.x + box.width - 60, box.x + 60);
+        check(await at() === 'G.1' && !(await app.state()).projector.waiting, `${tag} swipe left while waiting -> G.1 shown`);
         await swipe(box.x + box.width - 60, box.x + 60);
         check((await app.state()).worship.itemId === VERSE, `${tag} swipe left -> next (the verse)`);
       }

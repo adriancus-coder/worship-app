@@ -47,7 +47,11 @@ module.exports = {
     await moveTo('start', () => lp.click('#start-button'), 'Ne ridici');
     await moveTo('next', () => lp.click('#next-button'), 'Sfânt');
     await moveTo('the verse', () => lp.click('#setlist > li:nth-child(2) .live-item'), 'Cezar');
-    await moveTo('the 6-line song', () => lp.click('#setlist > li:nth-child(3) .live-item'), 'Primul');
+    // a tap on another song: the screen stays black until its section is picked ("Așteaptă strofa")
+    await lp.click('#setlist > li:nth-child(3) .live-item');
+    const waited = await sp.waitForFunction(() => document.querySelector('#output .projector-stage').innerText === '', null, { timeout: 3000 }).then(() => true, () => false);
+    check(waited && (await app.state()).projector.waiting, 'a tap on the 6-line song: the screen waits black for the section');
+    await moveTo('the 6-line song (its section picked)', async () => { await lp.waitForSelector('#current .step-grid .step'); await lp.click('#current .step-grid .step >> nth=0'); }, 'Primul');
     for (const [w, h] of [[1280, 720], [1920, 1080]]) {
       await sp.setViewportSize({ width: w, height: h });
       await sp.waitForTimeout(300);
