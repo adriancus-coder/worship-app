@@ -488,6 +488,10 @@
     // a role changed or deleted: the people's roles may have changed too (reload the list)
     rolesEditor = window.ROLES_EDITOR.mount($('roles-editor'), { intro: false, onChange: (roles) => { state.roles = roles; renderRoleOptions(); load(); } });
     await load();
+    // ?person=<id> (the "joined with the church account" notice): straight to their role
+    const person = Number(new URLSearchParams(window.location.search).get('person'));
+    const joined = state.users.find((u) => u.id === person);
+    if (joined) openEdit(joined);
     const asked = new URLSearchParams(window.location.search).get('tab');
     if (TABS.includes(asked) && asked !== 'people') {
       const index = tabButtons.findIndex((b) => b.dataset.tab === asked);

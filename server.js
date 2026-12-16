@@ -98,7 +98,8 @@ const screensHub = createScreensHub({ db, logger, config });
 const liveHooks = {}; // filled by the notifications module below
 const live = createLiveHub({ db, auth, logger, screensHub, hooks: liveHooks });
 // Sign-in with the church account (cont.sanctuaryvoice.com); null while not configured.
-const account = createAccount({ db, config, logger, live });
+const accountHooks = {}; // filled by the notifications module below
+const account = createAccount({ db, config, logger, live, hooks: accountHooks });
 logger.info(account ? `Church account sign-in: on (${config.ACCOUNT.issuer}, app "${config.ACCOUNT.clientId}"), local sign-in ${config.LOCAL_SIGNIN ? 'on' : 'off'}` : 'Church account sign-in: off (ACCOUNT_* not set)');
 if (account) account.refresher.start();
 
@@ -205,6 +206,9 @@ assignmentHooks.onInvited = async ({ req, event, userIds }) => {
   const emailed = out.withoutPush ? await teamMail.withoutPush(req, out.userIds, 'invitation', (user, lang, baseUrl) => email.templates.invitation(lang, vars(user, lang, baseUrl))) : 0;
   return { sent: out.sent, withoutPush: out.withoutPush, emailed };
 };
+// A person created on their first sign-in with the church account: the church's owners are
+// told in the notifications centre (ACCOUNT-AUTOCREATE), never by email.
+accountHooks.onJoined = (user) => notifications.onJoined(user.admin_id, user).catch((err) => logger.error('joined notification failed', err));
 app.use(createNotificationsRouter({ auth, config, notifications }));
 app.use(createAnswerRouter({ db, logger, notifications }));
 app.use(createWhatsNewRouter({ auth }));

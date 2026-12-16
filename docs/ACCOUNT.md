@@ -22,12 +22,21 @@ session and are not touched by any of this.
   while `LOCAL_SIGNIN` is on (the default).
 - **Who comes in** (`lib/account/members.js`). The token's `sub` is stored on the person
   (`users.account_sub`). The first time, the person is found by **verified** email and linked
-  once; after that only by `sub` (an email change at the account service follows here). An
-  email nobody here has is refused ("cere-i administratorului bisericii"): nobody is created
-  here, a church admin adds people in Echipa as before. Roles, positions and rights stay in
-  this app. The person may come in only when the token's `apps.worship` lists **their
-  church's key**; otherwise (or without the app at all, or a deactivated person / church) a
-  "Fără acces" page (`/auth/no-access`) says why, with "Intră cu alt cont" and the way back.
+  once (their role stays); after that only by `sub` (an email change at the account service
+  follows here). Roles, positions and rights stay in this app.
+- **New people are created on their first sign-in** (ACCOUNT-AUTOCREATE). The owner adds
+  people only at cont.sanctuaryvoice.com: someone whose token lists this app for a church
+  this app knows (its church key) and has no user here yet is created in that church
+  (the first listed key known here) as a plain team member (`member`, no custom role, no
+  admin rights), with the name and email from the token, linked by `sub`, and logged. Every
+  owner of that church gets an in-app notification "… a intrat în echipă" (kind `joined`; no
+  push, no email) whose link (`/team?person=<id>`) opens that person's role in Echipa.
+  Nobody ever gets owner rights this way, and an existing user's role never changes.
+- **Refused** with the "Fără acces" page (`/auth/no-access?reason=…`): the app not given
+  (`no_app`), no verified email (`no_email`), no church key in the token that this app knows
+  (`unknown_church`), the email already linked to another account (`taken`), a deactivated
+  person or church (`disabled`), the person's church not listed (`no_church`). Each says
+  why and offers "Intră cu alt cont".
 - **Church key** (`admins.account_key`). The same key Sanctuary Voice uses for the church
   (its address slug), e.g. `maranata-stavanger`. Every church gets one from its name at
   start-up and when it is created ("Maranata Stavanger" → `maranata-stavanger`, made the way
@@ -112,5 +121,5 @@ dashboard.
 `scripts/test-account.js` (part of `npm run check`, marker `ACCOUNT-SIGNIN`) runs the real
 server against a real local OpenID Connect provider set up like the account service
 (`tests/support/account-provider.js`, `oidc-provider`, dev dependency): sign-in, first
-match by email, unknown email, church not listed, refresh during a live event, both
+match by email, a new person created as a member (ACCOUNT-AUTOCREATE), refusals, the owners' notice, church not listed, refresh during a live event, both
 sign-outs, settings unset, provider down, partial settings, `LOCAL_SIGNIN=false`, export.

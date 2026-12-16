@@ -13,7 +13,8 @@ const { AccountUnreachableError } = require('../lib/account/sso');
 //
 //   GET  /auth/login               -> the account service (code flow with PKCE)
 //   GET  /auth/callback            <- back from it: the person signs in here
-//   GET  /auth/no-access           the "no access" page (no app, unknown email, no church)
+//   GET  /auth/no-access           the "no access" page (no app, no verified email, church
+//                                  not listed or unknown here, deactivated)
 //   GET  /auth/switch              -> sign out at the account service, to use another account
 //   POST /auth/backchannel-logout  <- the account service: this person signed out elsewhere
 //
@@ -28,7 +29,7 @@ const PENDING_TTL_MS = 10 * 60 * 1000;
 const PENDING_MAX = 2000;
 const PENDING_ID_RE = /^[0-9a-f]{48}$/;
 const NOTICES = new Set(['unreachable', 'failed', 'expired', 'cancelled']);
-const REFUSALS = new Set(['no_app', 'unknown', 'disabled', 'no_church']);
+const REFUSALS = new Set(['no_app', 'unknown', 'disabled', 'no_church', 'no_email', 'taken', 'unknown_church']);
 
 // A path in the app to return to: only a plain local path, never another site.
 function safeNext(next) {

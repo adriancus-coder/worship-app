@@ -13,7 +13,8 @@
 // app `worship` with a secret, access for the owner; a stranger (an email the worship app
 // does not know) and a person whose access is for another church. The worship app is the
 // real server.js. Walks: the sign-in page (church account first), the account service's own
-// sign-in, back signed in, the app's sign-out (also out of the account), the no-access page,
+// sign-in, back signed in, the app's sign-out (also out of the account), a new person created
+// as a member on first sign-in and the owner's notice about them, the no-access page,
 // the "not answering" notice, the church key on the platform page, and the export pasted
 // into the account service's Import (dry run + apply). Screenshots go to out-dir.
 
@@ -73,6 +74,7 @@ async function main() {
   }, acc.crypto.seal(acc.deps.sealKey, secret));
   const maranata = acc.repo.createChurch(db, { key: 'maranata-stavanger', name: 'Maranata Stavanger' });
   const betel = acc.repo.createChurch(db, { key: 'betel-oslo', name: 'Betel Oslo' });
+  // strain@x.ro is not in the worship app: created on the first sign-in (ACCOUNT-AUTOCREATE)
   const people = [['ana@x.ro', 'Ana Pop', maranata, true], ['strain@x.ro', 'Om Străin', maranata, false], ['lider@x.ro', 'Lider', betel, false]];
   for (const [email, name, church, isOwner] of people) {
     const p = acc.repo.createPerson(db, { email, name, lang: 'ro', isOwner });
@@ -105,7 +107,7 @@ async function main() {
     for (const vp of VIEWPORTS) {
       console.log(`\n${vp.name} (${vp.width}×${vp.height})`);
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch, deviceScaleFactor: vp.deviceScaleFactor, locale: 'ro-RO' });
-      const page = await context.newPage();
+      let page = await context.newPage();
       page.on('pageerror', (e) => problems.push(`${vp.name} pageerror: ${e.message}`));
       // only the worship app's own pages (the account service's pages are its own repo's business)
       page.on('console', (m) => { if (m.type() === 'error' && new URL(page.url()).origin === wbase && !/status of 40[0139]/.test(m.text())) problems.push(`${vp.name} console: ${m.text()} at ${page.url()}`); });
@@ -149,28 +151,38 @@ async function main() {
       await page.getByRole('heading', { name: 'Autentificare' }).waitFor();
       ok('"Deconectare" signs out of the app and of the account service, back to the app\'s sign-in page');
 
+      // a person the app does not know yet, given the app at the account service: created as
+      // a plain member on this first sign-in (ACCOUNT-AUTOCREATE)
       await page.goto(`${wbase}/login`);
       await page.getByRole('link', { name: 'Intră cu contul bisericii' }).click();
       await page.waitForURL((u) => u.origin === acc.issuer);
       await signInAtAccount('strain@x.ro');
-      await page.waitForURL(/\/auth\/no-access\?reason=unknown$/);
-      await page.getByText('Nu găsim acest email în echipa bisericii').waitFor();
-      await shot('3-fara-acces-email-necunoscut');
-      ok('an email the app does not know: "Fără acces", ask the church admin');
-      // "Intră cu alt cont": the account service asks once (no ID token: nobody is signed in
-      // here), then comes back to the app's sign-in page
-      await page.getByRole('link', { name: 'Intră cu alt cont' }).click();
-      await page.waitForURL((u) => u.origin === acc.issuer);
-      await page.locator('#signout-yes').waitFor();
-      await shot('3b-intra-cu-alt-cont');
-      await page.locator('#signout-yes').click();
+      await page.waitForURL(`${wbase}/app`);
+      await page.locator('.shell-more').waitFor();
+      if (await page.locator('#whats-new[open]').count()) {
+        await page.keyboard.press('Escape');
+        await page.locator('#whats-new[open]').waitFor({ state: 'detached' }).catch(() => page.locator('#whats-new').waitFor({ state: 'hidden' }));
+      }
+      await shot('3-persoana-noua-intra-ca-membru');
+      ok('a new person given the app at the account service comes straight in (created as a member)');
+      await page.locator('.shell-more').click();
+      await page.getByRole('button', { name: 'Deconectare' }).click();
       await page.waitForURL(`${wbase}/login`);
+
+      // access for another church only: "Fără acces"; "Intră cu alt cont" asks once at the
+      // account service (no ID token: nobody is signed in here), then back to the sign-in page
       await page.getByRole('link', { name: 'Intră cu contul bisericii' }).click();
       await page.waitForURL((u) => u.origin === acc.issuer);
       await signInAtAccount('lider@x.ro');
       await page.waitForURL(/\/auth\/no-access\?reason=no_church$/);
       await shot('4-fara-acces-alta-biserica');
-      ok('"Intră cu alt cont" signs out at the account service; access for another church only: "Fără acces"');
+      await page.getByRole('link', { name: 'Intră cu alt cont' }).click();
+      await page.waitForURL((u) => u.origin === acc.issuer);
+      await page.locator('#signout-yes').waitFor();
+      await shot('4b-intra-cu-alt-cont');
+      await page.locator('#signout-yes').click();
+      await page.waitForURL(`${wbase}/login`);
+      ok('access for another church only: "Fără acces"; "Intră cu alt cont" signs out at the account service');
 
       await page.goto(`${wbase}/login?account=unreachable`);
       await page.getByText('Serviciul de conturi nu răspunde acum.').waitFor();
@@ -183,6 +195,16 @@ async function main() {
         await page.locator('#login-form input[name="password"]').fill(LOCAL_PASSWORD);
         await page.locator('#login-form button[type="submit"]').click();
         await page.waitForURL(`${wbase}/app`);
+        // the owner's notice about the new person, and its link straight to their role
+        await page.goto(`${wbase}/notifications`);
+        await page.getByText('Om Străin a intrat în echipă').first().waitFor();
+        await shot('5b-notificare-persoana-noua');
+        await page.getByText('Om Străin a intrat în echipă').first().click();
+        await page.waitForURL(/\/team\?person=\d+$/);
+        await page.locator('#edit-dialog[open]').waitFor();
+        await shot('5c-echipa-alege-rolul');
+        await page.keyboard.press('Escape');
+        ok('the owner reads "Om Străin a intrat în echipă" and its link opens the role editor in Echipa');
         await page.goto(`${wbase}/platform/1`);
         await page.getByText('maranata-stavanger', { exact: true }).waitFor();
         await shot('6-platforma-cheia-bisericii');
@@ -196,9 +218,11 @@ async function main() {
         const child = spawn(process.execPath, ['scripts/export-accounts.js', '--out', out], { cwd: ROOT, env: { ...process.env, DATA_DIR: dataDir }, stdio: 'ignore' });
         assert.strictEqual(await new Promise((r) => child.once('exit', r)), 0);
         const json = fs.readFileSync(out, 'utf8');
-        // Lider is still signed in at the account service in this browser: Ana opens a new one
-        await page.goto(`${acc.issuer}/oidc/session/end?client_id=worship`);
-        await Promise.all([page.waitForNavigation(), page.locator('#signout-yes').click()]);
+        // Ana in a browser of her own at the account service
+        const adminContext = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, locale: 'ro-RO' });
+        const adminPage = await adminContext.newPage();
+        const accountPage = page;
+        page = adminPage;
         await page.goto(`${acc.issuer}/`);
         await signInAtAccount('ana@x.ro');
         await page.getByRole('link', { name: /Administrare/ }).click();
@@ -212,6 +236,8 @@ async function main() {
         await page.getByRole('heading', { name: 'Importat' }).waitFor();
         await page.screenshot({ path: path.join(OUT, `${vp.name}-9-import-gata.png`), fullPage: true });
         ok(`the export (${JSON.parse(json).length} people) is accepted by the account service's Import (dry run + apply)`);
+        page = accountPage;
+        await adminContext.close();
       }
       await context.close();
     }
