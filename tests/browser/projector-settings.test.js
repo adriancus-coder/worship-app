@@ -45,9 +45,12 @@ module.exports = {
       check(await p.getAttribute('#clock-panel .clock-toggle', 'aria-pressed') === 'true', `${who}: open, the clock toggle shows it on`);
       const audit = await layoutAudit(p, '.projector-settings');
       check(audit.small.length === 0, `${who}: open, the folded controls keep their targets`, audit.small.join(' | '));
+      // the toggle event keeps the choice on the device; reload once it is there
+      const stored = () => p.evaluate(() => localStorage.getItem('wa_projector_settings'));
+      check(await p.waitForFunction(() => localStorage.getItem('wa_projector_settings') === 'open', null, { timeout: 4000 }).then(() => true, () => false), `${who}: open, kept on the device`, await stored());
       await p.reload();
       await p.waitForSelector('.projector-settings-row');
-      check(await p.$eval('#projector-settings', (d) => d.open), `${who}: open stays open after a reload`);
+      check(await p.$eval('#projector-settings', (d) => d.open), `${who}: open stays open after a reload`, { stored: await stored(), url: p.url() });
       await p.click('.projector-settings-row');
       await p.waitForSelector('#clock-panel .clock-toggle', { state: 'hidden' });
       // a prepared video opens the row (its Play / Stop must be reachable) and names it
