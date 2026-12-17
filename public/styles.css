@@ -2008,6 +2008,24 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .cross-line p { flex: 1 1 12rem; min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .cross-line button { min-height: var(--touch); }
 .op-head .cross-line { flex: 1 1 100%; }
+/* Sanctuary Voice's live translation on the console (public/sv-panel.js, WORSHIP-TRANSLATE-PANEL):
+   one folding row with its state; the panel itself is SV's page in a frame as tall as it is. */
+.op-head > .sv-panel { flex: 1 0 100%; }
+.sv-panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.sv-panel-row { display: flex; align-items: center; gap: 8px; min-height: var(--touch); padding: 6px 12px; cursor: pointer; list-style: none; }
+.sv-panel-row::-webkit-details-marker { display: none; }
+.sv-panel-row::after { content: ""; flex: none; width: 1.25em; height: 1.25em; margin-left: auto; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; color: var(--text-muted); transition: transform 0.15s ease-out; }
+.sv-panel[open] > .sv-panel-row::after { transform: rotate(180deg); }
+.sv-panel-row:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius); }
+.sv-panel-title { flex: none; font-weight: 700; }
+.sv-panel-state { min-width: 0; font-size: 0.875rem; color: var(--text-muted); }
+.sv-panel-state.is-on { color: var(--accent-text); font-weight: 600; }
+.sv-panel-state.is-problem { color: var(--error); font-weight: 600; }
+.sv-panel-body { padding: 0 0 4px; }
+.sv-panel.is-note .sv-panel-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 12px 10px; }
+.sv-panel-note { margin: 0; flex: 1 1 16rem; }
+.sv-panel-error { margin: 0 12px 8px; }
+.sv-panel-frame { display: block; width: 100%; height: 320px; border: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .setlist-head { display: flex; align-items: center; gap: 10px; }
 .setlist-head h2 { margin: 0; }
 .live-grid .setlist-head { margin-bottom: 12px; }

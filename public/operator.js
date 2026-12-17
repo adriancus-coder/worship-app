@@ -507,10 +507,21 @@
   });
   $('end-dialog').addEventListener('close', () => {
     const choice = $('end-dialog').returnValue;
-    // "Retrage din live": back to planned, this page stays (it shows "Pornește" again)
-    if (choice === 'withdraw') send('event.withdraw');
-    if (choice !== 'end') return;
-    send('event.end').then((reply) => { if (reply && reply.ok) window.location.assign('/app'); });
+    if (choice !== 'withdraw' && choice !== 'end') return;
+    // Leaving live with Sanctuary Voice's translation running: "Oprești și traducerea?" first
+    // (public/sv-panel.js); Esc there leaves the event live as well.
+    const svPanel = window.SV_PANEL;
+    const asked = svPanel ? svPanel.askBeforeLeaving() : Promise.resolve('none');
+    asked.then((answer) => {
+      if (answer === 'cancel') return;
+      // "Retrage din live": back to planned, this page stays (it shows "Pornește" again)
+      if (choice === 'withdraw') return send('event.withdraw');
+      return send('event.end').then((reply) => {
+        if (!reply || !reply.ok) return;
+        if (svPanel) svPanel.leaving();
+        window.location.assign('/app');
+      });
+    });
   });
 
   document.addEventListener('keydown', (event) => {
