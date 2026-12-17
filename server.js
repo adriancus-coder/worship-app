@@ -48,6 +48,8 @@ const { createLiveHub } = require('./socket/live');
 const { createScreensHub } = require('./socket/screens');
 const { createBridge } = require('./lib/bridge');
 const { createBridgeRouter } = require('./routes/bridge');
+const { createSvPanel } = require('./lib/sv-panel');
+const { createSvPanelRouter } = require('./routes/sv-panel');
 const { createStorageGuard } = require('./lib/storage');
 const { createEmail } = require('./lib/email');
 const { createInviteService } = require('./lib/invites');
@@ -109,6 +111,8 @@ if (account) account.refresher.start();
 const { io: ioClient } = require('socket.io-client');
 const bridge = createBridge({ db, config, logger, ioClient, screensHub });
 // The projector's translation source reads its live text from the bridge (SV -> worship).
+// Sanctuary Voice's live translation on the operator screen (WORSHIP-TRANSLATE-PANEL).
+const svPanel = createSvPanel({ db, bridge, logger });
 screensHub.setTranslationSource((adminId, eventId, lang) => bridge.translationFor(adminId, eventId, lang));
 // The screens fixed on the translation ("Ce arată acest ecran") read the bridge's languages.
 screensHub.setTranslationInfo((adminId) => bridge.translationInfo(adminId));
@@ -125,7 +129,8 @@ app.use(helmet({
       upgradeInsecureRequests: config.IS_PRODUCTION ? [] : null,
       // Projector video: YouTube / Vimeo players in iframes (controlled with postMessage, no
       // vendor scripts); uploads, local files (blob:) and direct https .mp4 / .webm links.
-      frameSrc: ["'self'", 'https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
+      // + the paired Sanctuary Voice: its live translation panel on the operator screen.
+      frameSrc: ["'self'", 'https://www.youtube-nocookie.com', 'https://player.vimeo.com', () => svPanel.frameSources().join(' ') || "'self'"],
       mediaSrc: ["'self'", 'blob:', 'https:'],
       // Media → Pexels: search thumbnails load straight from the Pexels image CDN.
       imgSrc: ["'self'", 'data:', 'blob:', 'https://images.pexels.com'],
@@ -161,6 +166,7 @@ app.use(createSongsRouter({ db, auth, config, logger, live, storage }));
 app.use(createResurseRouter({ db, auth, logger, live }));
 app.use(createEventsRouter({ db, auth, logger, live, ai }));
 app.use(createBridgeRouter({ db, auth, logger, bridge }));
+app.use(createSvPanelRouter({ auth, svPanel }));
 app.use(createHomeRouter({ db, auth }));
 app.use(createTeamRouter({ db, auth, config, logger, live, email, invites }));
 app.use(createPositionsRouter({ db, auth, logger }));
