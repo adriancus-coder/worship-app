@@ -3787,7 +3787,7 @@ test('ROLE-GUEST-05 migration 071: the guest role; existing users keep every col
   assert.throws(() => mem.prepare("INSERT INTO users (admin_id, email, name, password_hash, role, created_at) VALUES (1, 'g@x.ro', 'G', 'x', 'guest', 0)").run(), /CHECK/);
   const rows = () => mem.prepare('SELECT * FROM users ORDER BY id').all();
   const was = rows();
-  assert.deepStrictEqual(runMigrations(mem), ['071_role_guest.sql']);
+  assert.strictEqual(runMigrations(mem)[0], '071_role_guest.sql'); // and those after it
   assert.deepStrictEqual(rows(), was, 'no user changed, no column lost');
   assert.strictEqual(mem.prepare('SELECT COUNT(*) FROM sessions').pluck().get(), 2, 'sessions survive');
   assert.strictEqual(mem.prepare('SELECT COUNT(*) FROM users_positions').pluck().get(), 1, 'positions survive');
@@ -3796,6 +3796,33 @@ test('ROLE-GUEST-05 migration 071: the guest role; existing users keep every col
   assert.throws(() => mem.prepare("INSERT INTO users (admin_id, email, name, password_hash, role, created_at) VALUES (1, 'x@x.ro', 'X', 'x', 'admin', 0)").run(), /CHECK/);
   assert.throws(() => mem.prepare("INSERT INTO users (admin_id, email, name, password_hash, role, created_at, account_sub) VALUES (1, 'y@x.ro', 'Y', 'x', 'guest', 0, 'sub-o')").run(), /UNIQUE/, 'account_sub stays unique');
   mem.close();
+});
+
+test('DEMO-CHURCH-07 migration 072: existing churches stay non-demo; a demo ends after its last day in Europe/Oslo', () => {
+  const Database = require('better-sqlite3');
+  const fs = require('fs');
+  const path = require('path');
+  const { runMigrations } = require('../lib/db');
+  const { demoEnded, demoDate } = require('../lib/demo');
+  const mem = new Database(':memory:');
+  mem.pragma('foreign_keys = ON');
+  const dir = path.join(__dirname, '..', 'lib', 'migrations');
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wa-mig-'));
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.sql') && x < '072')) fs.copyFileSync(path.join(dir, f), path.join(tmp, f));
+  runMigrations(mem, tmp);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  mem.prepare("INSERT INTO admins (id, name, created_at, account_key) VALUES (1, 'Maranata Stavanger', 0, 'maranata-stavanger')").run();
+  const was = mem.prepare('SELECT * FROM admins').get();
+  assert.deepStrictEqual(runMigrations(mem), ['072_demo_church.sql']);
+  assert.deepStrictEqual(mem.prepare('SELECT * FROM admins').get(), { ...was, demo_until: null, created_from_account: 0 });
+  mem.close();
+  // the last day counts in full, in Oslo: 2027-01-31 23:30 Oslo (22:30 UTC) is still the demo
+  assert.strictEqual(demoEnded('2027-01-31', new Date('2027-01-31T22:30:00Z')), false);
+  assert.strictEqual(demoEnded('2027-01-31', new Date('2027-01-31T23:30:00Z')), true, 'Feb 1st, 00:30 in Oslo');
+  assert.strictEqual(demoEnded(null), false);
+  assert.strictEqual(demoEnded('not a date'), false);
+  assert.strictEqual(demoDate('2027-02-30'), null);
+  assert.strictEqual(demoDate('2027-02-28'), '2027-02-28');
 });
 
 test('ROLE-GUEST-06 lib/guest.js: a guest reads (not the team, guides or proposals) and changes only their own settings and answers; no rights, follows live as a member', () => {
