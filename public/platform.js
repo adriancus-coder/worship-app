@@ -71,6 +71,8 @@
           el('p', { class: 'team-meta' },
             el('span', { class: `pill status-pill status-${admin.active ? 'active' : 'inactive'}`, text: t(admin.active ? 'platform.active' : 'platform.inactive') }),
             admin.deleteAt ? el('span', { class: 'pill delete-pill', text: t('platform.deletePending', { date: dayText(admin.deleteAt) }) }) : null,
+            // DEMO-CHURCH: a demo church made at the church account, with its last day
+            admin.demoUntil ? el('span', { class: `pill demo-pill${admin.demoEnded ? ' ended' : ''}`, text: t(admin.demoEnded ? 'platform.demoEnded' : 'platform.demoUntil', { date: formatDate(admin.demoUntil, String(new Date().getFullYear())) }) }) : null,
             el('span', { class: 'muted', text: t('platform.counts', { users: admin.users, songs: admin.songs, events: admin.events }) }),
             el('span', { class: 'muted', text: lastActivity(admin.lastActivityAt) })),
           el('div', { class: 'church-storage' },

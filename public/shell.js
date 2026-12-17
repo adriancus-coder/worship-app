@@ -123,6 +123,22 @@
   mePromise.then((me) => renderGuest(me));
   document.addEventListener('i18n:change', () => mePromise.then((me) => renderGuest(me)));
 
+  // --- a demo church (DEMO-CHURCH): "Demo până la <data>" on every page -----------------
+  // The date comes from the church account; after it nobody of the church signs in.
+  const demoBar = el('p', { class: 'guest-bar demo-bar', id: 'demo-bar', role: 'note', hidden: true });
+  body.prepend(demoBar);
+  function renderDemo(me) {
+    const until = me && me.admin && /^\d{4}-\d{2}-\d{2}$/.test(me.admin.demoUntil || '') ? me.admin.demoUntil : null;
+    demoBar.hidden = !until;
+    if (!until) return;
+    const [y, m, d] = until.split('-').map(Number);
+    const date = new Intl.DateTimeFormat(window.I18N.lang === 'en' ? 'en-GB' : 'ro-RO', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
+      .format(new Date(Date.UTC(y, m - 1, d)));
+    demoBar.textContent = t('team.demoNote', { date });
+  }
+  mePromise.then((me) => renderDemo(me));
+  document.addEventListener('i18n:change', () => mePromise.then((me) => renderDemo(me)));
+
   // --- full-screen work pages: "← Ieși" only --------------------------------------------
 
   if (mode === 'exit') {
