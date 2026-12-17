@@ -45,6 +45,10 @@ function createAuthRouter({ db, auth, config, logger, live, account = null }) {
     }
 
     limiter.reset(ip);
+    if (auth.demoEndedFor(user.admin_id)) {
+      logger.info(`Login refused for user #${user.id}: the demo of admin #${user.admin_id} ended`);
+      return res.status(403).json({ code: 'demoEnded', error: req.t('errors.demoEnded') });
+    }
     const previous = auth.getSessionId(req);
     if (previous) auth.deleteSession(previous);
 

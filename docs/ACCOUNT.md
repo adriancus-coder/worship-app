@@ -79,6 +79,24 @@ session and are not touched by any of this.
   the church account once) password, passkey, "Ai uitat parola?" and reset links answer
   403; invitation links still work.
 
+- **Demo churches (DEMO-CHURCH).** The app asks for the scope `roles` too and reads
+  `church_info` (sanctuary-account `docs/INTEGRATION.md`, section 4a: church key →
+  `{ name, demo_until, live_minutes_per_day }`, exactly the keys of `apps`). A key in `apps`
+  that no church here has, and that `church_info` names, is created at the first sign-in of
+  one of its people (`lib/account/members.js`): an `admins` row with the claim's name, the
+  key as `account_key`, the default settings, the server's media quota, `demo_until` and
+  `created_from_account = 1` (migration 072). In such a church only, a new person whom
+  `app_roles` names `admin` becomes its owner; everyone else starts as a Guest as before,
+  and nobody's role ever changes later. `demo_until` follows `church_info` at every sign-in
+  and every background refresh (a longer demo, or none, applies at once). After that day
+  (Europe/Oslo) nobody of the church signs in: the account service leaves it out of `apps`
+  and logs its people out; here account sign-in shows "Demo încheiat"
+  (`/auth/no-access?reason=demo_ended`), password and passkey answer 403 `demoEnded`, and
+  open sessions end. Nothing is deleted. Every page shows "Demo până la <data>"; the
+  platform page marks demo churches with their last day. `live_minutes_per_day` is
+  Sanctuary Voice's (live translation) and not used here. Existing churches have
+  `demo_until = NULL` and behave exactly as before.
+
 ## Settings on Render (service `worship-app`, Environment)
 
 | Key | Value |
@@ -136,7 +154,7 @@ dashboard.
 server against a real local OpenID Connect provider set up like the account service
 (`tests/support/account-provider.js`, `oidc-provider`, dev dependency): sign-in, first
 match by email, a new person created as a Guest (ACCOUNT-AUTOCREATE), every action refused to a Guest and what they may still do (ROLE-GUEST), refusals, the owners' notice, church not listed, refresh during a live event, both
-sign-outs, settings unset, provider down, partial settings, `LOCAL_SIGNIN=false`, export.
+sign-outs, settings unset, demo churches (DEMO-CHURCH), provider down, partial settings, `LOCAL_SIGNIN=false`, export.
 `scripts/test-lib.js` checks migration 071 (existing users unchanged) and the guest rules;
 `tests/browser/guest.test.js` walks the app as a Guest at 360 px and 1280 px and the owner's
 one-click role (`GUEST_SHOTS=<dir>` keeps screenshots).

@@ -29,7 +29,7 @@ const PENDING_TTL_MS = 10 * 60 * 1000;
 const PENDING_MAX = 2000;
 const PENDING_ID_RE = /^[0-9a-f]{48}$/;
 const NOTICES = new Set(['unreachable', 'failed', 'expired', 'cancelled']);
-const REFUSALS = new Set(['no_app', 'unknown', 'disabled', 'no_church', 'no_email', 'taken', 'unknown_church']);
+const REFUSALS = new Set(['no_app', 'unknown', 'disabled', 'no_church', 'no_email', 'taken', 'unknown_church', 'demo_ended']);
 
 // A path in the app to return to: only a plain local path, never another site.
 function safeNext(next) {

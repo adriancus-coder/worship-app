@@ -3192,8 +3192,11 @@ button.press-hint-close:hover, button.press-hint-close:focus-visible { color: va
 .church-head .message:empty { display: none; }
 /* Permanent deletion: the pending pill (row and header), the quiet delete under the actions. */
 .delete-pill { color: var(--on-danger); background: var(--danger-fill); }
+/* DEMO-CHURCH: a demo church on the platform page; ended = the same pair as a pending deletion */
+.demo-pill { color: var(--on-maybe); background: var(--maybe-fill); }
+.demo-pill.ended { color: var(--on-danger); background: var(--danger-fill); }
 .church-delete { margin-top: 12px; }
-.church-delete[hidden], .church-delete-hint[hidden], .delete-pill[hidden] { display: none; }
+.church-delete[hidden], .church-delete-hint[hidden], .delete-pill[hidden], .demo-pill[hidden] { display: none; }
 .church-delete-hint { margin: 10px 0 0; }
 @media (min-width: 720px) { .church-actions button { flex: none; } }
 .usage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 10px; }

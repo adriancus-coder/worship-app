@@ -3,7 +3,8 @@
 // For tests only: a real OpenID Connect provider (`oidc-provider`, the library the account
 // service itself is built on), configured the way cont.sanctuaryvoice.com is
 // (sanctuary-account's src/server/oidc/provider.ts): code flow with required PKCE, the
-// scopes `openid profile email access`, the claim `apps`, rotating refresh tokens,
+// scopes `openid profile email access roles`, the claims `apps`, `church_info` and
+// `app_roles` (DEMO-CHURCH), rotating refresh tokens,
 // RP-initiated and back-channel logout, no consent screen. The sign-in screen is replaced by
 // "sign in as whoever the test says": signInAs(sub). Mirrors Sanctuary Voice's
 // src/server/auth/test-account-provider.ts.
@@ -23,13 +24,24 @@ function freePort() {
   });
 }
 
+// The listed churches' entries of person[field] as the claim `claim` (absent when none).
+function claimFor(person, field, claim) {
+  if (!person.churches || !person[field]) return {};
+  const entries = person.churches.filter((key) => key in person[field]).map((key) => [key, person[field][key]]);
+  return entries.length ? { [claim]: Object.fromEntries(entries) } : {};
+}
+
 // options: { clientId, clientSecret, redirectUri, postLogoutRedirectUri, backchannelLogoutUri, port? }
 async function startTestProvider(options) {
   const { default: Provider } = await import('oidc-provider');
   const jose = await import('jose');
   const port = options.port || await freePort();
   const issuer = `http://127.0.0.1:${port}`;
-  const people = new Map(); // sub -> { sub, name, email, emailVerified, churches (array | null), disabled }
+  // sub -> { sub, name, email, emailVerified, churches (array | null), disabled, churchInfo?,
+  // appRoles? }. churchInfo: church key -> { name, demo_until, live_minutes_per_day }, sent as
+  // `church_info` for the listed keys it names (none given: no claim, as an account service
+  // from before DEMO-CHURCH); appRoles: church key -> 'guest' | 'member' | 'admin'.
+  const people = new Map();
   let current = null;
 
   const { privateKey } = await jose.generateKeyPair('RS256', { extractable: true });
@@ -45,11 +57,11 @@ async function startTestProvider(options) {
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],
       token_endpoint_auth_method: 'client_secret_basic',
-      scope: 'openid profile email access',
+      scope: 'openid profile email access roles',
       backchannel_logout_uri: options.backchannelLogoutUri,
       backchannel_logout_session_required: true,
     }],
-    claims: { openid: ['sub'], profile: ['name', 'locale'], email: ['email', 'email_verified'], access: ['apps'] },
+    claims: { openid: ['sub'], profile: ['name', 'locale'], email: ['email', 'email_verified'], access: ['apps', 'church_info'], roles: ['app_roles'] },
     scopes: ['openid', 'offline_access'],
     conformIdTokenClaims: false,
     responseTypes: ['code'],
@@ -87,6 +99,8 @@ async function startTestProvider(options) {
           email_verified: person.emailVerified,
           locale: 'ro',
           ...(person.churches !== null ? { apps: { [options.clientId]: person.churches } } : {}),
+          ...claimFor(person, 'churchInfo', 'church_info'),
+          ...claimFor(person, 'appRoles', 'app_roles'),
         }),
       };
     },

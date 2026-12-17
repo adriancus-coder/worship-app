@@ -170,7 +170,7 @@ async function main() {
     const start = await fetch(`${r.base}/auth/login`, { redirect: 'manual' });
     const to = new URL(start.headers.get('location'));
     assert.strictEqual(to.origin, r.provider.issuer);
-    assert.strictEqual(to.searchParams.get('scope'), 'openid profile email access');
+    assert.strictEqual(to.searchParams.get('scope'), 'openid profile email access roles');
     assert.strictEqual(to.searchParams.get('code_challenge_method'), 'S256');
     assert.ok(to.searchParams.get('code_challenge') && to.searchParams.get('state') && to.searchParams.get('nonce'));
     assert.strictEqual(to.searchParams.get('redirect_uri'), `${r.base}/auth/callback`);
@@ -554,6 +554,121 @@ async function main() {
     socket.close();
     for (let i = 0; i < 100 && (await me(q, browser)) === 200; i++) await sleep(30);
     assert.strictEqual(await me(q, browser), 401, 'ends once they left the live view');
+    await q.close();
+  });
+
+  // DEMO-CHURCH: a demo church made at the account service arrives here by itself.
+  {
+    const q = await rig();
+    const DEMO = 'elim-bergen';
+    const FUTURE = '2099-12-31';
+    const LATER = '2100-06-30';
+    const info = (demoUntil) => ({ [DEMO]: { name: 'Elim Bergen', demo_until: demoUntil, live_minutes_per_day: 90 } });
+    const church = () => q.db().prepare('SELECT id, name, account_key, demo_until, created_from_account, media_max_bytes, active FROM admins WHERE account_key = ?').get(DEMO);
+    const platform = async () => {
+      const owner = /wa_sid=[0-9a-f]+/.exec((await passwordLogin(q, 'ana@x.ro')).headers.get('set-cookie'))[0];
+      return (await api(q, 'GET', '/api/platform/admins', owner)).body.admins;
+    };
+    q.provider.people.set('sub-elim-admin', { sub: 'sub-elim-admin', name: 'Admin Elim', email: 'admin@elim.no', emailVerified: true, churches: [DEMO], churchInfo: info(FUTURE), appRoles: { [DEMO]: 'admin' } });
+    q.provider.people.set('sub-elim-membru', { sub: 'sub-elim-membru', name: 'Membru Elim', email: 'membru@elim.no', emailVerified: true, churches: [DEMO], churchInfo: info(FUTURE), appRoles: { [DEMO]: 'member' } });
+    const adminBrowser = new TestBrowser();
+
+    await step('DEMO-CHURCH-01 an unknown church key named by church_info is created at the first sign-in (name, key, demo date, default settings, server media quota); its account admin becomes its owner', async () => {
+      assert.strictEqual(church(), undefined);
+      assert.strictEqual((await signIn(q, adminBrowser, 'sub-elim-admin')).pathname, '/app');
+      const row = church();
+      assert.deepStrictEqual({ ...row, id: undefined }, { id: undefined, name: 'Elim Bergen', account_key: DEMO, demo_until: FUTURE, created_from_account: 1, media_max_bytes: null, active: 1 });
+      const settings = q.db().prepare('SELECT key FROM admin_settings WHERE admin_id = ? ORDER BY key').pluck().all(row.id);
+      assert.deepStrictEqual(settings, ['chord_notation_default', 'theme_default', 'timezone']);
+      const user = q.db().prepare("SELECT admin_id, role, email FROM users WHERE account_sub = 'sub-elim-admin'").get();
+      assert.deepStrictEqual(user, { admin_id: row.id, role: 'owner', email: 'admin@elim.no' });
+      assert.strictEqual(q.db().prepare("SELECT COUNT(*) FROM notifications WHERE kind = 'joined'").pluck().get(), 0, 'nobody to tell about the first owner');
+      const me = await (await adminBrowser.request(`${q.base}/api/auth/me`)).json();
+      assert.deepStrictEqual(me.admin, { id: row.id, name: 'Elim Bergen', demoUntil: FUTURE }, 'the banner "Demo până la" reads this');
+    });
+
+    await step('DEMO-CHURCH-02 everyone else starts as a Guest (also an account admin of an existing church); existing churches stay as they were', async () => {
+      assert.strictEqual((await signIn(q, new TestBrowser(), 'sub-elim-membru')).pathname, '/app');
+      assert.strictEqual(q.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-elim-membru'").pluck().get(), 'guest');
+      const notes = q.db().prepare("SELECT u.email FROM notifications n JOIN users u ON u.id = n.user_id WHERE n.kind = 'joined'").pluck().all();
+      assert.deepStrictEqual(notes, ['admin@elim.no'], 'the demo church\'s owner hears of the newcomer');
+      // Maranata: church_info says no demo, app_roles says admin: a newcomer is still a Guest, the church unchanged
+      const before = q.db().prepare("SELECT id, name, account_key, demo_until, created_from_account, media_max_bytes FROM admins WHERE account_key = 'maranata-stavanger'").get();
+      q.provider.people.set('sub-nou-m', { sub: 'sub-nou-m', name: 'Nou M', email: 'noum@x.ro', emailVerified: true, churches: ['maranata-stavanger'], churchInfo: { 'maranata-stavanger': { name: 'Alt nume', demo_until: null, live_minutes_per_day: null } }, appRoles: { 'maranata-stavanger': 'admin' } });
+      assert.strictEqual((await signIn(q, new TestBrowser(), 'sub-nou-m')).pathname, '/app');
+      assert.strictEqual(q.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-nou-m'").pluck().get(), 'guest');
+      assert.deepStrictEqual(q.db().prepare("SELECT id, name, account_key, demo_until, created_from_account, media_max_bytes FROM admins WHERE account_key = 'maranata-stavanger'").get(), before);
+      const anaMe = (await api(q, 'GET', '/api/auth/me', /wa_sid=[0-9a-f]+/.exec((await passwordLogin(q, 'ana@x.ro')).headers.get('set-cookie'))[0])).body;
+      assert.strictEqual(anaMe.admin.demoUntil, null, 'no banner for a normal church');
+      // a key the account service could never send is not created
+      q.provider.people.set('sub-rau', { sub: 'sub-rau', name: 'Rau', email: 'rau@x.ro', emailVerified: true, churches: ['Nu E Cheie'], churchInfo: { 'Nu E Cheie': { name: 'X', demo_until: null } } });
+      assert.strictEqual((await signIn(q, new TestBrowser(), 'sub-rau')).search, '?reason=unknown_church');
+    });
+
+    await step('DEMO-CHURCH-03 the demo date follows church_info at every sign-in; the platform page marks the demo church and its last day', async () => {
+      q.provider.people.get('sub-elim-admin').churchInfo = info(LATER);
+      await signIn(q, new TestBrowser(), 'sub-elim-admin');
+      assert.strictEqual(church().demo_until, LATER);
+      const admins = await platform();
+      const elim = admins.find((a) => a.accountKey === DEMO);
+      assert.deepStrictEqual([elim.demoUntil, elim.demoEnded], [LATER, false]);
+      const maranata = admins.find((a) => a.accountKey === 'maranata-stavanger');
+      assert.deepStrictEqual([maranata.demoUntil, maranata.demoEnded], [null, false]);
+    });
+
+    await step('DEMO-CHURCH-04 after the last day nobody of the church signs in ("Demo încheiat"): account, password, open sessions; nothing deleted', async () => {
+      const usersBefore = q.db().prepare('SELECT COUNT(*) FROM users WHERE admin_id = ?').pluck().get(church().id);
+      assert.strictEqual(await me(q, adminBrowser), 200);
+      q.db().prepare('UPDATE admins SET demo_until = ? WHERE account_key = ?').run('2020-01-31', DEMO);
+      // the account service leaves the church out of apps and church_info after its last day
+      q.provider.people.get('sub-elim-admin').churches = [];
+      assert.strictEqual(await me(q, adminBrowser), 401, 'the open session ends');
+      assert.strictEqual((await signIn(q, new TestBrowser(), 'sub-elim-admin')).search, '?reason=demo_ended');
+      const page = await (await fetch(`${q.base}/auth/no-access?reason=demo_ended`)).text();
+      assert.match(page, /no-access\.js/);
+      q.db().prepare("UPDATE users SET password_hash = ? WHERE account_sub = 'sub-elim-admin'").run(await hashPassword(PASSWORD));
+      const login = await passwordLogin(q, 'admin@elim.no');
+      assert.deepStrictEqual([login.status, login.body.code], [403, 'demoEnded']);
+      assert.match(login.body.error, /Demo încheiat/);
+      const row = church();
+      assert.strictEqual(row.active, 1, 'not deactivated');
+      assert.strictEqual(q.db().prepare('SELECT COUNT(*) FROM users WHERE admin_id = ?').pluck().get(row.id), usersBefore, 'nobody deleted');
+      const elim = (await platform()).find((a) => a.accountKey === DEMO);
+      assert.deepStrictEqual([elim.demoUntil, elim.demoEnded], ['2020-01-31', true]);
+      // Maranata is untouched
+      assert.strictEqual((await passwordLogin(q, 'ana@x.ro')).status, 200);
+    });
+
+    await step('DEMO-CHURCH-05 extending the demo (or no demo any more) at the account service lets everyone in again', async () => {
+      const p = q.provider.people.get('sub-elim-admin');
+      p.churches = [DEMO];
+      p.churchInfo = info(LATER);
+      assert.strictEqual((await signIn(q, new TestBrowser(), 'sub-elim-admin')).pathname, '/app');
+      assert.strictEqual(church().demo_until, LATER);
+      p.churchInfo = info(null);
+      await signIn(q, new TestBrowser(), 'sub-elim-admin');
+      assert.strictEqual(church().demo_until, null, 'no longer a demo');
+      assert.strictEqual((await passwordLogin(q, 'admin@elim.no')).status, 200);
+    });
+    await q.close();
+  }
+
+  await step('DEMO-CHURCH-06 the background refresh carries the demo date too, and ends the session after the last day', async () => {
+    const q = await rig({ env: { ACCOUNT_REFRESH_ROUND_MS: '150', ACCOUNT_REFRESH_AFTER_MS: '10' } });
+    const DEMO = 'elim-bergen';
+    const p = { sub: 'sub-elim', name: 'Admin Elim', email: 'admin@elim.no', emailVerified: true, churches: [DEMO], churchInfo: { [DEMO]: { name: 'Elim Bergen', demo_until: '2099-12-31', live_minutes_per_day: null } }, appRoles: { [DEMO]: 'admin' } };
+    q.provider.people.set('sub-elim', p);
+    const browser = new TestBrowser();
+    await signIn(q, browser, 'sub-elim');
+    const until = () => q.db().prepare('SELECT demo_until FROM admins WHERE account_key = ?').pluck().get(DEMO);
+    p.churchInfo = { [DEMO]: { name: 'Elim Bergen', demo_until: '2100-01-15', live_minutes_per_day: null } };
+    for (let i = 0; i < 100 && until() !== '2100-01-15'; i++) await sleep(30);
+    assert.strictEqual(until(), '2100-01-15', 'refreshed without signing in again');
+    assert.strictEqual(await me(q, browser), 200);
+    p.churchInfo = { [DEMO]: { name: 'Elim Bergen', demo_until: '2020-01-31', live_minutes_per_day: null } };
+    for (let i = 0; i < 100 && (await me(q, browser)) === 200; i++) await sleep(30);
+    assert.strictEqual(await me(q, browser), 401);
+    assert.strictEqual(until(), '2020-01-31');
     await q.close();
   });
 

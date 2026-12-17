@@ -46,6 +46,10 @@
     $('church-status').className = `pill status-pill status-${a.active ? 'active' : 'inactive'}`;
     $('church-status').textContent = t(a.active ? 'platform.active' : 'platform.inactive');
     $('church-platform').hidden = !a.platform;
+    // DEMO-CHURCH: a demo church (from the church account) and its last day
+    $('church-demo').hidden = !a.demoUntil;
+    $('church-demo').className = `pill demo-pill${a.demoEnded ? ' ended' : ''}`;
+    $('church-demo').textContent = a.demoUntil ? t(a.demoEnded ? 'platform.demoEnded' : 'platform.demoUntil', { date: formatDate(a.demoUntil, String(new Date().getFullYear())) }) : '';
     $('church-meta').textContent = [
       t('platformChurch.created', { when: dateText(a.createdAt) }),
       a.lastActivityAt ? t('platform.lastActivity', { when: dateText(a.lastActivityAt) }) : t('platform.noActivity'),
