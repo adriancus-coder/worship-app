@@ -36,6 +36,8 @@
           <span id="op-screens" class="projector-screens"></span>
           <button type="button" class="secondary" id="open-projector" data-icon="projector" data-i18n="live.projector.open"></button>
         </div>
+        <!-- Sanctuary Voice's live translation (public/sv-panel.js): only for its Owners / Operators -->
+        <details id="sv-panel" class="sv-panel" hidden></details>
         <p class="hint" id="projector-permission" data-i18n="live.projector.permissionHint" data-dismiss="projector-permission"></p>
         <p id="projector-message" class="message" role="status" aria-live="polite"></p>
         <p id="op-message" class="message" role="status" aria-live="polite"></p>
@@ -176,6 +178,7 @@
   <script src="/big-lyrics.js"></script>
   <script src="/proposals-ui.js"></script>
   <script src="/bridge-panel.js"></script>
+  <script src="/sv-panel.js"></script>
   <script src="/operator.js"></script>
 </body>
 </html>

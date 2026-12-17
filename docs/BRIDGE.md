@@ -245,3 +245,28 @@ before, and the main projector source is never changed by it (CLAUDE.md rule 2).
   bridge connects, is ready, changes a switch or disconnects. A saved language the bridge no longer
   offers: the screen shows the idle screen and the row says so; nothing is switched by itself.
   Changing a language never touches the main projector or the other screens.
+
+## The live translation on the operator console (WORSHIP-TRANSLATE-PANEL)
+
+A person who is an Owner or Operator in Sanctuary Voice, in the same church, runs SV's live
+translation from the operator console (`/events/:id/operator`), in the same tab.
+
+- **Who sees it**: `GET /api/sv-panel?lang&theme` (routes/sv-panel.js, lib/sv-panel.js). The server
+  takes the person's church-account `sub` (`users.account_sub`) and the church key
+  (`admins.account_key`) and asks SV, with the pairing token, `POST /api/bridge/operator-panel
+  { sub, churchKey, origin }` (lib/bridge operatorPanel). SV decides. Answers: `ready` (the panel's
+  address with a one-time code, and its origin), `hidden` (SV said no, or the person signed in
+  without the church account, or an owner viewing as another role), `not_paired` / `unreachable`
+  (a short note; SV down is retried every 30 s). No token reaches the browser.
+- **The panel** (public/sv-panel.js) is SV's own page in an iframe (`allow="microphone;
+  screen-wake-lock; clipboard-write"`), under the console's header, folding (kept on the device).
+  The microphone is captured in this tab and sent to the church's room by SV's own code. The CSP
+  `frame-src` adds every paired SV's origin and `*.<its domain>` (SV's team host), not on shared
+  hosting suffixes.
+- **Not by accident**: the console is one page, so every view of it keeps the frame, the microphone
+  and the connection. SV's service runs on its server, so a reload or a dropped connection only
+  reconnects the microphone. "Încheie" / "Retrage din live" and "← Ieși" ask "Oprești și
+  traducerea?" (Da / Nu, las-o pornită; Esc stays) while it runs; a reload gets the browser's own
+  question. "Da" asks the panel to stop (postMessage, answered `stopped`).
+- **Tests**: scripts/test-sv-panel.js (in `npm run check`); the browser pass with both apps and a
+  local LiveKit server is SV's `scripts/browser-worship-panel.ts`.
