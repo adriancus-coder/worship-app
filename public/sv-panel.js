@@ -197,17 +197,21 @@
     event.returnValue = true;
   });
 
-  // "← Ieși" leaves the console: the same question first.
+  // "← Ieși" leaves the console: the same question first. Captured before the link's own
+  // handler (page.js linkBack); after the answer the link is followed as usual.
+  let passExit = false;
   document.addEventListener('click', (event) => {
     const link = event.target.closest && event.target.closest('a.shell-exit');
-    if (!link || frame === null || !state.running || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!link || passExit || frame === null || !state.running || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    event.stopImmediatePropagation();
     askBeforeLeaving().then((choice) => {
       if (choice === 'cancel') return;
       leavingOnPurpose = true;
-      window.location.assign(link.href);
+      passExit = true;
+      link.click();
     });
-  });
+  }, true);
 
   function render() { renderSummary(); renderDialog(); }
   render();
