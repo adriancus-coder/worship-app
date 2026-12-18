@@ -97,3 +97,6 @@ The Sanctuary Voice repo (`adriancus-coder/sanctuary-voice-app`) is the referenc
 proven logic (search normalisation, Romanian elision variants, token-AND title search,
 worship roles, wake lock). Port logic from it deliberately, function by function —
 never copy whole files.
+- When touching LiveKit code (anything that talks to LiveKit, here or through the Sanctuary Voice
+  panel), use the `livekit-docs` MCP server from `.mcp.json` (https://docs.livekit.io/mcp) for the
+  current LiveKit API instead of memory.

@@ -268,5 +268,9 @@ translation from the operator console (`/events/:id/operator`), in the same tab.
   reconnects the microphone. "Încheie" / "Retrage din live" and "← Ieși" ask "Oprești și
   traducerea?" (Da / Nu, las-o pornită; Esc stays) while it runs; a reload gets the browser's own
   question. "Da" asks the panel to stop (postMessage, answered `stopped`).
+- **Live status** (LIVE-STATUS): while the translation runs, the panel shows SV's own "Stare live"
+  card (microphone, LiveKit, each language, listeners, songs, demo minutes, the last 30 events with
+  "Copiază"). It is SV's component in SV's page; nothing of it is built here. The frame grows with
+  it through the `height` it already posts.
 - **Tests**: scripts/test-sv-panel.js (in `npm run check`); the browser pass with both apps and a
   local LiveKit server is SV's `scripts/browser-worship-panel.ts`.
