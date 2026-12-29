@@ -68,8 +68,7 @@ module.exports = {
     const live = await l.evaluate(() => [...document.querySelectorAll('.dismissable')].map((x) => x.dataset.dismissId).sort());
     check(['live-keys-hint', 'mode-hint', 'projector-keys-hint', 'projector-permission', 'screens-hint'].every((id) => live.includes(id)), 'the live page: × on its hints', live);
     await l.goto(`${app.url}/library`);
-    await l.waitForSelector('.dismissable[data-dismiss-id="library-search-hint"] > .dismiss');
-    await l.click('.dismissable[data-dismiss-id="library-search-hint"] > .dismiss');
-    check(await l.$eval('.dismissable[data-dismiss-id="library-search-hint"]', (x) => x.hidden), 'the library search hint closes too');
+    await l.waitForSelector('#q');
+    check(await l.$eval('#q-hint', (x) => x.classList.contains('sr-only') && x.textContent.length > 0), 'the library: the search hint takes no room (screen readers only), the field says it');
   },
 };

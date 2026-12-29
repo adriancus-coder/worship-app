@@ -267,7 +267,7 @@
     }
 
     function renderChrome() {
-      input.placeholder = t('library.searchPlaceholder');
+      input.placeholder = t(online.allowed && mode === 'library' ? 'library.searchPlaceholderOnline' : 'library.searchPlaceholder');
       $('q-hint').textContent = t(online.allowed ? 'library.searchHintOnline' : 'library.searchHint');
     }
 

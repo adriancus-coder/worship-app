@@ -2153,6 +2153,7 @@
         noKeyNone: 'Toate cântările au tonul setat.',
         export: 'Exportă biblioteca',
         searchPlaceholder: 'Caută cântare…',
+        searchPlaceholderOnline: 'Caută sau lipește un link…',
         searchHintOnline: 'Scrie ca să cauți în bibliotecă. Enter sau „Caută și pe resurse” caută și pe resursecrestine.ro; poți lipi și un link de acolo.',
         localHeading: 'Din bibliotecă',
         resultsPane: 'Rezultatele căutării',
@@ -2195,6 +2196,7 @@
       online: {
         searching: 'Se caută…',
         searchBoth: 'Caută și pe resurse',
+        searchShort: 'Resurse',
         importSong: 'Importă: {title}',
         importedShort: 'Importată',
         exists: 'Există deja',
@@ -4662,6 +4664,7 @@
         noKeyNone: 'Every song has its key set.',
         export: 'Export the library',
         searchPlaceholder: 'Search songs…',
+        searchPlaceholderOnline: 'Search or paste a link…',
         searchHintOnline: 'Type to search the library. Enter or “Also search resurse” searches resursecrestine.ro too; you can also paste a link from there.',
         localHeading: 'In the library',
         resultsPane: 'Search results',
@@ -4704,6 +4707,7 @@
       online: {
         searching: 'Searching…',
         searchBoth: 'Also search resurse',
+        searchShort: 'Resurse',
         importSong: 'Import: {title}',
         importedShort: 'Imported',
         exists: 'Already in the library',
