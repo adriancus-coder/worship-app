@@ -418,13 +418,13 @@
     window.scrollTo({ top: 0 });
   }
 
-  function moveLocal(step) {
+  function moveLocal(step, speed) {
     if (!live()) return;
     const layout = POS.layoutOf(state.items);
     const from = shownPosition();
     const to = step > 0 ? POS.nextPosition(layout, from) : POS.prevPosition(layout, from);
     if (POS.samePosition(to, from)) return;
-    slideFrom(step, trackX()); // before the text changes: it comes in from the side it was on
+    slideFrom(step, trackX(), speed); // before the text changes: it comes in from the side it was on
     jumpTo(to);
   }
 
@@ -503,23 +503,30 @@
 
   // --- the slide under a finger -------------------------------------------------------
   // A horizontal drag moves the slide with the finger, the previous / next one beside it
-  // (.slide-peek). Let go past SWIPE_PX, or with a quick flick, and this phone moves on; let
-  // go while coming back and it stays. The place changes at once and the slide then glides
-  // from where the finger left it, so it can be grabbed again at any moment.
+  // (.slide-peek). Let go, and where it would come to rest by itself decides: past SWIPE_PX
+  // this phone moves on (a slow drag that far, or a quick flick); short of it, or thrown back,
+  // it stays. The place changes at once and the slide goes on from where the finger left it,
+  // at the finger's speed (public/spring.js); a finger can stop and take it at any moment.
 
   const SWIPE_PX = 60;
   const START_PX = 10; // less than this is a tap (or a vertical scroll)
-  const FLICK_SPEED = 0.4; // px per ms at the release
-  const SPEED_MS = 100; // the speed is measured over the last moves only
-  const GLIDE_MS = 380;
   const stillPage = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-  let press = null; // a finger on the slide: { id, x, y, drag: null | { from, left, right, moves } }
+  let press = null; // a finger on the slide: { id, x, y, held, drag: null | { from, left, right, moves } }
   let swiped = false; // the click after a drag is not a tap
-  let settle = null;
+  let offset = 0; // how far the track is moved now
+  let motion = null; // the spring that brings it back to 0
 
-  function trackX() {
-    const value = getComputedStyle(track).transform;
-    return !value || value === 'none' ? 0 : new DOMMatrixReadOnly(value).m41;
+  const trackX = () => offset;
+  function moveTrack(x) {
+    offset = x;
+    track.style.transform = x ? `translateX(${x}px)` : '';
+  }
+  // Stops the slide where it is; returns the speed it had.
+  function halt() {
+    const speed = motion ? motion.velocity() : 0;
+    if (motion) motion.stop();
+    motion = null;
+    return speed;
   }
 
   function neighbours() {
@@ -546,81 +553,79 @@
     }
   }
 
-  function glide() {
-    void track.offsetWidth; // from where it is now
-    track.style.transition = `transform ${GLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
-    track.style.transform = '';
-    clearTimeout(settle);
-    settle = setTimeout(rest, GLIDE_MS + 50);
+  function glide(speed = 0) {
+    halt();
+    motion = window.SPRING.to({ from: offset, to: 0, velocity: speed, onMove: moveTrack, onRest: rest });
   }
 
   function rest() {
-    clearTimeout(settle);
-    track.style.transition = '';
-    track.style.transform = '';
+    halt();
+    moveTrack(0);
     dropPeeks();
   }
 
   // The place is about to move by `step`: what shows now goes beside the new slide, which
   // starts where its neighbour was (x: how far the track is moved now) and glides in.
-  function slideFrom(step, x) {
-    if (stillPage.matches || big.isOpen()) { rest(); return; }
+  // speed: the finger's; without one (← / →) it keeps the speed it was already moving at.
+  function slideFrom(step, x, speed) {
+    const before = halt();
+    if (big.isOpen()) { rest(); return; }
+    if (stillPage.matches) { // less motion: the new text fades in, nothing slides
+      rest();
+      slide.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+      return;
+    }
     const leaving = [...slide.cloneNode(true).childNodes];
     dropPeeks();
     peek(step > 0 ? 'left' : 'right', leaving);
-    track.style.transition = 'none';
-    track.style.transform = `translateX(${x + step * track.clientWidth}px)`;
-    glide();
+    moveTrack(x + step * track.clientWidth);
+    glide(speed === undefined ? before : speed);
   }
 
   function endPress(event, cancelled) {
     if (!press || press.id !== event.pointerId) return;
-    const { drag } = press;
+    const { drag, held } = press;
     press = null;
-    if (!drag) return;
-    const x = trackX();
-    const recent = drag.moves.filter((move) => event.timeStamp - move.at <= SPEED_MS);
-    const from = recent[0];
-    const to = recent[recent.length - 1];
-    const speed = recent.length > 1 && to.at > from.at ? (to.x - from.x) / (to.at - from.at) : 0;
-    const side = x < 0 ? -1 : 1; // -1: towards the next one
-    const far = Math.abs(x) >= SWIPE_PX && speed * side > -FLICK_SPEED;
-    const flick = Math.abs(x) >= START_PX && speed * side > FLICK_SPEED;
-    if (!cancelled && (far || flick) && (side < 0 ? drag.right : drag.left)) moveLocal(-side);
+    if (!drag) {
+      if (held) glide(); // only stopped, not dragged: it goes on
+      return;
+    }
+    const speed = cancelled ? 0 : window.SPRING.speedOf(drag.moves, event.timeStamp);
+    const side = offset < 0 ? -1 : 1; // -1: towards the next one
+    const goes = (offset + window.SPRING.project(speed)) * side >= SWIPE_PX;
+    if (!cancelled && goes && (side < 0 ? drag.right : drag.left)) moveLocal(-side, speed);
     else if (stillPage.matches) rest();
-    else glide();
+    else glide(speed);
   }
 
-  slide.addEventListener('pointerdown', (event) => {
+  track.addEventListener('pointerdown', (event) => {
     swiped = false;
     if (event.pointerType === 'mouse' || press || !live()) return;
-    press = { id: event.pointerId, x: event.clientX, y: event.clientY, drag: null };
+    const held = Math.abs(offset) > START_PX; // still on its way: the finger stops it there
+    if (held) { halt(); swiped = true; track.setPointerCapture(event.pointerId); } // maybe on a neighbour, which goes away
+    press = { id: event.pointerId, x: event.clientX, y: event.clientY, held, drag: null };
   });
-  slide.addEventListener('pointermove', (event) => {
+  track.addEventListener('pointermove', (event) => {
     if (!press || press.id !== event.pointerId) return;
     if (!press.drag) {
       const dx = event.clientX - press.x;
       if (Math.abs(dx) < START_PX || Math.abs(dx) <= Math.abs(event.clientY - press.y)) return;
-      const x = trackX(); // still gliding: taken from where it is
-      clearTimeout(settle);
-      press.drag = { from: event.clientX - x, ...neighbours(), moves: [] };
+      halt();
+      press.drag = { from: event.clientX - offset, // still gliding: taken from where it is
+        ...neighbours(), moves: [] };
       swiped = true;
-      slide.setPointerCapture(event.pointerId);
+      track.setPointerCapture(event.pointerId);
       showPeeks(press.drag);
     }
     const { drag } = press;
-    drag.moves = drag.moves.filter((move) => event.timeStamp - move.at <= SPEED_MS);
-    drag.moves.push({ x: event.clientX, at: event.timeStamp });
+    drag.moves = window.SPRING.recent(drag.moves, event.timeStamp);
+    drag.moves.push({ v: event.clientX, at: event.timeStamp });
     let x = event.clientX - drag.from;
-    if (x > 0 ? !drag.left : !drag.right) { // nothing there: it gives less and less
-      const width = track.clientWidth;
-      x = (x * width * 0.55) / (width + 0.55 * Math.abs(x));
-    }
-    track.style.transition = 'none';
-    track.style.transform = `translateX(${x}px)`;
+    if (x > 0 ? !drag.left : !drag.right) x = window.SPRING.rubber(x, track.clientWidth); // nothing there
+    moveTrack(x);
   });
-  slide.addEventListener('pointerup', (event) => endPress(event, false));
-  slide.addEventListener('pointercancel', (event) => endPress(event, true));
+  track.addEventListener('pointerup', (event) => endPress(event, false));
+  track.addEventListener('pointercancel', (event) => endPress(event, true));
   // Any touch on the page while away restarts the 30 s (reading is not idling).
   document.addEventListener('pointerdown', () => { if (state.away && !free()) armReattach(); });
   $('text-smaller').addEventListener('click', () => setScale(-SCALE.step));
