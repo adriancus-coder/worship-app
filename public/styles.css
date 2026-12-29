@@ -729,26 +729,6 @@ dialog .choice { margin: 4px 0; }
 /* --- event / setlist editor ------------------------------------------------ */
 
 main.wide.event-page { max-width: 1200px; }
-.event-head h1 { margin-bottom: 4px; overflow-wrap: anywhere; }
-.event-when { margin: 0 0 6px; font-weight: 600; }
-.event-summary { margin: 8px 0 14px; color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.event-notes { white-space: pre-line; color: var(--text-muted); font-style: italic; }
-/* One row of actions, equal widths, the primary first; under 360 px it may wrap into two
-   lines with the primary alone on the first. */
-.event-actions { display: flex; gap: 8px; margin: 0 0 10px; }
-.event-actions[hidden], .event-actions:empty { display: none; }
-.event-actions > .button { flex: 1 1 0; min-width: 0; padding: 10px 12px; text-align: center; overflow-wrap: break-word; }
-/* Phones: the icon above the label, so three actions fit without breaking words. */
-@media (max-width: 480px) {
-  .event-actions > .button { flex-direction: column; gap: 2px; padding: 8px 6px; line-height: 1.2; }
-}
-@media (max-width: 359px) {
-  .event-actions > .primary-action { flex-direction: row; gap: 0.5em; }
-  .event-actions { flex-wrap: wrap; }
-  .event-actions > .primary-action { flex-basis: 100%; }
-}
-.event-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
-.event-tools:not(:has(> :not([hidden]))) { display: none; }
 #action-message:empty { display: none; }
 
 .editor-grid { display: flex; flex-direction: column; gap: 16px; }
@@ -910,7 +890,7 @@ body.save-bar-shown .setlist-scroll, body.save-bar-shown .event-tab-panel, body.
 /* Tablet and wider: running order and details side by side. */
 @media (min-width: 900px) {
   .editor-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 24px; }
-  .detail-pane { position: sticky; top: 16px; margin-top: 56px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); max-height: calc(100vh - 32px); overflow-y: auto; }
+  .detail-pane { border-left: 1px solid var(--border); }
 }
 
 .video-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; line-height: 24px; }
@@ -2259,7 +2239,7 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .assign-remove-confirm p { margin: 0 0 6px; }
 .assign-picker { width: 100%; min-height: var(--touch); margin-top: 6px; }
 .team-position { display: flex; flex-direction: column; gap: 4px; }
-.team-summary { display: inline-flex; align-items: center; min-height: var(--touch); margin: 4px 0 0; padding: 6px 12px; font-weight: 600; color: var(--text-muted); background: var(--background); border: 1px solid var(--border); }
+.team-summary { display: inline-flex; align-items: center; min-height: var(--touch); margin: 0 0 12px; padding: 6px 12px; font-weight: 600; text-align: left; color: var(--text); background: var(--surface); border: 1px solid transparent; }
 .team-summary.has-declined, .now-team-summary.has-declined { color: var(--error); border-color: var(--error); }
 .now-assignment { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; padding: 8px 12px; border: 1px solid var(--accent-line); border-radius: var(--radius); }
 .now-assignment-text { font-weight: 600; }
@@ -3119,7 +3099,7 @@ body.list-page #event > .team-panel:not([hidden]), body.list-page #event > .even
 body.list-page #event > .team-panel:focus-visible, body.list-page #event > .event-tab-panel:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 @media (min-width: 900px) {
   body.list-page #event > .editor-grid { display: grid; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  body.list-page .detail-pane { position: static; align-self: stretch; margin-top: 44px; max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+  body.list-page .detail-pane { position: static; align-self: stretch; padding: 4px 4px 4px 24px; max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
   body.list-page .detail-pane:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 }
 /* The song search in pick mode: the field stays, the results scroll. */
@@ -3148,22 +3128,52 @@ dialog.song-pick-dialog .song-pick > .ss-results { flex: 1 1 0; height: 0; --pan
   .live-setlist .op-search .ss-results { max-height: 40dvh; }
 }
 
-/* Event page header (sticky: the page is a list page). The actions and "⋯" share a row. */
-.event-actions-row { display: flex; align-items: flex-start; gap: 8px; }
-.event-actions-row > .event-actions { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
-.event-actions-row { margin-bottom: 10px; }
-.event-more { flex: none; min-height: var(--touch); align-self: stretch; }
-.event-head { position: relative; }
+/* --- Event page: the Program first (Adrian, 29 Dec 2026) --------------------------------------
+   One bar on top: back, the name with its date, the actions, "⋯". The notes and the team's
+   answers ("Despre eveniment") never push the Program down: from 900 px they stand in the
+   details column while no item is open, on phones they follow the Program. */
+.event-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.event-head > .back { flex: none; margin: 0; }
+.event-head > .back a { justify-content: center; width: var(--touch); height: var(--touch); margin-left: -10px; border-radius: var(--radius); color: var(--text); }
+.event-head > .back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .event-head > .back a:hover { background: var(--surface); } }
+.event-title { flex: 1 1 14rem; min-width: 0; margin-left: -8px; }
+.event-title h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
+.event-meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 2px 0 0; font-size: 0.9375rem; color: var(--text-muted); }
+.event-when { font-weight: 600; color: var(--text); }
+.event-meta-line .pill { padding-top: 2px; padding-bottom: 2px; }
+.event-actions-row { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.event-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.event-actions[hidden], .event-actions:empty { display: none; }
+.event-actions > .button { min-height: var(--touch); padding: 8px 16px; white-space: nowrap; }
+.event-more { flex: none; }
+.event-tools { display: none; position: absolute; z-index: 20; top: calc(var(--touch) + 8px); right: 0; flex-direction: column; align-items: stretch; min-width: 14rem; padding: 6px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px var(--overlay); }
+.event-tools.open { display: flex; }
+.event-tools > button { justify-content: flex-start; }
+.event-head > .message { flex: 1 1 100%; margin: 0; }
 @media (max-width: 599px) {
-  /* Phones: a compact header (≤ ~40 % of the screen); the tools become the "⋯" menu. */
-  .event-page .back { margin-bottom: 0; }
-  .event-head h1 { font-size: 1.5rem; margin: 0 0 2px; }
-  .event-when { margin: 0 0 2px; }
-  .event-summary { margin: 4px 0 8px; }
-  .event-tools.as-menu { display: none; position: absolute; z-index: 20; right: 0; flex-direction: column; align-items: stretch; min-width: 14rem; margin: 0; padding: 6px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px var(--overlay); }
-  .event-tools.as-menu.open { display: flex; }
-  .event-tools.as-menu > button { justify-content: flex-start; }
+  /* back, the name, "⋯" on one row; the actions share the next one */
+  .event-head { gap: 6px 8px; margin-bottom: 8px; }
+  .event-title { flex: 1 1 0; }
+  .event-title h1 { font-size: 1.25rem; }
+  .event-meta-line { font-size: 0.875rem; }
+  .event-actions-row { display: contents; }
+  .event-more { order: 1; }
+  .event-actions { order: 2; flex: 1 1 100%; }
+  .event-actions > .button { flex: 1 1 auto; padding: 6px 10px; font-size: 0.9375rem; }
+  .event-head > .message { order: 3; }
 }
+@media (min-width: 700px) {
+  /* the tabs take the width of their words, not of the screen */
+  #editor-tabs { align-self: flex-start; }
+  #editor-tabs > button { flex: 0 0 auto; padding-left: 18px; padding-right: 18px; }
+}
+.event-about > h2 { margin: 0 0 8px; font-size: 1.125rem; }
+.event-notes p { margin: 0; overflow-wrap: anywhere; }
+.event-notes p + p { margin-top: 6px; }
+.note-line { display: grid; grid-template-columns: minmax(7rem, 9.5rem) minmax(0, 1fr); gap: 2px 12px; }
+.note-label { color: var(--text-muted); }
+.tab-count.has-declined { color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
 
 /* Tap or hold (public/press.js): a press grows an accent ring for the 500 ms of a long press
    and pops when it fires; song cards keep a visible "Aranjează" (the long press is a shortcut). */
@@ -3521,27 +3531,9 @@ dialog.whats-new[open] { display: flex; }
 .whats-new-close { flex: none; width: var(--touch); height: var(--touch); }
 .whats-new-release:last-child { padding-bottom: 8px; }
 
-/* --- Event page on phones: the Program gets the room ---------------------------------------
-   The head is one compact block (title, date · status · note on short lines, one row of
-   44 px actions), the "Program" heading is left to the tab, the save bar is one line: the
-   list pane (the Program, the open item's form) takes what is left of the screen. */
+/* --- Event page on phones: the Program gets the room (the head: "Event page" above) ---------- */
 @media (max-width: 899px) {
-  body.list-page .event-page > .back { margin: 0; font-size: 0.875rem; }
-  /* the head is wrapped rows: the title (the date, for an event named after its day), then
-     status · count · the team's answers · the note sharing one row while they fit */
-  body.list-page .event-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
-  body.list-page .event-head > h1, body.list-page .event-head > .event-actions-row, body.list-page .event-head > .event-tools:not(.as-menu), body.list-page .event-head > .message { flex: 1 1 100%; min-width: 0; }
-  body.list-page .event-head > .message:empty { display: none; }
-  body.list-page .event-head h1 { font-size: 1.25rem; line-height: 1.2; margin: 0; } /* "Duminică, 25 octombrie · 15:00" on one line at 375 */
-  body.list-page .event-when, body.list-page .event-summary { display: inline-flex; align-items: center; gap: 6px 10px; margin: 0; font-size: 0.875rem; }
-  body.list-page .event-summary .pill { padding-top: 2px; padding-bottom: 2px; }
-  body.list-page .team-summary { margin: 0; padding: 0 10px; font-size: 0.8125rem; }
-  body.list-page .event-notes { flex: 1 1 8rem; min-width: 0; margin: 0; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.list-page .event-actions-row { margin: 4px 0 6px; }
-  body.list-page .event-actions > .button { flex-direction: row; gap: 0.4em; min-height: var(--touch); padding: 6px 8px; font-size: 0.9375rem; line-height: 1.2; }
-  body.list-page .event-actions > .primary-action { flex-grow: 1.6; } /* "Pornește live" on one line next to "Repetiție" */
-  body.list-page .event-actions { flex-wrap: wrap; } /* three or four actions: a second row, whole labels */
-  body.list-page .event-actions > .button { flex: 1 1 auto; font-size: 0.875rem; white-space: nowrap; }
+  .event-about { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
   /* the selected row already shows the badge and the title: no second head under it */
   body.list-page .setlist-item .item-detail > .detail-head { display: none; }
   body.list-page .editor-tabs { margin-bottom: 6px; }
@@ -3604,6 +3596,7 @@ dialog.whats-new[open] { display: flex; }
 :is(.live-item, .op-item) .op-item-top { order: 5; }
 :is(.live-item, .op-item) .op-item-top:not(:has(.live-badge, .marker, .op-tag, .pill, .type-badge:not(.type-song))) { display: none; }
 :is(.live-item, .op-item) .op-markers { margin-left: 0; justify-content: flex-start; }
+.setlist-item .item-row { padding: 0 4px; }
 .setlist-item .item-number { align-self: center; padding-top: 0; }
 .setlist-item .item-key + .item-title { margin-top: 0; }
 .setlist, .live-list, .op-list { gap: 2px; }
@@ -3691,9 +3684,10 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 [data-icon="more"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M5 12h.01M12 12h.01M19 12h.01'/%3E%3C/svg%3E"); }
 
 /* the event page and the team */
-.detail-pane .detail-empty { padding: 16px; }
-.event-summary { margin-bottom: 12px; }
-.event-head .team-summary { margin-bottom: 10px; }
+.detail-pane .item-detail { padding: 0; }
+.preview-head > .now-song-hint { flex: 1 1 12rem; margin: 0; }
+.detail-head .type-badge.type-song { display: none; } /* the key in its row says it is a song */
+.detail-pane .event-about:not([hidden]) + .item-detail.is-empty { margin-top: 24px; }
 .team-list { gap: 2px; }
 .team-row { padding: 4px 0; }
 

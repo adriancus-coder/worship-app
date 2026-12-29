@@ -2,8 +2,9 @@
 
 // The event head on phones: an event named after its day ("Duminica") does not say the day
 // twice: the date line is the title ("Duminică, 18 octombrie · 15:00") and the name is left
-// out; status · count · the team's answers · the note share one row. An event with a name
-// of its own keeps the name as the title and the date under it.
+// out. An event with a name of its own keeps the name as the title and the date under it.
+// The Program comes first at every width: the notes and the team's answers ("Despre
+// eveniment") stand in the details column while no item is open, on phones after the Program.
 
 const { layoutAudit } = require('./harness');
 
@@ -26,11 +27,12 @@ module.exports = {
     const head = await p.evaluate(() => {
       const rect = (s) => document.querySelector(s).getBoundingClientRect();
       const top = (s) => Math.round(rect(s).top);
-      return { title: document.getElementById('event-name').textContent, whenHidden: document.getElementById('event-when').hidden, sameRow: Math.abs(top('#event-status') - top('#event-notes')) < 8, summaryBelow: top('#team-summary') > top('#event-status'), listTop: Math.round(rect('.setlist-scroll').top) };
+      return { title: document.getElementById('event-name').textContent, whenHidden: document.getElementById('event-when').hidden, statusHidden: document.getElementById('event-status').hidden, aboutAfterList: top('#event-about') >= Math.round(rect('#items').bottom), notes: document.querySelector('#event-notes .note-value').textContent, summary: document.getElementById('team-summary').textContent, listTop: Math.round(rect('.setlist-scroll').top) };
     });
     check(/^Duminică, \d+ \S+( \d{4})? · 15:00$/.test(head.title) && head.whenHidden, 'named after its day: the date line is the title, the name is not repeated', head);
-    check(head.sameRow && head.summaryBelow, 'status · count · the note share one row, the team\'s answers under it', head);
-    check(head.listTop < 330, 'the Program starts in the upper half of the phone screen', head);
+    check(head.aboutAfterList && head.notes === 'Ovidiu Haidemak' && head.statusHidden, 'the note and the team\'s answers come after the Program; "Planificat" is not said', head);
+    check(/^Pe poziții: 1 netrimise$/.test(head.summary), 'the team\'s answers without the counts of 0', head);
+    check(head.listTop < 222, 'the Program starts in the upper third of the phone screen', head);
     await p.screenshot({ path: process.env.WA_SHOT || '/dev/null' }).catch(() => {});
     const a = await layoutAudit(p, '.event-head');
     check(!a.overflow && !a.small.length, 'the head 375: no overflow, targets >= 44 px', a);
@@ -61,5 +63,22 @@ module.exports = {
     await p.waitForFunction(() => document.getElementById('save-bar').hidden, null, { timeout: 6000 });
     check(true, '"Salvat." shows, then the pill goes');
     await p.context().close();
+
+    // a computer: "Despre eveniment" fills the details column, level with the list, until an
+    // item is open; the Program starts right under one bar and the tabs
+    const w = await signIn('owner', { width: 1440, height: 800 });
+    await w.goto(`${app.url}/events/${id}`);
+    await w.waitForSelector('#team-summary:not([hidden])');
+    const side = () => w.evaluate(() => {
+      const rect = (s) => document.querySelector(s).getBoundingClientRect();
+      return { listTop: Math.round(rect('.setlist-scroll').top), paneTop: Math.round(rect('#detail-home').top), inPane: Boolean(document.querySelector('#detail-home #event-about')), about: !document.getElementById('event-about').hidden, scrolls: document.querySelector('.setlist-scroll').scrollHeight > document.querySelector('.setlist-scroll').clientHeight + 1 };
+    });
+    const closed = await side();
+    check(closed.listTop < 170 && closed.paneTop === closed.listTop && closed.inPane && closed.about && !closed.scrolls, '[1440] the list and "Despre eveniment" start level, near the top; the list fits', closed);
+    await w.click('#items li:nth-child(2) .item-main');
+    check(!(await side()).about, '[1440] an open item takes the column');
+    await w.click('#items li:nth-child(2) .item-main');
+    check((await side()).about, '[1440] closed again: "Despre eveniment" is back');
+    await w.context().close();
   },
 };

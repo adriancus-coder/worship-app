@@ -41,6 +41,12 @@ decoration.
 - **Panels, dialogs, menus**: the sheet's colour with a 1 px border.
 
 ## Layout
+What a page is for comes first. The head is one bar: back, the title with one line of facts, the
+actions, "⋯". Facts that matter less (notes, summaries, the usual state, counts of 0) never push
+the main list down: on wide screens they stand in the side column, on phones after the list; the
+rare tools are in "⋯". A button is as wide as its words, a tab row too. The event page is the
+model (`public/event.html`).
+
 Phone first. On phones, live puts the strip and the words first; who has the projector and
 "Încheie evenimentul" come after them.
 

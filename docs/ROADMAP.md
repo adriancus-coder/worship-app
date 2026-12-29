@@ -321,8 +321,13 @@ never implement a later stage early. Mockups: claude.ai design canvas
   to *planned* without ending. The screens go idle, nobody holds the projector, the clock /
   background / screens / prepared video stay as preparation; the next start begins at the
   first item. `POST /api/events/:id/withdraw` for pages without a live socket.
+- **The event page shows the Program first** (Adrian, 29 Dec 2026): one bar on top (back, the
+  name with its date, the actions, "⋯"), the tabs, then the Program. The notes and the team's
+  answers are "Despre eveniment": in the details column while no item is open (from 900 px),
+  under the Program on phones. "Planificat" and the counts of 0 are not shown. An open song
+  shows its lyrics first; the key and the order only when they are this event's own.
 - **"Detalii"** (name, date, time, notes, where the Program starts from) is a form opened by the
-  header's "Detalii" button (and after "+ Eveniment nou"), never a summary row repeating the
+  "⋯" menu's "Detalii" (and after "+ Eveniment nou"), never a summary row repeating the
   header.
 - **The event page's tabs:** "Program" holds only the setlist; "Echipa", "Propuneri",
   "Proiector" and "Traducere" are tabs of their own, each shown only to whoever has that
