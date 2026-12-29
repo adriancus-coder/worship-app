@@ -129,6 +129,6 @@ module.exports = {
     await l.goto(`${app.url}/app`);
     await laterAnswers(l);
     await l.waitForSelector('.now-team-summary');
-    check(/Pe poziții: 0 confirmați · 1 așteaptă · 1 nu pot/.test(await l.textContent('.now-team-summary')), 'home card (leader): the team summary (the confirmed member was taken off)');
+    check(/Pe poziții: 1 așteaptă · 1 nu pot/.test(await l.textContent('.now-team-summary')), 'home card (leader): the team summary (the confirmed member was taken off)');
   },
 };
