@@ -324,7 +324,8 @@ never implement a later stage early. Mockups: claude.ai design canvas
 - **The event page shows the Program first** (Adrian, 29 Dec 2026): one bar on top (back, the
   name with its date, the actions, "⋯"), the tabs, then the Program. The notes and the team's
   answers are "Despre eveniment": in the details column while no item is open (from 900 px),
-  under the Program on phones; only on the event page, not in "Pregătește". "Planificat" and the counts of 0 are not shown. An open song
+  under the Program on phones; only on the event page. Pregătește, live, the console and
+  Urmărește live have a "Despre eveniment" button next to the name (`public/event-about.js`). "Planificat" and the counts of 0 are not shown. An open song
   shows its lyrics first; the key and the order only when they are this event's own.
 - **"Detalii"** (name, date, time, notes, where the Program starts from) is a form opened by the
   "⋯" menu's "Detalii" (and after "+ Eveniment nou"), never a summary row repeating the

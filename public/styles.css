@@ -3137,7 +3137,19 @@ dialog.song-pick-dialog .song-pick > .ss-results { flex: 1 1 0; height: 0; --pan
 .event-head > .back a { justify-content: center; width: var(--touch); height: var(--touch); margin-left: -10px; border-radius: var(--radius); color: var(--text); }
 .event-head > .back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
 @media (hover: hover) { .event-head > .back a:hover { background: var(--surface); } }
-.event-title { flex: 1 1 14rem; min-width: 0; margin-left: -8px; }
+.event-title { flex: 1 1 14rem; display: flex; align-items: center; gap: 12px; min-width: 0; margin-left: -8px; }
+.event-title-text { min-width: 0; }
+/* "Despre eveniment" next to the name: an "i"; from 1200 px with its words */
+.about-button > span { display: none; }
+@media (min-width: 1200px) {
+  .about-button { width: auto; padding: 0 14px 0 10px; border-radius: 999px; font-size: 0.9375rem; }
+  .about-button > span { display: inline; }
+}
+.about-dialog h2 { margin: 0 0 4px; }
+.about-dialog .about-when { margin: 0 0 16px; color: var(--text-muted); }
+.about-dialog .event-notes p { margin: 0; }
+.about-dialog .event-notes p + p { margin-top: 6px; }
+.about-dialog .form-actions { margin-top: 20px; }
 .event-title h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
 .event-meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 2px 0 0; font-size: 0.9375rem; color: var(--text-muted); }
 .event-when { font-weight: 600; color: var(--text); }
@@ -3157,6 +3169,7 @@ dialog.song-pick-dialog .song-pick > .ss-results { flex: 1 1 0; height: 0; --pan
   .event-title { flex: 1 1 0; }
   .event-title h1 { font-size: 1.25rem; }
   .event-meta-line { font-size: 0.875rem; }
+  #event-counts { display: none; } /* the list says it */
   .event-actions-row { display: contents; }
   .event-more { order: 1; }
   .event-actions { order: 2; flex: 1 1 100%; }

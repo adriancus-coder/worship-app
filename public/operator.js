@@ -134,6 +134,7 @@
   function renderHead() {
     setTitle('operator.pageTitle', { name: state.event.name });
     $('event-name').textContent = state.event.name;
+    window.EVENT_ABOUT.show(state.event);
     const status = state.snap.status;
     $('start-button').hidden = status !== 'planned';
     $('end-button').hidden = status !== 'live';

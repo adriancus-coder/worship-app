@@ -6,7 +6,7 @@
 // The Program comes first at every width: the notes and the team's answers ("Despre
 // eveniment") stand in the details column while no item is open, on phones after the Program.
 
-const { layoutAudit } = require('./harness');
+const { layoutAudit, laterAnswers } = require('./harness');
 
 module.exports = {
   name: 'event-head',
@@ -40,6 +40,23 @@ module.exports = {
     await p.goto(`${app.url}/events/${id}/edit`);
     await p.waitForFunction(() => document.getElementById('tab-team-count').textContent === '1');
     check(await p.isHidden('#event-about'), '"Pregătește" has no "Despre eveniment": only the event page does');
+    // there, live, on the console and on the follow page a button next to the name opens it
+    for (const [role, sub] of [['owner', '/edit'], ['owner', '/live'], ['operator', '/operator'], ['member', '/follow']]) {
+      for (const width of [320, 1280]) {
+        const q = await signIn(role, { width });
+        await q.goto(`${app.url}/events/${id}${sub}`);
+        await laterAnswers(q);
+        await q.click('#about-button');
+        const text = await q.textContent('#about-dialog[open] .event-notes');
+        const fit = await q.evaluate(() => { const r = document.getElementById('about-button').getBoundingClientRect(); return { size: Math.min(r.width, r.height), overflow: document.documentElement.scrollWidth > window.innerWidth }; });
+        check(text === 'Predica: Ovidiu Haidemak' && fit.size >= 44 && !fit.overflow, `[${width}] ${sub}: "Despre eveniment" next to the name opens the notes`, { text, fit });
+        await q.click('#about-close');
+        await q.context().close();
+      }
+    }
+    await p.goto(`${app.url}/events/${app.seed.eventId}/live`);
+    await p.waitForSelector('#live:not([hidden])');
+    check(await p.isHidden('#about-button'), 'an event without notes: no button');
 
     await p.goto(`${app.url}/events/${app.seed.eventId}/edit`);
     await p.waitForSelector('#event-actions .button');

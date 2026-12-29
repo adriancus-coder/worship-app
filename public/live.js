@@ -195,6 +195,7 @@
     $('live-new-song').disabled = snap.status === 'finished';
     addSearch.render(); // its actions follow the status
     $('event-name').textContent = ev.name;
+    window.EVENT_ABOUT.show(ev);
     const status = snap.status;
     $('event-status').className = `pill pill-${status}`;
     $('event-status').textContent = t(`events.status.${status}`);

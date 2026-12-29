@@ -172,7 +172,7 @@
     const minutes = state.items.reduce((sum, it) => sum + (Number(it.durationMin) || 0), 0);
     const count = countText(state.items.length);
     $('event-counts').textContent = minutes ? t('setlist.summary', { count, minutes }) : count;
-    renderNotes(ev.notes);
+    renderNotes(ev);
 
     const back = backLink();
     $('back-link').href = back.href;
@@ -187,23 +187,18 @@
     renderToolsMenu();
   }
 
-  // The notes as the planner writes them, one "Curățenie: Grupa 2" per line: the label quiet,
-  // the value plain; any other line is a line of text.
-  function renderNotes(notes) {
-    const lines = String(notes || '').split('\n').map((line) => line.trim()).filter(Boolean);
+  // Open on the event page; in "Pregătește" behind the button next to the name.
+  function renderNotes(ev) {
+    const lines = window.EVENT_ABOUT.noteLines(ev.notes);
     $('event-notes').hidden = !lines.length;
-    $('event-notes').replaceChildren(...lines.map((line) => {
-      const pair = /^([^:]{1,32}):\s+(\S.*)$/.exec(line);
-      return pair
-        ? el('p', { class: 'note-line' }, el('span', { class: 'note-label', text: pair[1] }), el('span', { class: 'sr-only', text: ': ' }), el('span', { class: 'note-value', text: pair[2] }))
-        : el('p', { class: 'note-text', text: line });
-    }));
+    $('event-notes').replaceChildren(...lines);
+    window.EVENT_ABOUT.show(state.editing ? ev : null);
     placeAbout();
   }
 
   // "Despre eveniment" (the team's answers, the notes) never stands above the Program. Wide:
   // in the details column while no item is open; phones: at the end of the Program. Only on the
-  // event page (Adrian, 30 Dec 2026): "Pregătește" is for the Program, the notes are in "Detalii".
+  // event page (Adrian, 30 Dec 2026): "Pregătește" and the live pages open the notes from a button (event-about.js).
   function placeAbout() {
     const about = $('event-about');
     const home = wide.matches ? detailHome : document.querySelector('.setlist-scroll');
