@@ -85,7 +85,7 @@ Actions and selection must never look alike (styles in `public/styles.css`, "UI 
   field and the bottom tab bar always reachable. Pages that are not lists (song,
   follow, settings, help) scroll normally.
 - **Colours only through the tokens** in `public/styles.css` `:root` (dark) and
-  `[data-theme="light"]`; never a literal colour elsewhere (CSS, inline, JS). New text /
+  `[data-theme="light"]`, and in the warm shade (`[data-palette="warm"]`, both themes); never a literal colour elsewhere (CSS, inline, JS). New text /
   background pairs go into `scripts/check-contrast.js` (WCAG AA in both themes).
 
 ## Reporting

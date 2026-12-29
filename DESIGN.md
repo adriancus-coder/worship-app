@@ -1,27 +1,31 @@
 # DESIGN.md — worship-app
 
-The visual system of the whole app (29 December 2026): "Albastru și auriu", a lyric sheet in deep
-blue with one gold marker. It keeps the layout of "Foaia cu versuri" and replaces its green and
-highlighter yellow, which Adrian found tiring in use.
+The visual system of the whole app (30 December 2026): "Negru și auriu", a lyric sheet in a soft
+black with one muted gold marker. It keeps the layout of "Foaia cu versuri". Adrian went back to
+the black the app had before the green and the blue, but lighter, and with a calmer yellow.
 
 ## Idea
 The team sings from the words and needs one more thing: the key a song starts in. So the page is
-a clean sheet and the key stands in front of every title. Blue and gold are the colours of
-painted church walls (the blue of Voroneț, gold leaf). Gold is rare: the open song's key, what
-is on now and small counts. In a list the keys are quiet, so a long list stays calm.
+a clean sheet and the key stands in front of every title. Everything is black, grey or near
+white; gold is rare: the open song's key, what is on now and small counts. In a list the keys
+are quiet, so a long list stays calm.
 
 ## Colour (tokens in `public/styles.css`, both themes; never a literal colour elsewhere)
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--background` | near white, cool | night blue | the sheet |
-| `--surface` | pale blue | blue | secondary buttons, fields, the menu, the section on now |
-| `--text` / `--text-muted` | ink blue | near white | words / hints, labels |
-| `--key-fill` / `--on-key` | pale blue / royal blue | blue / pale blue | a song's key in a list |
-| `--accent-fill` / `--on-accent` | gold / ink | gold / ink | the marker: the open song's key, what is on now, counts |
-| `--action-fill` / `--on-action` | royal blue / white | pale blue / ink | the one primary action |
-| `--select-fill` / `--on-select` | light blue / ink | mid blue / white | the selected option, the current row, the current page in the menu |
-| `--accent-line` | royal blue | gold | the line round what is picked or dragged |
+| `--background` | near white | soft black | the sheet |
+| `--surface` | light grey | dark grey | secondary buttons, fields, the menu, the section on now |
+| `--text` / `--text-muted` | soft black / grey | near white / grey | words / hints, labels |
+| `--key-fill` / `--on-key` | grey / dark gold | grey / pale gold | a song's key in a list |
+| `--accent-fill` / `--on-accent` | muted gold / black | muted gold / black | the marker: the open song's key, what is on now, counts |
+| `--action-fill` / `--on-action` | soft black / white | near white / black | the one primary action |
+| `--select-fill` / `--on-select` | mid grey / black | mid grey / white | the selected option, the current row, the current page in the menu |
+| `--accent-line` | dark gold | gold | the line round what is picked or dragged |
 | `--live-fill` | red | red | LIVE |
+
+A second shade, "Caldă" (`[data-palette="warm"]`: a black towards brown, a honey yellow), has the same
+tokens in both themes. Each person picks it in "Mai mult" → Preferințe, like the theme; the owner sets
+the church default in Setări. A new or changed colour token goes into both shades.
 
 Every text pair is in `scripts/check-contrast.js` (WCAG AA in both themes). The projector never
 changes: black, white text, the system font.

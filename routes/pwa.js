@@ -10,7 +10,7 @@ const SHORT_NAME_MAX = 12;
 
 // The web app manifest: installable from Chrome / Edge (and the icons for iOS "Add to Home
 // Screen"). Names from config, language from the request.
-function createPwaRouter({ config, logger, sendPage, themeOf = () => 'dark' }) {
+function createPwaRouter({ config, logger, sendPage, themeOf = () => 'dark', paletteOf = () => 'neutral' }) {
   const router = express.Router();
   const build = buildInfo(config.BUILD_LABEL);
   const workerSource = fs.readFileSync(path.join(__dirname, '..', 'lib', 'service-worker.js'), 'utf8')
@@ -34,8 +34,8 @@ function createPwaRouter({ config, logger, sendPage, themeOf = () => 'dark' }) {
       display: 'standalone',
       orientation: 'any',
       // The splash and title bar of the installed app: the user's theme ('auto' -> dark).
-      background_color: browserColor(themeOf(req)),
-      theme_color: browserColor(themeOf(req)),
+      background_color: browserColor(themeOf(req), paletteOf(req)),
+      theme_color: browserColor(themeOf(req), paletteOf(req)),
       icons: [
         { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
