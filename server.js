@@ -48,12 +48,17 @@ const { createLiveHub } = require('./socket/live');
 const { createScreensHub } = require('./socket/screens');
 const { createBridge } = require('./lib/bridge');
 const { createBridgeRouter } = require('./routes/bridge');
+const { createSvPanel } = require('./lib/sv-panel');
+const { createSvPanelRouter } = require('./routes/sv-panel');
 const { createStorageGuard } = require('./lib/storage');
 const { createEmail } = require('./lib/email');
 const { createInviteService } = require('./lib/invites');
 const { createInvitesRouter } = require('./routes/invites');
 const { createPasskeysRouter } = require('./routes/passkeys');
 const { createShutdown } = require('./lib/shutdown');
+const { createAccount, localSignInGuard } = require('./lib/account');
+const { createAccountKeys } = require('./lib/account/keys');
+const { createAccountRouter } = require('./routes/account');
 
 const db = openDb(config.DATA_DIR);
 const applied = runMigrations(db);
@@ -70,12 +75,15 @@ const usage = storage.refresh();
 logger.info(`Storage: data ${usage.dataBytes} bytes, disk free ${usage.freeBytes} of ${usage.diskBytes} bytes (uploads keep ${config.DISK_MIN_FREE_PCT} % free)`);
 
 const auth = createAuth({ db, config });
+// Every church has its church key for the account service (lib/account/keys.js).
+for (const { id, key } of createAccountKeys(db).fillMissing()) logger.info(`Church #${id}: account church key set to "${key}"`);
 // Outgoing email (Resend); disabled without RESEND_API_KEY + EMAIL_FROM (lib/email.js).
 const email = createEmail({ config, logger });
 const { createPexels } = require('./lib/pexels');
 const pexels = createPexels({ config, logger });
 // AI for the Ghiduri (optional: off without ANTHROPIC_API_KEY).
 const { createAi } = require('./lib/ai');
+const { guestRefusals } = require('./lib/guest');
 const ai = createAi({ config, db, logger });
 logger.info(ai.enabled ? `AI: enabled (${config.AI_MODEL}, ${config.AI_MONTHLY_CALLS} calls a month per church)` : 'AI: disabled (no ANTHROPIC_API_KEY)');
 logger.info(email.enabled ? `Email: enabled, from ${config.EMAIL_FROM}` : 'Email: disabled (RESEND_API_KEY / EMAIL_FROM not set)');
@@ -92,12 +100,19 @@ setInterval(cleanupSessions, SESSION_CLEANUP_MS).unref();
 const screensHub = createScreensHub({ db, logger, config });
 const liveHooks = {}; // filled by the notifications module below
 const live = createLiveHub({ db, auth, logger, screensHub, hooks: liveHooks });
+// Sign-in with the church account (cont.sanctuaryvoice.com); null while not configured.
+const accountHooks = {}; // filled by the notifications module below
+const account = createAccount({ db, config, logger, live, hooks: accountHooks });
+logger.info(account ? `Church account sign-in: on (${config.ACCOUNT.issuer}, app "${config.ACCOUNT.clientId}"), local sign-in ${config.LOCAL_SIGNIN ? 'on' : 'off'}` : 'Church account sign-in: off (ACCOUNT_* not set)');
+if (account) account.refresher.start();
 
 // The bridge to Sanctuary Voice (stage 8): server-to-server only. socket.io-client is the
 // server-side socket to SV's /bridge namespace; global fetch handles the REST handshake.
 const { io: ioClient } = require('socket.io-client');
 const bridge = createBridge({ db, config, logger, ioClient, screensHub });
 // The projector's translation source reads its live text from the bridge (SV -> worship).
+// Sanctuary Voice's live translation on the operator screen (WORSHIP-TRANSLATE-PANEL).
+const svPanel = createSvPanel({ db, bridge, logger });
 screensHub.setTranslationSource((adminId, eventId, lang) => bridge.translationFor(adminId, eventId, lang));
 // The screens fixed on the translation ("Ce arată acest ecran") read the bridge's languages.
 screensHub.setTranslationInfo((adminId) => bridge.translationInfo(adminId));
@@ -114,7 +129,8 @@ app.use(helmet({
       upgradeInsecureRequests: config.IS_PRODUCTION ? [] : null,
       // Projector video: YouTube / Vimeo players in iframes (controlled with postMessage, no
       // vendor scripts); uploads, local files (blob:) and direct https .mp4 / .webm links.
-      frameSrc: ["'self'", 'https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
+      // + the paired Sanctuary Voice: its live translation panel on the operator screen.
+      frameSrc: ["'self'", 'https://www.youtube-nocookie.com', 'https://player.vimeo.com', () => svPanel.frameSources().join(' ') || "'self'"],
       mediaSrc: ["'self'", 'blob:', 'https:'],
       // Media → Pexels: search thumbnails load straight from the Pexels image CDN.
       imgSrc: ["'self'", 'data:', 'blob:', 'https://images.pexels.com'],
@@ -126,6 +142,7 @@ app.use(helmet({
 app.use((req, res, next) => shutdown.middleware(req, res, next));
 app.use(compression());
 app.use(createI18nMiddleware());
+app.use(guestRefusals); // a guest's refusals say why (lib/guest.js)
 const jsonBody = express.json({ limit: '100kb' });
 // The library import and the AI calls with photos parse their own, larger bodies.
 const OWN_BODY = new Set(['/api/songs/import', '/api/guides/ai/draft', '/api/events/plan/photo']);
@@ -141,12 +158,15 @@ const sendPage = createPageRenderer({ config, themeOf });
 app.use(createPwaRouter({ config, logger, sendPage, themeOf }));
 
 app.use(createSetupRouter({ db, config, logger, sendPage }));
-app.use(createAuthRouter({ db, auth, config, logger, live }));
+app.use(localSignInGuard(config));
+app.use(createAuthRouter({ db, auth, config, logger, live, account }));
+if (account) app.use(createAccountRouter({ db, auth, config, logger, live, sendPage, ...account }));
 app.use(createMeRouter({ db, auth, config, logger, live }));
 app.use(createSongsRouter({ db, auth, config, logger, live, storage }));
 app.use(createResurseRouter({ db, auth, logger, live }));
 app.use(createEventsRouter({ db, auth, logger, live, ai }));
 app.use(createBridgeRouter({ db, auth, logger, bridge }));
+app.use(createSvPanelRouter({ auth, svPanel }));
 app.use(createHomeRouter({ db, auth }));
 app.use(createTeamRouter({ db, auth, config, logger, live, email, invites }));
 app.use(createPositionsRouter({ db, auth, logger }));
@@ -194,6 +214,9 @@ assignmentHooks.onInvited = async ({ req, event, userIds }) => {
   const emailed = out.withoutPush ? await teamMail.withoutPush(req, out.userIds, 'invitation', (user, lang, baseUrl) => email.templates.invitation(lang, vars(user, lang, baseUrl))) : 0;
   return { sent: out.sent, withoutPush: out.withoutPush, emailed };
 };
+// A person created on their first sign-in with the church account: the church's owners are
+// told in the notifications centre (ACCOUNT-AUTOCREATE), never by email.
+accountHooks.onJoined = (user) => notifications.onJoined(user.admin_id, user).catch((err) => logger.error('joined notification failed', err));
 app.use(createNotificationsRouter({ auth, config, notifications }));
 app.use(createAnswerRouter({ db, logger, notifications }));
 app.use(createWhatsNewRouter({ auth }));

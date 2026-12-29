@@ -40,6 +40,10 @@ never implement a later stage early. Mockups: claude.ai design canvas
   - *member* — follow → "Vezi programul" before, "Urmărește live" during. (The
     separate "Repetiție" page was removed in November 2026: the programme, the song pages
     and the big lyrics cover it.)
+  - *guest* (Oaspete, December 2026, ROLE-GUEST) — below every role, no rights: someone
+    who came in with the church account and has no role yet. Reads the events, setlists,
+    songs and their own schedule, follows live; no team, guides or proposals. Enforced on the
+    server (`lib/guest.js`); see docs/ACCOUNT.md.
   Home card and event page, by role and state (planned / live): owner "Pornește live" /
   "Intră live"; presenter "Pregătește" (+ "Live") / "Intră live"; leader "Pregătește" (+
   "Versuri mari") / "Versuri mari"; operator "Pregătește" (+ "Pornește live") / "Consolă".
@@ -140,6 +144,8 @@ never implement a later stage early. Mockups: claude.ai design canvas
   where the projector was, so the screen never jumps to the new holder's place. The one who got
   it is asked: "Ai proiectorul. Proiecția continuă de unde a rămas: <X>" with *Continui de aici*
   (keeps it) or *Încep de unde eram: <Y>* (back to their own place; the screen follows).
+- **The follow page** shows the lyrics large and without chords, the key beside the title; the
+  line under the event says whom the phone follows, and every setting is in the "Aa" sheet.
 - **How a phone follows** is each person's own choice, on their follow page ("Pe telefonul
   meu: Urmărește live · Derulează liber", kept on the device); nobody sets it for the team
   (the `team.mode` command is still accepted but nothing reads it):

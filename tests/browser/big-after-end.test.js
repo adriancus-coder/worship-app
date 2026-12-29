@@ -78,7 +78,8 @@ module.exports = {
     await app.command({ type: 'worship.goto', itemId: G, step: 1 });
     const m = await signIn('member', { width: 375 });
     await m.goto(`${app.url}/events/${E}/follow`);
-    await m.waitForSelector('#big-open:not([hidden])');
+    await m.waitForSelector('#big-open:not([hidden])', { state: 'attached' });
+      await m.click('#options-open');
     await m.click('#big-open');
     await m.waitForSelector('dialog.big-lyrics[open]');
     await app.command({ type: 'worship.endItem' });

@@ -109,6 +109,36 @@
   mePromise.then((me) => renderViewAs(me));
   document.addEventListener('i18n:change', () => mePromise.then((me) => renderViewAs(me)));
 
+  // --- Oaspete (ROLE-GUEST): one line on every page while the person has no role ----------
+  // The server refuses everything a guest may not do (lib/guest.js); the pages hide those
+  // controls, and this says why.
+  const guestBar = el('p', { class: 'guest-bar', id: 'guest-bar', role: 'note', hidden: true });
+  body.prepend(guestBar);
+  function renderGuest(me) {
+    const guest = Boolean(me && me.user.role === 'guest');
+    guestBar.hidden = !guest;
+    body.classList.toggle('is-guest', guest);
+    if (guest) guestBar.textContent = `👋 ${t('team.guestNote')}`;
+  }
+  mePromise.then((me) => renderGuest(me));
+  document.addEventListener('i18n:change', () => mePromise.then((me) => renderGuest(me)));
+
+  // --- a demo church (DEMO-CHURCH): "Demo până la <data>" on every page -----------------
+  // The date comes from the church account; after it nobody of the church signs in.
+  const demoBar = el('p', { class: 'guest-bar demo-bar', id: 'demo-bar', role: 'note', hidden: true });
+  body.prepend(demoBar);
+  function renderDemo(me) {
+    const until = me && me.admin && /^\d{4}-\d{2}-\d{2}$/.test(me.admin.demoUntil || '') ? me.admin.demoUntil : null;
+    demoBar.hidden = !until;
+    if (!until) return;
+    const [y, m, d] = until.split('-').map(Number);
+    const date = new Intl.DateTimeFormat(window.I18N.lang === 'en' ? 'en-GB' : 'ro-RO', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
+      .format(new Date(Date.UTC(y, m - 1, d)));
+    demoBar.textContent = t('team.demoNote', { date });
+  }
+  mePromise.then((me) => renderDemo(me));
+  document.addEventListener('i18n:change', () => mePromise.then((me) => renderDemo(me)));
+
   // --- full-screen work pages: "← Ieși" only --------------------------------------------
 
   if (mode === 'exit') {
@@ -213,15 +243,15 @@
     // perm: the right that shows the row (lib/roles.js); roles: the roles that see it
     { id: 'media', href: '/media', key: 'shell.media', icon: 'media', perm: 'media' },
     { id: 'screens', href: '/screens', key: 'shell.screens', icon: 'screens', perm: 'screens' },
-    { id: 'guides', href: '/guides', key: 'shell.guides', icon: 'book', roles: ['owner', 'presenter', 'leader', 'operator', 'member'] },
+    { id: 'guides', href: '/guides', key: 'shell.guides', icon: 'book', roles: ['owner', 'presenter', 'leader', 'operator', 'member'] }, // not a guest (lib/guest.js)
     { id: 'settings', href: '/settings', key: 'shell.settings', icon: 'settings', perm: 'screens' }, // the owner (every right) and the projector's people
     // The platform owner only (the churches on this server).
     { id: 'platform', href: '/platform', key: 'shell.platform', icon: 'platform', roles: ['owner'], platform: true },
   ].map(pageRow);
   const accountLinks = [
-    { id: 'notifications', href: '/notifications', key: 'shell.notifications', icon: 'bell', badge: rowBadge, roles: ['owner', 'presenter', 'leader', 'operator', 'member'] },
-    { id: 'profile', href: '/profile', key: 'shell.profile', icon: 'team', roles: ['owner', 'presenter', 'leader', 'operator', 'member'] },
-    { id: 'password', href: '/change-password', key: 'shell.password', icon: 'password', roles: ['owner', 'presenter', 'leader', 'operator', 'member'] },
+    { id: 'notifications', href: '/notifications', key: 'shell.notifications', icon: 'bell', badge: rowBadge, roles: ['owner', 'presenter', 'leader', 'operator', 'member', 'guest'] },
+    { id: 'profile', href: '/profile', key: 'shell.profile', icon: 'team', roles: ['owner', 'presenter', 'leader', 'operator', 'member', 'guest'] },
+    { id: 'password', href: '/change-password', key: 'shell.password', icon: 'password', roles: ['owner', 'presenter', 'leader', 'operator', 'member', 'guest'] },
   ].map(pageRow);
   const pageLinks = [...navLinks, ...accountLinks];
 
@@ -286,15 +316,20 @@
     class: 'shell-row shell-logout',
     onclick: async () => {
       logout.disabled = true;
+      let next = '/login';
       try {
         // this phone's push subscription leaves the account: a signed-out phone gets no notices
         if ('serviceWorker' in navigator && 'PushManager' in window) {
           const sub = await navigator.serviceWorker.getRegistration('/').then((reg) => (reg ? reg.pushManager.getSubscription() : null)).catch(() => null);
           if (sub) await fetch('/api/push/subscriptions', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
         }
-        await fetch('/api/auth/logout', { method: 'POST' });
+        // signed in with the church account: the account session ends too (the answer's
+        // `redirect` is the account service's sign-out, which comes back to this app)
+        const res = await fetch('/api/auth/logout', { method: 'POST' });
+        const body = await res.json().catch(() => ({}));
+        if (typeof body.redirect === 'string' && /^https?:\/\//.test(body.redirect)) next = body.redirect;
       } finally {
-        window.location.replace('/login');
+        window.location.replace(next);
       }
     },
   }, icon('logout'), logoutLabel);
@@ -420,6 +455,8 @@
 
   function render(me) {
     for (const item of links) item.label.textContent = t(`nav.${item.id}`);
+    // a guest does not see the team (lib/guest.js): no Echipa on the bar
+    for (const item of links) if (item.id === 'team') item.link.parentElement.hidden = Boolean(me && me.user.role === 'guest');
     nav.setAttribute('aria-label', t('nav.label'));
     moreLabel.textContent = t('shell.more');
     closeButton.setAttribute('aria-label', t('shell.close'));

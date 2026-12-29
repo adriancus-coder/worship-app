@@ -12,10 +12,15 @@
     <p id="status" class="muted" role="status" aria-live="polite" data-i18n="events.loading"></p>
 
     <div id="follow" hidden>
-      <header class="follow-head">
+      <!-- "← Ieși" (public/shell.js) joins this row when the page shows -->
+      <header class="follow-head" id="follow-head">
         <p class="follow-event"><span id="event-name"></span> <span id="event-status" class="pill"></span></p>
-        <p id="connection" class="connection" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="connection-text"></span></p>
+        <button type="button" class="secondary follow-options-open" id="options-open" aria-haspopup="dialog" data-i18n-aria-label="follow.options"><span aria-hidden="true">Aa</span></button>
       </header>
+      <div class="follow-where">
+        <p id="connection" class="connection" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="connection-text"></span><span id="following"></span></p>
+        <p id="position" class="rehearse-position" aria-live="polite"></p>
+      </div>
       <div id="live-bar" class="live-bar" hidden>
         <p id="live-bar-text" aria-live="polite"></p>
         <button type="button" class="secondary" id="go-live" data-i18n="follow.goLive"></button>
@@ -29,39 +34,12 @@
         <button type="button" class="secondary" id="wake-hint-close" data-i18n="follow.wakeHintClose"></button>
       </p>
 
-      <!-- split (the operator runs the projector on its own): whom this phone follows -->
-      <div id="follow-source-row" class="follow-source-row" hidden>
-        <span id="follow-source-label" class="follow-source-label" data-i18n="follow.sourceLabel"></span>
-        <div class="choice-group follow-source" id="follow-source" role="group" aria-labelledby="follow-source-label">
-          <button type="button" data-source="worship" aria-pressed="false"></button>
-          <button type="button" data-source="projector" aria-pressed="false"></button>
+      <!-- the slide and, while a finger drags it, its neighbours (public/follow.js) -->
+      <div class="slide-window">
+        <div class="slide-track" id="slide-track">
+          <article id="slide" class="rehearse-slide follow-slide"></article>
         </div>
       </div>
-
-      <!-- how THIS phone follows (its own choice, kept on the device): with live, or freely -->
-      <div id="follow-mode-row" class="follow-source-row follow-mode-row" hidden>
-        <span id="follow-mode-label" class="follow-source-label" data-i18n="follow.modeLabel"></span>
-        <div class="choice-group follow-source follow-mode" id="follow-mode" role="group" aria-labelledby="follow-mode-label">
-          <button type="button" data-mode="follow" aria-pressed="false" data-i18n="live.modes.follow"></button>
-          <button type="button" data-mode="free" aria-pressed="false" data-i18n="live.modes.free"></button>
-        </div>
-      </div>
-
-      <div class="rehearse-bar">
-        <p id="position" class="rehearse-position" aria-live="polite"></p>
-        <div class="rehearse-tools">
-          <span data-notation-switch></span>
-          <button type="button" class="secondary" id="text-only" aria-pressed="false" data-i18n="song.textOnly" hidden></button>
-          <button type="button" class="secondary" id="whole-song" data-icon="follow" data-i18n="arrange.readOnlyButton" hidden></button>
-          <button type="button" class="secondary big-open" id="big-open" data-icon="expand" aria-keyshortcuts="F" data-i18n="big.open" hidden></button>
-          <div class="size-tools" role="group" data-i18n-aria-label="rehearse.textSize">
-            <button type="button" class="secondary icon-button" id="text-smaller" data-i18n-aria-label="rehearse.textSmaller"><span aria-hidden="true">A−</span></button>
-            <button type="button" class="secondary icon-button" id="text-larger" data-i18n-aria-label="rehearse.textLarger"><span aria-hidden="true">A+</span></button>
-          </div>
-        </div>
-      </div>
-
-      <article id="slide" class="rehearse-slide follow-slide"></article>
       <div id="proposals"></div>
       <div id="manual-nav" class="live-nav manual-nav" role="group" data-i18n-aria-label="follow.navLabel" hidden>
         <button type="button" class="secondary" id="manual-prev" data-i18n="live.prev"></button>
@@ -72,6 +50,48 @@
         <ol id="jump-list"></ol>
       </nav>
       <button type="button" class="back-live" id="back-live" hidden data-i18n="follow.back"></button>
+
+      <!-- "Aa": how this phone shows and follows; everything here is this phone's own choice -->
+      <dialog id="options" class="follow-options" aria-labelledby="options-title">
+        <div class="follow-options-body">
+          <div class="follow-options-head">
+            <h2 id="options-title" data-i18n="follow.options"></h2>
+            <button type="button" class="follow-options-done" id="options-close" data-i18n="follow.optionsDone"></button>
+          </div>
+          <div class="follow-options-views">
+            <button type="button" class="secondary big-open" id="big-open" data-icon="expand" aria-keyshortcuts="F" data-i18n="big.open" hidden></button>
+            <button type="button" class="secondary" id="whole-song" data-icon="follow" data-i18n="arrange.readOnlyButton" hidden></button>
+          </div>
+          <div class="follow-options-line">
+            <span class="follow-options-label" data-i18n="rehearse.textSize"></span>
+            <div class="size-tools" role="group" data-i18n-aria-label="rehearse.textSize">
+              <button type="button" class="secondary icon-button" id="text-smaller" data-i18n-aria-label="rehearse.textSmaller"><span aria-hidden="true">A−</span></button>
+              <button type="button" class="secondary icon-button" id="text-larger" data-i18n-aria-label="rehearse.textLarger"><span aria-hidden="true">A+</span></button>
+            </div>
+          </div>
+          <!-- split (the operator runs the projector on its own): whom this phone follows -->
+          <div id="follow-source-row" class="follow-options-row" hidden>
+            <span id="follow-source-label" class="follow-options-label" data-i18n="follow.sourceLabel"></span>
+            <div class="choice-group" id="follow-source" role="group" aria-labelledby="follow-source-label">
+              <button type="button" data-source="worship" aria-pressed="false"></button>
+              <button type="button" data-source="projector" aria-pressed="false"></button>
+            </div>
+          </div>
+          <!-- with live, or freely -->
+          <div id="follow-mode-row" class="follow-options-row" hidden>
+            <span id="follow-mode-label" class="follow-options-label" data-i18n="follow.modeLabel"></span>
+            <div class="choice-group" id="follow-mode" role="group" aria-labelledby="follow-mode-label">
+              <button type="button" data-mode="follow" aria-pressed="false" data-i18n="live.modes.follow"></button>
+              <button type="button" data-mode="free" aria-pressed="false" data-i18n="live.modes.free"></button>
+            </div>
+          </div>
+          <!-- how the song's key is written: G or Sol -->
+          <div class="follow-options-row">
+            <span class="follow-options-label" data-i18n="follow.keyNotation"></span>
+            <span data-notation-switch></span>
+          </div>
+        </div>
+      </dialog>
     </div>
   </main>
   <script src="/socket.io/socket.io.js"></script>
@@ -80,7 +100,6 @@
   <script src="/sections.js"></script>
   <script src="/page.js"></script>
   <script src="/notation.js"></script>
-  <script src="/text-only.js"></script>
   <script src="/shell.js"></script>
   <script src="/song-render.js"></script>
   <script src="/positions.js"></script>

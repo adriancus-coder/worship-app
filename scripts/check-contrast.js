@@ -86,6 +86,7 @@ const PAIRS = [
   ['board-letter-muted', 'board', TEXT, 'home board: hints, labels, other items'],
   ['board-letter-muted', 'board-groove', TEXT, 'home board: hints over a groove'],
   ['on-plate', 'plate', TEXT, 'home card: the key pills'],
+  ['on-selected', 'selected-fill', TEXT, 'the selected option in "Aa"'],
   ['text-muted', 'board', TEXT, 'home board: muted text'],
   ['accent-text', 'board', TEXT, 'home board: the open song, guides'],
   ['error', 'board', TEXT, 'home board: someone said no'],

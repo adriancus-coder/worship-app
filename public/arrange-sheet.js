@@ -14,7 +14,8 @@
 //   ARRANGE_SHEET.open({ title, song: { sections, song_key }, codes, defaultCodes,
 //     transpose, readOnly, onApply({ codes, transpose, isDefault }) })
 //   readOnly (the team): the whole song in the event's order, no controls.
-//   ARRANGE_SHEET.openForItem(item, { readOnly, onApply })   // an event's song item
+//   chords: false: the lyrics never with chords, and no "Doar text" (the follow page).
+//   ARRANGE_SHEET.openForItem(item, { readOnly, chords, onApply })   // an event's song item
 //   ARRANGE_SHEET.saveToEvent(eventId, itemId, result)       // saves at once (live pages)
 //
 // The list logic below is pure and shared with scripts/test-lib.js.
@@ -102,7 +103,7 @@
   // goTo: the live pages' "Mergi la cântare" (tapping a song there opens this sheet).
   // transposable: false (the song page's "Cum se cântă") leaves out the key row; kicker: the
   // small line over the title (a text key).
-  function open({ title, song, codes, defaultCodes, transpose = 0, readOnly = false, canSetKey = false, goTo = null, onApply, transposable = true, kicker = null }) {
+  function open({ title, song, codes, defaultCodes, transpose = 0, readOnly = false, canSetKey = false, goTo = null, onApply, transposable = true, kicker = null, chords = true }) {
     const { el } = window.PAGE;
     const { t } = window.I18N;
     const labels = SECTIONS.sectionLabels(song.sections, t);
@@ -113,7 +114,7 @@
       pending: null, // "+ C" tapped on the order panel: C waits for the row it goes after
       transpose: clampTranspose(transpose),
       tab: readOnly ? 'flow' : 'order',
-      textOnly: readTextOnly(),
+      textOnly: !chords || readTextOnly(),
     };
 
     const dialog = el('dialog', { class: `preview-dialog arrange-sheet${readOnly ? ' read-only' : ''}`, 'aria-labelledby': 'arrange-title' });
@@ -278,7 +279,7 @@
       panels.flow.replaceChildren(
         el('div', { class: 'arrange-panel-head' },
           el('h3', { id: 'arrange-flow-h', text: t(readOnly ? 'arrange.flowReadOnly' : 'arrange.flow') }),
-          readOnly ? el('div', { class: 'arrange-tools' }, window.NOTATION.createSwitch(), textOnlyToggle()) : null),
+          readOnly ? el('div', { class: 'arrange-tools' }, window.NOTATION.createSwitch(), chords ? textOnlyToggle() : null) : null),
         el('p', { class: 'muted arrange-flow-codes', text: order.map((x) => x.code).join(' · ') || t('arrange.empty') }),
         el('div', { class: 'arrange-flow-sections' }, sectionsBlock(sections, order.map((x) => x.index), 4)));
     }
@@ -398,7 +399,7 @@
 
   // Opens the sheet for a song item of an event (its song from the library; codes and key
   // from the item). readOnly: the team's view. Resolves false when the song cannot load.
-  async function openForItem(item, { readOnly = false, goTo = null, onApply } = {}) {
+  async function openForItem(item, { readOnly = false, chords = true, goTo = null, onApply } = {}) {
     const { api, canEdit } = window.PAGE;
     if (!item || item.type !== 'song' || !item.songId) return false;
     const [res, me] = await Promise.all([api(`/api/songs/${item.songId}`).catch(() => null), readOnly ? null : api('/api/auth/me').catch(() => null)]);
@@ -409,7 +410,7 @@
       : (item.arrangementResolved || []).map((r) => r.code);
     open({
       title: item.title || song.title, song, codes: codes.length ? codes : defaults, defaultCodes: defaults, transpose: item.transpose || 0,
-      readOnly, goTo, onApply, canSetKey: Boolean(me && me.ok && canEdit(me.body)),
+      readOnly, chords, goTo, onApply, canSetKey: Boolean(me && me.ok && canEdit(me.body)),
     });
     return true;
   }

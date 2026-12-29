@@ -33,6 +33,7 @@
 //   standalone: true      a page with its own place (the home card's programme): no live
 //                         snapshot, no status line; position() is that place, the view
 //                         behaves as live.
+//   chords: false         never with chords, and no "Doar text" (the follow page).
 //   loadSong(item)        the page's own song loader (its cache, offline too).
 
 (function () {
@@ -63,10 +64,10 @@
   // every second while the view is open.
   // onClose(): after the view closed (the leader goes back to the event page); fullPage() with
   // showFullPage() -> true adds a small "Pagina completă" tool (the leader's way to the page).
-  function create({ api, eventId, position, commands, connection, drivesProjector = () => false, extraStatus = () => '', member = null, standalone = false, loadSong: pageLoadSong = null, onClose = null, fullPage = null, compactPage = null, showFullPage = () => false, audio = null }) {
+  function create({ api, eventId, position, commands, connection, drivesProjector = () => false, extraStatus = () => '', member = null, standalone = false, loadSong: pageLoadSong = null, onClose = null, fullPage = null, compactPage = null, showFullPage = () => false, audio = null, chords = true }) {
     const { el } = window.PAGE;
     const { t } = window.I18N;
-    const state = { snap: null, items: [], scale: Number(stored(SCALE_KEY, '1')) || 1, textOnly: !window.CHORDS.SHOWN || stored(TEXT_ONLY_KEY, '0') === '1', songs: new Map(), setlistKey: null, renderId: 0,
+    const state = { snap: null, items: [], scale: Number(stored(SCALE_KEY, '1')) || 1, textOnly: !chords || !window.CHORDS.SHOWN || stored(TEXT_ONLY_KEY, '0') === '1', songs: new Map(), setlistKey: null, renderId: 0,
       whole: false }; // "Toată cântarea": the whole song instead of the one section
     let dialog = null;
     let wakeLock = null;
@@ -103,7 +104,7 @@
       parts.status = el('div', { class: 'big-status' }, parts.statusText, parts.extra, parts.clock);
       // The time and the elapsed time (public/live-clock.js), for the position this view drives.
       parts.liveClock = window.LIVE_CLOCK.create(parts.clock, { t });
-      parts.textOnly = el('button', { type: 'button', class: 'secondary big-tool text-only-toggle', 'aria-pressed': 'false', onclick: () => setTextOnly(!state.textOnly) });
+      parts.textOnly = el('button', { type: 'button', class: 'secondary big-tool text-only-toggle', hidden: !chords, 'aria-pressed': 'false', onclick: () => setTextOnly(!state.textOnly) });
       parts.smaller = el('button', { type: 'button', class: 'secondary big-tool', text: 'A−', onclick: () => setScale(-SCALE.step) });
       parts.larger = el('button', { type: 'button', class: 'secondary big-tool', text: 'A+', onclick: () => setScale(SCALE.step) });
       parts.full = fullPage ? el('button', { type: 'button', class: 'secondary big-tool big-full', 'data-icon': 'more', hidden: true, onclick: () => fullPage() }) : null;
@@ -247,7 +248,7 @@
       if (window.TEXT_ONLY) window.TEXT_ONLY.set(value); // the page's other views follow
       render();
     }
-    document.addEventListener('textonly:change', (event) => { if (event.detail !== state.textOnly) { state.textOnly = event.detail; render(); } });
+    document.addEventListener('textonly:change', (event) => { if (chords && event.detail !== state.textOnly) { state.textOnly = event.detail; render(); } });
 
     // The largest font size at which the text fits the body, then the user's A−/A+ factor.
     // Text-only lyrics follow the projector's rule (public/lyrics-fit.js): no wrapping while

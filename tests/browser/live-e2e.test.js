@@ -53,9 +53,7 @@ module.exports = {
     }), E);
     check(forced.ok === false && forced.code === 'forbidden', 'a member socket command is refused', forced);
 
-    await mp.click('#text-only');
-    check(await mp.locator('#slide .chord-line').count() === 0, '"Doar text" hides the chords');
-    await mp.click('#text-only');
+    check(await mp.locator('#slide .chord-line').count() === 0, 'the follow page shows no chords');
 
     // The current song removed from the setlist during live: everyone moves to the next item.
     const ev = (await app.api(app.cookies.owner, 'GET', `/api/events/${E}`)).body;

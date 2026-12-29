@@ -154,6 +154,10 @@ function createPasskeysRouter({ db, auth, config, logger, live, invites }) {
     }
     limiter.reset(ip);
     store.used(known.id, result.counter);
+    if (auth.demoEndedFor(known.admin_id)) {
+      logger.info(`Passkey login refused for user #${known.user_id}: the demo of admin #${known.admin_id} ended`);
+      return res.status(403).json({ code: 'demoEnded', error: req.t('errors.demoEnded') });
+    }
     // Signing in with a passkey means staying signed in on this device (as "Ține-mă minte").
     const locale = signIn(req, res, { id: known.user_id, admin_id: known.admin_id, locale: known.locale, theme: known.theme }, { remember: req.body.remember !== false });
     logger.info(`User #${known.user_id} logged in with a passkey (admin #${known.admin_id})`);

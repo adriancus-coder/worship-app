@@ -32,9 +32,11 @@ function createInvitesRouter({ db, auth, config, logger, live, email, invites })
     next();
   };
 
-  // What the login page needs to know: whether "Ai uitat parola?" can do anything.
+  // What the login page needs to know: whether "Ai uitat parola?" can do anything, whether
+  // "Intră cu contul bisericii" is offered (docs/ACCOUNT.md) and whether today's sign-in
+  // (password, passkey) is still on next to it.
   router.get('/api/auth/features', noStore, (req, res) => {
-    res.json({ emailEnabled: email.enabled });
+    res.json({ emailEnabled: email.enabled && config.LOCAL_SIGNIN, accountSignIn: Boolean(config.ACCOUNT), localSignIn: config.LOCAL_SIGNIN });
   });
 
   // "Ai uitat parola?": the same answer whether the account exists or not.

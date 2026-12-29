@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="{{LANG}}" data-app-name="{{APP_NAME}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141318">
+  <title data-i18n="account.noAccess.pageTitle">{{APP_NAME}}</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- The church account sign-in ended without access (routes/account.js): why, and the ways on. -->
+  <header class="topbar">
+    <div class="lang-switch" role="group" aria-label="Limbă / Language">
+      <button type="button" data-lang="ro" lang="ro" aria-pressed="false">RO</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main>
+    <h1 data-i18n="account.noAccess.heading"></h1>
+    <p id="reason" role="alert" data-i18n="account.noAccess.unknown"></p>
+    <div class="no-access-actions">
+      <a class="button" href="/auth/switch" data-icon="login" data-i18n="account.noAccess.switch"></a>
+      <a class="button secondary" href="/login" data-icon="undo" data-i18n="account.noAccess.back"></a>
+    </div>
+  </main>
+  <script src="/i18n.js"></script>
+  <script src="/no-access.js"></script>
+</body>
+</html>
