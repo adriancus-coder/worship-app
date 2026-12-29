@@ -35,7 +35,7 @@
 
 (function (root) {
   const shared = typeof module === 'object' && module.exports;
-  const { stripChords, toNotation, renderContent } = shared ? require('./chords.js') : root.CHORDS;
+  const { stripChords, toNotation, renderContent, SHOWN } = shared ? require('./chords.js') : root.CHORDS;
   const { normalize: normalizeClock } = shared ? require('./clock.js') : root.CLOCK;
   const DEFAULT_SAFE_MARGIN = 5; // % of each edge (lib/admin-settings.js safe_margin)
   const DEFAULT_FIT_MIN = 60; // lyrics auto-fit: % of the maximum size below which lines may wrap
@@ -76,7 +76,7 @@
         const section = entry && song.sections.find((s) => s.id === entry.sectionId);
         if (!section) return { kind: 'black' };
         const key = songKey && step === 0 && song.key ? { key: { text: toNotation(song.key, songKey.notation), position: songKey.position, scale: songKey.scale } } : {};
-        const chorded = chords ? { chorded: chordedLines(section.content, chords) } : {};
+        const chorded = chords && SHOWN ? { chorded: chordedLines(section.content, chords) } : {};
         return { kind: 'lyrics', lines: lyricLines(section.content), ...key, ...chorded };
       }
       case 'verse':

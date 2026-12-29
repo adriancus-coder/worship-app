@@ -9,6 +9,7 @@ const { layoutAudit } = require('./harness');
 
 module.exports = {
   name: 'chord-diagrams',
+  app: { env: { SHOW_CHORDS: '1' } }, // the chords are hidden by default (chords-hidden.test.js)
   timeout: 180000,
   async run({ app, signIn, check }) {
     const { songs, eventId: E } = app.seed;

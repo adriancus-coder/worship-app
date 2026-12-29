@@ -27,9 +27,9 @@
 
   let song = null;
   let canSetKey = false;
-  let textOnly = false;
+  let textOnly = !window.CHORDS.SHOWN;
   try {
-    textOnly = window.localStorage.getItem(TEXT_ONLY_KEY) === '1';
+    textOnly = !window.CHORDS.SHOWN || window.localStorage.getItem(TEXT_ONLY_KEY) === '1';
   } catch (err) {
     // Storage can be unavailable (private mode); the toggle still works for this page.
   }

@@ -82,6 +82,7 @@
   const TEXT_ONLY_KEY = 'wa_text_only'; // the same choice as the song page and the big lyrics
 
   function readTextOnly() {
+    if (!CHORDS.SHOWN) return true;
     try {
       return window.localStorage.getItem(TEXT_ONLY_KEY) === '1';
     } catch (err) {

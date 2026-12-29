@@ -16,6 +16,7 @@ const tool = (name) => { try { execFileSync('which', [name], { stdio: 'pipe' });
 
 module.exports = {
   name: 'print-song',
+  app: { env: { SHOW_CHORDS: '1' } }, // the chords are hidden by default (chords-hidden.test.js)
   async run({ app, signIn, check }) {
     const { songs } = app.seed;
     const owner = app.cookies.owner;

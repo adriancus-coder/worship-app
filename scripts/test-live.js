@@ -4,6 +4,9 @@
 // handshake auth, room visibility, ordered versions for every client, roles, stale
 // versions, setlist clamping, reconnects and a clean server restart. No external network.
 
+// The chords the app keeps but hides (public/chords.js SHOWN) are tested with them shown.
+process.env.SHOW_CHORDS = '1';
+
 const assert = require('assert');
 const fs = require('fs');
 const net = require('net');

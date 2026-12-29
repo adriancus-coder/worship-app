@@ -11,7 +11,7 @@ const FIXTURES = path.join(__dirname, 'fixtures');
 
 module.exports = {
   name: 'resurse-chords',
-  app: { preload: [path.join(FIXTURES, 'mock-resurse.js')] },
+  app: { env: { SHOW_CHORDS: '1' }, preload: [path.join(FIXTURES, 'mock-resurse.js')] },
   timeout: 180000,
   async run({ app, signIn, check }) {
     const p = await signIn('owner', { width: 1024, lang: 'ro' });

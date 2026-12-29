@@ -108,7 +108,7 @@
         parts.push(item.song.sectionCount === 1 ? t('setlist.sectionCountOne') : t('setlist.sectionCount', { n: item.song.sectionCount }));
       }
       if (item.song && (item.song.audioMediaId || item.song.audioUrl)) parts.push(t('library.audioTag')); // a backing track
-      if (item.chords === false) parts.push(t('options.chordsOff').toLowerCase()); // the team sees lyrics only
+      if (window.CHORDS.SHOWN && item.chords === false) parts.push(t('options.chordsOff').toLowerCase()); // the team sees lyrics only
       if (item.who) parts.push(item.who); // "Cine cântă" (or the Sunday school's mark)
     } else if (item.type === 'verse' && item.body) {
       parts.push(item.body.split('\n')[0].slice(0, 60));

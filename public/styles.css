@@ -292,6 +292,9 @@ a { color: var(--accent-text); }
 .message.success { color: var(--success); }
 
 [hidden] { display: none !important; }
+/* Chords hidden in the app (public/chords.js SHOWN; the server's SHOW_CHORDS=1 puts
+   <html data-chords="1"> on the pages): their controls are out of sight everywhere. */
+:root:not([data-chords]) :is(#text-only, .text-only-toggle, .arrange-text-only, .chords-toggle, .chords-check, .key-chords-note, .chords-settings, .preview-chords, .result-kind) { display: none !important; }
 
 /* --- song library ------------------------------------------------------- */
 

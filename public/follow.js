@@ -56,7 +56,7 @@
     }
   }
 
-  state.textOnly = stored(TEXT_ONLY_KEY) === '1';
+  state.textOnly = !window.CHORDS.SHOWN || stored(TEXT_ONLY_KEY) === '1';
   state.mode = stored(MODE_KEY) === 'free' ? 'free' : 'follow';
   const savedScale = Number(stored(SCALE_KEY));
   if (savedScale >= SCALE.min && savedScale <= SCALE.max) state.scale = savedScale;

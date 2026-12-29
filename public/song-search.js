@@ -370,7 +370,7 @@
       if (existing) {
         const imported = row && row.kind === 'imported';
         return [
-          el('span', { class: `row-state${imported ? ' success' : ''}`, text: t(imported ? (row.withChords ? 'online.importedChords' : 'online.importedShort') : 'online.exists') }),
+          el('span', { class: `row-state${imported ? ' success' : ''}`, text: t(imported ? (row.withChords && window.CHORDS.SHOWN ? 'online.importedChords' : 'online.importedShort') : 'online.exists') }),
           el('a', { class: 'button secondary', href: `/songs/${existing}`, 'data-icon': 'jump', text: t('online.open'), 'aria-label': t('online.openSongTitle', { title: item.title }) }),
         ];
       }

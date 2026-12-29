@@ -2,6 +2,9 @@
 
 // Plain-node tests for the shared helpers (no framework). Run by npm run check.
 
+// The chords the app keeps but hides (public/chords.js SHOWN) are tested with them shown.
+process.env.SHOW_CHORDS = '1';
+
 const assert = require('assert');
 const { normalizeForSearch, elisionVariants, titleMatches, lyricsMatches, searchSongs } = require('../lib/search');
 const chords = require('../lib/chords');
@@ -21,6 +24,27 @@ function test(name, fn) {
 }
 
 const q = normalizeForSearch;
+
+test('chords hidden by default: SHOW_CHORDS=1 shows them, the projector frame has the words alone', () => {
+  const { execFileSync } = require('child_process');
+  const script = "const C = require('./public/chords.js'); const F = require('./public/frames.js'); process.stdout.write(JSON.stringify([C.SHOWN, F.lyricLines('[G]Ne ridici')]));";
+  const run = (value) => JSON.parse(execFileSync(process.execPath, ['-e', script], { cwd: require('path').join(__dirname, '..'), env: { ...process.env, SHOW_CHORDS: value } }));
+  assert.deepStrictEqual(run(''), [false, ['Ne ridici']]);
+  assert.deepStrictEqual(run('1'), [true, ['Ne ridici']]);
+});
+
+test('keepChords: text edited without seeing the chords keeps them', () => {
+  const song = '[G]Ne ridici din [D]noaptea grea\n[G] [D]\n[Em]Tu ești [C]lumina mea';
+  const words = chords.stripChords(song);
+  assert.strictEqual(chords.keepChords(song, words), song, 'nothing changed');
+  assert.strictEqual(chords.keepChords(song, words.replace('noaptea', 'lunga noapte')), song.replace('noaptea', 'lunga noapte'), 'a word changed after a chord');
+  assert.strictEqual(chords.keepChords(song, `Rând nou\n${words}`), `Rând nou\n${song}`, 'a line added');
+  assert.strictEqual(chords.keepChords(song, 'Tu ești lumina mea'), '[G] [D]\n[Em]Tu ești [C]lumina mea', 'a line removed');
+  assert.strictEqual(chords.keepChords(song, 'Cu totul altceva\nTu ești lumina mea').split('\n')[0], 'Cu totul altceva', 'a rewritten line has no chords');
+  assert.strictEqual(chords.stripChords(chords.keepChords(song, 'Ne ridici\n\nTu ești lumina Ta')), 'Ne ridici\n\nTu ești lumina Ta', 'the words are always the edited ones');
+  assert.strictEqual(chords.keepChords(song, ''), '');
+  assert.strictEqual(chords.keepChords('Fără acorduri', 'Fără acorduri aici'), 'Fără acorduri aici');
+});
 
 // --- search ---------------------------------------------------------------
 

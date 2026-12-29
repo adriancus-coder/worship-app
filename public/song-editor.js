@@ -19,7 +19,7 @@
 (function () {
   const { el } = window.PAGE;
   const { t } = window.I18N;
-  const { chordsOverLyricsToInline } = window.CHORDS;
+  const { chordsOverLyricsToInline, stripChords, keepChords, SHOWN } = window.CHORDS;
   const { SECTION_TYPES, SONG_KEYS, sectionLabels } = window.SECTIONS;
 
   const emptySection = () => ({ type: 'verse', label: '', content: '', note: '' });
@@ -170,17 +170,22 @@
           onchange: (event) => { section.type = event.target.value; refreshLabels(); changed(); },
         }, SECTION_TYPES.map((type) => el('option', { value: type, text: t(`songs.sectionTypes.${type}`) })));
         typeSelect.value = section.type;
+        // Chords hidden in the app: the field has the words alone; the stored chords are put back
+        // behind every edit (CHORDS.keepChords, always from the text the section came with).
+        let source = section.content;
+        const words = SHOWN ? source : stripChords(source);
         const content = el('textarea', {
-          id: `${id}-content`, class: 'mono', rows: rowsFor(section.content), spellcheck: 'false', autocapitalize: 'sentences',
-          'aria-describedby': `${id}-content-hint`, value: section.content,
-          oninput: (event) => { section.content = event.target.value; changed(); },
+          id: `${id}-content`, class: SHOWN ? 'mono' : 'lyrics-field', rows: rowsFor(words), spellcheck: 'false', autocapitalize: 'sentences',
+          'aria-describedby': `${id}-content-hint`, value: words,
+          oninput: (event) => { section.content = SHOWN ? event.target.value : keepChords(source, event.target.value); changed(); },
           // Pasted "chord line above lyric line" text becomes inline ChordPro; a label-only
           // first line ("Refren:") that the section type already says is dropped.
           onblur: (event) => {
             const converted = window.SECTIONS.stripLeadingLabel(chordsOverLyricsToInline(event.target.value), section.type);
             if (converted !== event.target.value) {
-              event.target.value = converted;
-              section.content = converted;
+              event.target.value = SHOWN ? converted : stripChords(converted);
+              if (stripChords(converted) !== converted) source = converted; // pasted with chords: those now
+              section.content = SHOWN ? converted : keepChords(source, stripChords(converted));
               changed();
             }
           },
