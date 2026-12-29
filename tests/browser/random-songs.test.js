@@ -48,8 +48,8 @@ module.exports = {
     await p.click('[data-add="ideas"]'); // the ideas box opens from the "Altele" menu
     await p.waitForSelector('#ideas-list .ideas-row');
     const ideas = await p.evaluate(() => ({ rows: document.querySelectorAll('#ideas-list .ideas-row').length, first: document.querySelector('#ideas-list .ideas-row .ideas-title').textContent }));
-    const programme = await p.$$eval('#items > li', (l) => l.map((li) => li.textContent));
-    check(ideas.rows > 0 && ideas.rows <= 10 && !programme.some((x) => x.includes(ideas.first.split(' · ')[0])), 'the ideas: songs not in the programme', ideas);
+    const programme = await p.$$eval('#items > li .item-title', (l) => l.map((x) => x.textContent.trim())); // whole titles: "Aleatoriu 1" is also inside "Aleatoriu 12"
+    check(ideas.rows > 0 && ideas.rows <= 10 && programme.length >= 10 && !programme.includes(ideas.first.split(' · ')[0]), 'the ideas: songs not in the programme', ideas);
     const a = await layoutAudit(p, '#ideas');
     check(!a.overflow && !a.small.length, 'the ideas 1024: no overflow, targets >= 44 px', a);
     const n = await p.$$eval('#items > li', (l) => l.length);

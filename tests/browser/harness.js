@@ -228,7 +228,9 @@ async function signIn(ctx, role, { width = 1024, height, lang = 'ro', touch = wi
   await page.fill('[name=password]', PASSWORD);
   await page.click('button[type=submit]');
   await page.waitForURL('**/app');
-  await page.request.put(`${ctx.app.url}/api/me/locale`, { data: { locale: lang } });
+  // Playwright keeps its connections open between contexts; the server closes one idle for 5 s, and
+  // a request sent just then gets ECONNRESET (the only error maxRetries repeats).
+  await page.request.put(`${ctx.app.url}/api/me/locale`, { data: { locale: lang }, maxRetries: 2 });
   page.touch = touch;
   ctx.pages.push(page);
   return page;

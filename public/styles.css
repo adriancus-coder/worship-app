@@ -7,35 +7,37 @@
   --font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Colour tokens (dark theme, the default). Every colour in the app goes through these;
      [data-theme="light"] below redefines them. The projector tokens never change. */
-  --background: #10211b;
-  --surface: #1b332a;
-  --surface-2: #26443a;
-  --border: #3a5b4e;
-  --text: #f1f6f3;
-  --text-muted: #a9c0b5;
-  --accent-fill: #ffe94a;     /* the marker: a song's key, what is on now, counts */
-  --on-accent: #12352b;       /* text on the marker */
+  --background: #0f1729;
+  --surface: #1a253d;
+  --surface-2: #263453;
+  --border: #3b4b6e;
+  --text: #f2f5fb;
+  --text-muted: #a9b6d0;
+  --accent-fill: #efc25a;     /* the gold marker: the open song's key, what is on now, counts */
+  --on-accent: #14213d;       /* text on the marker */
+  --key-fill: #263453;        /* a song's key in a list: quiet, so the gold stays for what is on now */
+  --on-key: #c9d8f8;
   --paper: #ffffff;           /* printing: the sheet */
   --ink: #000000;             /* printing: the text */
   --ink-rule: #999999;        /* printing: light lines */
-  --accent-text: #bfe3d0;     /* accent-coloured text and links on the background */
-  --accent-line: #ffe94a;
-  --action-fill: #f1f6f3;
-  --on-action: #12352b;
-  --select-fill: #3f6455;
+  --accent-text: #b4caf5;     /* accent-coloured text and links on the background */
+  --accent-line: #efc25a;
+  --action-fill: #c3d4f7;
+  --on-action: #14213d;
+  --select-fill: #36507f;
   --on-select: #ffffff;
-  --accent-soft: #26443a;     /* the current item's background */
-  --focus: #ffe94a;
-  --scrollbar-thumb: #3f6052;
-  --scrollbar-thumb-hover: #5d8171;
+  --accent-soft: #263453;     /* the current item's background */
+  --focus: #efc25a;
+  --scrollbar-thumb: #40527a;
+  --scrollbar-thumb-hover: #6077a5;
   --success: #8fd9a5;
   --warning: #f5c26b;
   --error: #ff9d8f;
-  --on-status: #10211b;       /* text on a success / warning / error fill (the team's answers) */
+  --on-status: #0f1729;       /* text on a success / warning / error fill (the team's answers) */
   --maybe-fill: #f5c26b;      /* the "Poate" circle: a light yellow in both themes (warning text stays readable) */
-  --on-maybe: #10211b;
-  --chord: #ffe94a;
-  --worship: #6cb4ff;         /* the team (worship) position */
+  --on-maybe: #0f1729;
+  --chord: #b4caf5;
+  --worship: #7db8ff;         /* the team (worship) position */
   --overlay: rgba(0, 0, 0, 0.6);
   --shadow: rgba(0, 0, 0, 0.5);
   --shadow-soft: rgba(0, 0, 0, 0.45);
@@ -44,22 +46,22 @@
   --on-live: #fff;
   --danger-fill: #b3261e;
   --on-danger: #fff;
-  --type-song: #a9c0b5;
-  --type-verse: #a9c0b5;
-  --type-video: #a9c0b5;
-  --type-announcement: #a9c0b5;
-  --type-sermon: #a9c0b5;
-  --type-prayer: #a9c0b5;
-  --type-other: #a9c0b5;
+  --type-song: #a9b6d0;
+  --type-verse: #a9b6d0;
+  --type-video: #a9b6d0;
+  --type-announcement: #a9b6d0;
+  --type-sermon: #a9b6d0;
+  --type-prayer: #a9b6d0;
+  --type-other: #a9b6d0;
   /* Home, "standard": a clean card, the keys as soft pills. */
-  --board: #10211b;
-  --board-groove: #1b332a;
-  --board-rule: #26443a;
-  --board-frame: #10211b;
-  --board-letter: #f1f6f3;
-  --board-letter-muted: #a9c0b5;
-  --plate: #ffe94a;
-  --on-plate: #12352b;
+  --board: #0f1729;
+  --board-groove: #1a253d;
+  --board-rule: #263453;
+  --board-frame: #0f1729;
+  --board-letter: #f2f5fb;
+  --board-letter-muted: #a9b6d0;
+  --plate: #efc25a;
+  --on-plate: #14213d;
   /* The projector (/screen, previews): always black with white text, in every theme. */
   --projector-bg: #000;
   --projector-text: #fff;
@@ -75,7 +77,7 @@
   --ios-blue: #0a84ff;
   --ios-fill: #f2f2f7;
   --ios-text: #1c1c1e;
-  --selected-fill: #3f6455;   /* the selected option where it is not the accent ("Aa") */
+  --selected-fill: #36507f;   /* the selected option where it is not the accent ("Aa") */
   --on-selected: #ffffff;
   --selection: color-mix(in srgb, var(--accent-fill) 35%, transparent); /* selected text */
   --radius: 12px;
@@ -85,53 +87,55 @@
 
 /* Light theme (THEME-TOKENS). Pairs checked for WCAG AA by scripts/check-contrast.js. */
 :root[data-theme="light"] {
-  --background: #ffffff;
-  --surface: #eef2ef;
-  --surface-2: #dfe8e2;
-  --border: #c6d2ca;
-  --text: #12352b;
-  --text-muted: #4d665d;
-  --accent-fill: #ffe94a;
-  --on-accent: #12352b;
-  --accent-text: #17614b;
-  --accent-line: #12352b;
-  --action-fill: #12352b;
+  --background: #f7f9fc;
+  --surface: #e8edf6;
+  --surface-2: #d9e1f0;
+  --border: #c5cfe2;
+  --text: #14213d;
+  --text-muted: #4c5b78;
+  --accent-fill: #f2c14e;
+  --on-accent: #14213d;
+  --key-fill: #dde6f7;
+  --on-key: #1f3f8a;
+  --accent-text: #1f4596;
+  --accent-line: #1f4596;
+  --action-fill: #1f3f8a;
   --on-action: #ffffff;
-  --select-fill: #ccd7d0;
-  --on-select: #12352b;
-  --accent-soft: #dfe8e2;
-  --focus: #12352b;
-  --scrollbar-thumb: #b4c3ba;
-  --scrollbar-thumb-hover: #8ba396;
+  --select-fill: #cfdaf0;
+  --on-select: #14213d;
+  --accent-soft: #d9e1f0;
+  --focus: #1f4596;
+  --scrollbar-thumb: #b3bfd6;
+  --scrollbar-thumb-hover: #8796b6;
   --success: #1c6e35;
   --warning: #7d5200;
   --error: #b42318;
   --on-status: #ffffff;
   --maybe-fill: #f6d66e;
-  --on-maybe: #12352b;
-  --chord: #17614b;
+  --on-maybe: #14213d;
+  --chord: #1f4596;
   --worship: #1f5fa8;
-  --board: #ffffff;
-  --board-groove: #eef2ef;
-  --board-rule: #dfe8e2;
-  --board-frame: #ffffff;
-  --board-letter: #12352b;
-  --board-letter-muted: #4d665d;
-  --plate: #ffe94a;
-  --on-plate: #12352b;
-  --overlay: rgba(18, 53, 43, 0.45);
-  --shadow: rgba(18, 53, 43, 0.2);
-  --shadow-soft: rgba(18, 53, 43, 0.14);
+  --board: #f7f9fc;
+  --board-groove: #e8edf6;
+  --board-rule: #d9e1f0;
+  --board-frame: #f7f9fc;
+  --board-letter: #14213d;
+  --board-letter-muted: #4c5b78;
+  --plate: #f2c14e;
+  --on-plate: #14213d;
+  --overlay: rgba(20, 33, 61, 0.45);
+  --shadow: rgba(20, 33, 61, 0.2);
+  --shadow-soft: rgba(20, 33, 61, 0.14);
   --live-dot: #c62828;
-  --type-song: #4d665d;
-  --type-verse: #4d665d;
-  --type-video: #4d665d;
-  --type-announcement: #4d665d;
-  --type-sermon: #4d665d;
-  --type-prayer: #4d665d;
-  --type-other: #4d665d;
-  --selected-fill: #ccd7d0;
-  --on-selected: #12352b;
+  --type-song: #4c5b78;
+  --type-verse: #4c5b78;
+  --type-video: #4c5b78;
+  --type-announcement: #4c5b78;
+  --type-sermon: #4c5b78;
+  --type-prayer: #4c5b78;
+  --type-other: #4c5b78;
+  --selected-fill: #cfdaf0;
+  --on-selected: #14213d;
   color-scheme: light;
 }
 
@@ -1093,7 +1097,7 @@ body.live-compact .live-item .item-title { flex: 0 1 auto; font-size: 1rem; line
 body.live-compact .live-item .item-sub { font-size: 0.8125rem; }
 body.live-compact .live-list { gap: 4px; }
 /* the key in the Program: a filled pill, read at a glance (the compact view is the leader's key list) */
-.live-item .item-key { align-self: flex-start; margin-top: 2px; padding: 2px 10px; font-size: 0.9375rem; font-weight: 700; color: var(--on-accent); background: var(--accent-fill); border-radius: 999px; }
+.live-item .item-key { align-self: flex-start; margin-top: 2px; padding: 2px 10px; font-size: 0.9375rem; font-weight: 700; color: var(--on-key); background: var(--key-fill); border-radius: 999px; }
 body.live-compact .live-item .item-key { margin-top: 0; padding: 1px 9px; font-size: 0.875rem; }
 .live-item .item-key-none, body.live-compact .live-item .item-key-none { font-weight: 500; color: var(--text-muted); background: transparent; border: 1px dashed var(--border); }
 .live-item .item-key.is-pickable { cursor: pointer; min-height: 28px; }
@@ -1874,7 +1878,7 @@ main.wide.home-page { max-width: 1120px; }
 .board-type { flex: none; margin-left: auto; font-size: 0.8125rem; color: var(--board-letter-muted); }
 .board .now-item-title { font-weight: 600; }
 .board .now-item:not(.now-item-song) .now-item-title { font-weight: 400; color: var(--board-letter-muted); }
-.board .now-item-key { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 32px; padding: 0 12px; font-size: 0.9375rem; font-weight: 700; color: var(--on-plate); background: var(--plate); border: 0; border-radius: 999px; box-shadow: none; }
+.board .now-item-key { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 32px; padding: 0 12px; font-size: 0.9375rem; font-weight: 700; color: var(--on-key); background: var(--key-fill); border: 0; border-radius: 999px; box-shadow: none; }
 .board button.now-item-key[aria-pressed] { border: 0; min-height: var(--touch); }
 .board button.now-item-key[aria-pressed="false"] { color: var(--on-plate); font-weight: 700; }
 .board button.now-item-key[aria-pressed="true"] { color: var(--on-accent); background: var(--accent-fill); }
@@ -2594,7 +2598,8 @@ dialog.install-sheet[open] { display: flex; flex-direction: column; }
    Selection        options with aria-pressed / role="tab" + aria-selected, grouped in a
                     visible container: the selected one gets --select-fill, a check mark and
                     bold text; the others are flat. Never style an action as selected.
-   Marker           --accent-fill: only a song's key, what is on now, counts.
+   Marker           --accent-fill (gold): only the open song's key, what is on now, counts.
+                    A key in a list is quiet: --key-fill.
    Icons: data-icon="<name>" on a button or .button link (a mask, so it takes the text colour).
 */
 button, .button { gap: 0.5em; }
@@ -3566,11 +3571,14 @@ dialog.whats-new[open] { display: flex; }
   font-size: 1.25rem;
   font-weight: 800;
   line-height: 1;
-  color: var(--on-accent);
-  background: var(--accent-fill);
+  color: var(--on-key);
+  background: var(--key-fill);
   border: 0;
-  border-radius: 3px;
+  border-radius: 8px;
 }
+/* gold: the open song's key and the item on now */
+.key-start, :is(.live-item.current, .op-item.on-projector) .item-key:not(.item-key-none) { color: var(--on-accent); background: var(--accent-fill); }
+.key-start { border-radius: 12px; }
 .key-tile.is-empty { color: transparent; background: transparent; }
 .key-start { min-width: 56px; height: 56px; padding: 0 12px; font-size: 2.125rem; }
 .key-start[hidden] { display: none; }
@@ -3610,7 +3618,7 @@ body.live-compact .live-item .item-key { margin: 0; padding: 0 7px; font-size: 1
 /* the programme as one strip (public/programme-strip.js) */
 .programme-strip { display: flex; align-items: flex-end; gap: 4px; height: 46px; margin: 0 0 16px; }
 .programme-strip[hidden] { display: none; }
-.strip-item { flex: 2 1 0; min-width: 0; height: 32px; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 1.0625rem; font-weight: 800; color: var(--text); background: var(--surface-2); border-radius: 3px; }
+.strip-item { flex: 2 1 0; min-width: 0; height: 32px; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 1.0625rem; font-weight: 800; color: var(--text); background: var(--surface-2); border-radius: 8px; }
 .strip-item.is-song { flex-grow: 5; }
 .strip-item.is-current { flex-grow: 8; height: 46px; font-size: 1.5rem; color: var(--on-accent); background: var(--accent-fill); }
 .programme-strip.is-long { gap: 2px; }
@@ -3698,8 +3706,8 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .board .now-section-label { font-size: 1rem; font-weight: 700; color: var(--text); }
 .board .now-item { border-top: 0; }
 .board .now-item-row { gap: 12px; }
-.board .now-item-row > .now-item-key { order: -1; min-width: 46px; border-radius: 3px; }
-.board button.now-item-key[aria-pressed="false"] { min-height: 34px; color: var(--on-accent); font-weight: 800; }
+.board .now-item-row > .now-item-key { order: -1; min-width: 46px; border-radius: 8px; }
+.board button.now-item-key[aria-pressed="false"] { min-height: 34px; color: var(--on-key); font-weight: 800; }
 .board button.now-item-key { position: relative; min-height: 34px; }
 .board button.now-item-key::after { content: ""; position: absolute; inset: -6px -4px; } /* a finger's 44 px */
 .board button.now-item-key[aria-pressed="true"] { color: var(--on-accent); background: var(--accent-fill); outline: 3px solid var(--accent-line); outline-offset: 2px; min-height: 34px; }
@@ -3714,9 +3722,9 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .now-answer { overflow-wrap: anywhere; }
 .home-weeks .week-plate { color: var(--text); }
 
-/* the menu: the current page's icon on the marker */
+/* the menu: the current page's icon on the selection colour */
 .shell-item[aria-current="page"] { color: var(--text); font-weight: 700; }
-.shell-item[aria-current="page"] .shell-icon { box-sizing: content-box; padding: 2px 12px; background: var(--accent-fill); border-radius: 3px; color: var(--on-accent); }
+.shell-item[aria-current="page"] .shell-icon { box-sizing: content-box; padding: 2px 12px; background: var(--select-fill); border-radius: 999px; color: var(--on-select); }
 .date-block { border-color: transparent; background: var(--surface); }
 .lyrics-field { font-size: 1.0625rem; line-height: 1.5; }
 
