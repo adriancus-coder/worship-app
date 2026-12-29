@@ -33,12 +33,23 @@ module.exports = {
     // authenticator answers it at once, so the page signs in by itself. To exercise the button,
     // presence is withheld until it is pressed.
     const presence = (p, on) => p.cdp.send('WebAuthn.setAutomaticPresenceSimulation', { authenticatorId: p.authenticatorId, enabled: on });
+    async function pressButton(p) {
+      // The authenticator answers only a request that starts after presence is back: hold the
+      // button's request until then (however long the click takes to return).
+      let release;
+      const ready = new Promise((resolve) => { release = resolve; });
+      const options = '**/api/auth/passkey/login/options';
+      await p.route(options, async (route) => { await ready; await route.continue().catch(() => {}); });
+      await p.click('#passkey-button');
+      await presence(p, true);
+      release();
+      await p.unroute(options);
+    }
     async function loginWithButton(p) {
       await presence(p, false);
       await p.goto(`${base}/login`).catch(() => null); // the signed-out page may be leaving for /login itself
       await p.waitForSelector('#passkey-row:not([hidden])');
-      await p.click('#passkey-button');
-      await presence(p, true);
+      await pressButton(p);
       await p.waitForURL('**/app', { timeout: 10000 });
     }
 
@@ -171,8 +182,7 @@ module.exports = {
     await presence(p, false);
     await p.goto(`${base}/login`);
     await p.waitForSelector('#passkey-row:not([hidden])');
-    await p.click('#passkey-button');
-    await presence(p, true);
+    await pressButton(p);
     await p.waitForFunction(() => /\S/.test(document.getElementById('passkey-message').textContent), null, { timeout: 10000 });
     check(/nu are o cheie|Intră cu parola/.test(await p.textContent('#passkey-message')) && /\/login/.test(p.url()), 'the authenticator still holds the key, the server does not: a clear message, still on the login page');
     await wait(100);
