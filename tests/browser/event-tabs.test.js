@@ -50,6 +50,7 @@ module.exports = {
     await o.goto(`${app.url}/events/${E}/edit`);
     await o.waitForSelector('#editor-tabs:not([hidden])');
     check(await o.isHidden('#quick-details'), 'no "Detalii · name · date" row under Program');
+    await o.click('#event-more'); // "⋯" at every width
     await o.click('#details-button');
     await o.waitForSelector('#quick-details[open]:not([hidden])');
     await o.evaluate(() => { document.getElementById('quick-details').open = false; });
@@ -58,8 +59,9 @@ module.exports = {
     // "Retrage din live": the event page's tool, back to planned (not finished)
     check((await app.command({ type: 'event.start' })).ok, 'the event is live');
     await o.reload();
-    await o.waitForSelector('#withdraw-button:not([hidden])');
+    await o.waitForSelector('#event-more:not([hidden])');
     o.once('dialog', (d) => d.accept());
+    await o.click('#event-more');
     await o.click('#withdraw-button');
     await o.waitForFunction(() => /planificat|Planificat/.test(document.getElementById('event-status').textContent), null, { timeout: 5000 });
     check((await app.state()).status === 'planned' && /retras din live/.test(await o.textContent('#action-message')) && await o.isHidden('#withdraw-button'), 'the event page: "Retrage din live" -> planned again, said so, the tool goes');

@@ -58,7 +58,7 @@ module.exports = {
     check(new RegExp(`Am creat ${sundays.length - 1} evenimente`).test(await p.textContent('#plan-done')), 'done: how many');
     await wait(300);
     const cards = await p.$$eval('.event-card', (cs) => cs.map((c) => c.textContent));
-    check(cards.filter((c) => /Serviciu de duminică/.test(c) && /Cina Domnului/.test(c)).length === sundays.length - 1, 'the list: the new events with their note', cards.length);
+    check(cards.filter((c) => /Serviciu de duminică/.test(c) && !/Cina Domnului/.test(c)).length === sundays.length - 1, 'the list: the new events, the note only on their page', cards.length);
     const planned = (await app.api(app.cookies.owner, 'GET', '/api/events?when=upcoming')).body.events.filter((e) => sundays.includes(e.eventDate));
     const counts = await Promise.all(planned.map((e) => app.api(app.cookies.owner, 'GET', `/api/events/${e.id}`).then((r) => r.body.items.length)));
     check(counts.length === sundays.length - 1 && counts.every((n) => n === 0), '"Gol": the events start empty', counts);

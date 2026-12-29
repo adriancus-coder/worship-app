@@ -63,7 +63,7 @@ module.exports = {
       await p.click('#new-create');
       await p.waitForURL(/\/events\/\d+\/edit$/);
       await p.waitForSelector('#items .item-main, #setlist-empty:not([hidden])');
-      if (width < 600) { await p.click('#event-more'); await wait(150); }
+      await p.click('#event-more'); await wait(150);
       await p.click('#details-button');
       await p.waitForSelector('#quick-details[open]:not([hidden])');
       const id = Number(new URL(p.url()).pathname.split('/')[2]);
@@ -126,7 +126,7 @@ module.exports = {
       await p.waitForFunction(() => /Salvat|Saved/.test(document.getElementById('quick-message').textContent), null, { timeout: 4000 });
       check((await app.api(owner, 'GET', `/api/events/${id}`)).body.event.notes === `Note ${lang}`, `${tag} notes save inline`);
       await p.evaluate(() => { document.getElementById('quick-details').open = false; });
-      if (width < 600) { await p.click('#event-more'); await wait(150); }
+      await p.click('#event-more'); await wait(150);
       await p.click('#details-button');
       await wait(300);
       check(await p.evaluate(() => document.getElementById('quick-details').open) && !(await p.locator('#details-dialog').count()), `${tag} "Detalii" in the header reopens the card (no separate dialog)`);

@@ -26,6 +26,9 @@
   const summaryText = (s) => (s && s.total ? t('assign.summary', { accepted: s.accepted, pending: s.pending, declined: s.declined }) + (s.unsent ? ` · ${t('assign.summaryUnsent', { unsent: s.unsent })}` : '') : t('assign.empty'));
   const summaryLabelled = (s) => (s && s.total ? t('assign.summaryPositions', { text: summaryText(s) }) : summaryText(s));
 
+  // The same without the counts that are 0 (the event page's "Despre eveniment").
+  const summaryShort = (s) => t('assign.summaryPositions', { text: summaryText(s).split(' · ').filter((part) => !part.startsWith('0 ')).join(' · ') });
+
   // The team as circles (the home card and the event's Echipa tab): the initials in a circle
   // coloured by the answer (Vin / Poate / Nu pot / no answer), the first name and the
   // surname's initial under it, a legend. rows: [{ name, status, note?, positions? }].
@@ -310,5 +313,5 @@
     return { load, render, get data() { return state.data; } };
   }
 
-  window.TEAM_CARD = { create, summaryText, summaryLabelled, peopleCircles, peopleLines, answers };
+  window.TEAM_CARD = { create, summaryText, summaryLabelled, summaryShort, peopleCircles, peopleLines, answers };
 })();

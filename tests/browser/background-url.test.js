@@ -20,6 +20,7 @@ module.exports = {
       const p = await signIn('leader', { width, lang });
       await p.goto(`${app.url}/media`);
       await p.waitForFunction(() => !/^(Se încarcă|Loading)/.test(document.getElementById('status').textContent));
+      if (await p.isHidden('#media-add')) await p.click('#media-add-open'); // folded once the library has files
       const add = async (url) => {
         await p.fill('#bg-url', url);
         await p.click('#bg-url-submit');

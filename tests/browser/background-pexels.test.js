@@ -23,7 +23,8 @@ module.exports = {
       const res = await p.goto(`${app.url}/media`);
       const csp = (res.headers()['content-security-policy'] || '').split(';').find((d) => /^\s*img-src/.test(d)) || '';
       check(/https:\/\/images\.pexels\.com/.test(csp), `${tag} the page allows Pexels thumbnails (img-src)`, csp);
-      await p.waitForSelector('#pexels-section:not([hidden])');
+      await p.waitForSelector('#pexels-section:not([hidden])', { state: 'attached' });
+      if (await p.isHidden('#media-add')) await p.click('#media-add-open'); // folded once the library has files
       const chips = await p.$$eval('#pexels-suggestions button', (l) => l.map((b) => b.textContent));
       check(chips.length >= 5 && chips.includes('sky') && chips.includes('worship'), `${tag} the tab shows with suggestions (${chips.join(', ')})`, chips);
       // a search: the photo grid

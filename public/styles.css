@@ -459,7 +459,8 @@ h2 { font-weight: 800; font-size: 1.15rem; margin: 24px 0 8px; }
 .song-row { display: flex; align-items: stretch; gap: 8px; }
 .song-row > .song-link { flex: 1 1 auto; min-width: 0; }
 .song-row > .song-themes-quick { flex: none; align-self: center; min-height: var(--touch); padding: 8px 10px; }
-@media (max-width: 599px) { .song-row > .song-themes-quick .song-themes-quick-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .song-row > .song-themes-quick { min-width: var(--touch); padding: 8px; } }
+/* an icon on every row (its words for a screen reader and as the tooltip): the titles lead */
+.song-row > .song-themes-quick { min-width: var(--touch); padding: 8px; }
 .song-title { font-weight: 600; }
 .song-meta { font-size: 0.875rem; color: var(--text-muted); }
 .song-hint { font-size: 0.8125rem; color: var(--accent-text); }
@@ -770,9 +771,9 @@ dialog .choice { margin: 4px 0; }
 .event-card {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-height: var(--touch);
-  padding: 10px 12px;
+  padding: 6px 8px;
   color: var(--text);
   text-decoration: none;
   background: transparent;
@@ -821,26 +822,6 @@ dialog .choice { margin: 4px 0; }
 /* --- event / setlist editor ------------------------------------------------ */
 
 main.wide.event-page { max-width: 1200px; }
-.event-head h1 { margin-bottom: 4px; overflow-wrap: anywhere; }
-.event-when { margin: 0 0 6px; font-weight: 600; }
-.event-summary { margin: 8px 0 14px; color: var(--text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.event-notes { white-space: pre-line; color: var(--text-muted); font-style: italic; }
-/* One row of actions, equal widths, the primary first; under 360 px it may wrap into two
-   lines with the primary alone on the first. */
-.event-actions { display: flex; gap: 8px; margin: 0 0 10px; }
-.event-actions[hidden], .event-actions:empty { display: none; }
-.event-actions > .button { flex: 1 1 0; min-width: 0; padding: 10px 12px; text-align: center; overflow-wrap: break-word; }
-/* Phones: the icon above the label, so three actions fit without breaking words. */
-@media (max-width: 480px) {
-  .event-actions > .button { flex-direction: column; gap: 2px; padding: 8px 6px; line-height: 1.2; }
-}
-@media (max-width: 359px) {
-  .event-actions > .primary-action { flex-direction: row; gap: 0.5em; }
-  .event-actions { flex-wrap: wrap; }
-  .event-actions > .primary-action { flex-basis: 100%; }
-}
-.event-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
-.event-tools:not(:has(> :not([hidden]))) { display: none; }
 #action-message:empty { display: none; }
 
 .editor-grid { display: flex; flex-direction: column; gap: 16px; }
@@ -1002,7 +983,7 @@ body.save-bar-shown .setlist-scroll, body.save-bar-shown .event-tab-panel, body.
 /* Tablet and wider: running order and details side by side. */
 @media (min-width: 900px) {
   .editor-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 24px; }
-  .detail-pane { position: sticky; top: 16px; margin-top: 56px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); max-height: calc(100vh - 32px); overflow-y: auto; }
+  .detail-pane { border-left: 1px solid var(--border); }
 }
 
 .video-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; line-height: 24px; }
@@ -1942,7 +1923,6 @@ main.wide.home-page { max-width: 1120px; }
 .board .now-title { margin: 2px 0 0; font-size: 1.375rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .board .now-title a { display: inline-flex; align-items: center; min-height: var(--touch); color: inherit; text-decoration: none; text-underline-offset: 4px; }
 @media (hover: hover) { .board .now-title a:hover { text-decoration: underline; } }
-.board .now-note { display: block; margin: 0 0 4px; font-size: 1rem; line-height: 1.4; color: var(--board-letter-muted); -webkit-line-clamp: unset; }
 .board.live { border: 2px solid var(--accent-line); }
 
 .board-you { display: flex; flex-direction: column; gap: 10px; margin: 0 0 8px; padding: 12px; background: var(--board-groove); border-radius: var(--radius); }
@@ -2351,7 +2331,7 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .assign-remove-confirm p { margin: 0 0 6px; }
 .assign-picker { width: 100%; min-height: var(--touch); margin-top: 6px; }
 .team-position { display: flex; flex-direction: column; gap: 4px; }
-.team-summary { display: inline-flex; align-items: center; min-height: var(--touch); margin: 4px 0 0; padding: 6px 12px; font-weight: 600; color: var(--text-muted); background: var(--background); border: 1px solid var(--border); }
+.team-summary { display: inline-flex; align-items: center; min-height: var(--touch); margin: 0 0 12px; padding: 6px 12px; font-weight: 600; text-align: left; color: var(--text); background: var(--surface); border: 1px solid transparent; }
 .team-summary.has-declined, .now-team-summary.has-declined { color: var(--error); border-color: var(--error); }
 .now-assignment { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; padding: 8px 12px; border: 1px solid var(--accent-line); border-radius: var(--radius); }
 .now-assignment-text { font-weight: 600; }
@@ -3165,15 +3145,25 @@ dialog, .op-add { --pane-bg: var(--background); }
 /* --- List pages: where the panes are ---------------------------------------------------------- */
 /* Library: title, "+ Cântare nouă", "⋯", the search field and the sort stay; results scroll. */
 /* Which library (the church's / the Sunday school's): a selection above the search */
-.library-collections { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
-.library-collections .sort-label { font-size: 0.875rem; font-weight: 500; color: var(--text-muted); }
+.library-collections { display: flex; align-items: center; gap: 8px; margin: 0 auto 0 0; }
 .library-collections .collection-switch { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; }
 /* phones: the "Biblioteca" label goes (the group keeps its accessible name), the two libraries share the row */
-@media (max-width: 599px) { .library-collections .sort-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
-.library-collections .collection-switch > button { flex: 1 1 0; min-width: 0; padding: 8px 6px; font-size: 0.9375rem; white-space: nowrap; }
+@media (max-width: 599px) { .library-collections { flex: 1 1 100%; margin: 0; } }
+.library-collections .collection-switch > button { flex: 1 1 auto; min-width: 0; padding: 8px 14px; font-size: 0.9375rem; white-space: nowrap; }
 /* Phones: the search hint goes (the field and the "Caută și pe resurse" button say enough), so
    the fixed header leaves room for the list under the library switch. */
-@media (max-width: 599px) { body.list-page #library-search .search-form .hint { display: none; } }
+.online-short { display: none; }
+@media (max-width: 599px) {
+  /* the title with its actions, then the field with "Resurse": one row each */
+  .library-head { flex-wrap: nowrap; gap: 8px; margin-bottom: 8px; }
+  .library-head h1 { font-size: 1.375rem; }
+  .library-head .button { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+  #library-search .search-row { flex-wrap: nowrap; }
+  #library-search .search-row > input { flex: 1 1 0; min-width: 0; }
+  #library-search .search-row > button { flex: none; padding: 0 12px; }
+  .online-long { display: none; }
+  .online-short { display: inline; }
+}
 .editor-collection-field[hidden] { display: none; }
 .editor-collection > button[hidden] { display: none; }
 .library-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 8px; }
@@ -3211,7 +3201,7 @@ body.list-page #event > .team-panel:not([hidden]), body.list-page #event > .even
 body.list-page #event > .team-panel:focus-visible, body.list-page #event > .event-tab-panel:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 @media (min-width: 900px) {
   body.list-page #event > .editor-grid { display: grid; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  body.list-page .detail-pane { position: static; align-self: stretch; margin-top: 44px; max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+  body.list-page .detail-pane { position: static; align-self: stretch; padding: 4px 4px 4px 24px; max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
   body.list-page .detail-pane:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 }
 /* The song search in pick mode: the field stays, the results scroll. */
@@ -3240,22 +3230,66 @@ dialog.song-pick-dialog .song-pick > .ss-results { flex: 1 1 0; height: 0; --pan
   .live-setlist .op-search .ss-results { max-height: 40dvh; }
 }
 
-/* Event page header (sticky: the page is a list page). The actions and "⋯" share a row. */
-.event-actions-row { display: flex; align-items: flex-start; gap: 8px; }
-.event-actions-row > .event-actions { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
-.event-actions-row { margin-bottom: 10px; }
-.event-more { flex: none; min-height: var(--touch); align-self: stretch; }
-.event-head { position: relative; }
-@media (max-width: 599px) {
-  /* Phones: a compact header (≤ ~40 % of the screen); the tools become the "⋯" menu. */
-  .event-page .back { margin-bottom: 0; }
-  .event-head h1 { font-size: 1.5rem; margin: 0 0 2px; }
-  .event-when { margin: 0 0 2px; }
-  .event-summary { margin: 4px 0 8px; }
-  .event-tools.as-menu { display: none; position: absolute; z-index: 20; right: 0; flex-direction: column; align-items: stretch; min-width: 14rem; margin: 0; padding: 6px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px var(--overlay); }
-  .event-tools.as-menu.open { display: flex; }
-  .event-tools.as-menu > button { justify-content: flex-start; }
+/* --- Event page: the Program first (Adrian, 29 Dec 2026) --------------------------------------
+   One bar on top: back, the name with its date, the actions, "⋯". The notes and the team's
+   answers ("Despre eveniment") never push the Program down: from 900 px they stand in the
+   details column while no item is open, on phones they follow the Program. */
+.event-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.event-head > .back { flex: none; margin: 0; }
+.event-head > .back a { justify-content: center; width: var(--touch); height: var(--touch); margin-left: -10px; border-radius: var(--radius); color: var(--text); }
+.event-head > .back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .event-head > .back a:hover { background: var(--surface); } }
+.event-title { flex: 1 1 14rem; display: flex; align-items: center; gap: 12px; min-width: 0; margin-left: -8px; }
+.event-title-text { min-width: 0; }
+/* "Despre eveniment" next to the name: an "i"; from 1200 px with its words */
+.about-button > span { display: none; }
+@media (min-width: 1200px) {
+  .about-button { width: auto; padding: 0 14px 0 10px; border-radius: 999px; font-size: 0.9375rem; }
+  .about-button > span { display: inline; }
 }
+.about-dialog h2 { margin: 0 0 4px; }
+.about-dialog .about-when { margin: 0 0 16px; color: var(--text-muted); }
+.about-dialog .event-notes p { margin: 0; }
+.about-dialog .event-notes p + p { margin-top: 6px; }
+.about-dialog .form-actions { margin-top: 20px; }
+.event-title h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
+.event-meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 2px 0 0; font-size: 0.9375rem; color: var(--text-muted); }
+.event-when { font-weight: 600; color: var(--text); }
+.event-meta-line .pill { padding-top: 2px; padding-bottom: 2px; }
+.event-actions-row { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.event-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.event-actions[hidden], .event-actions:empty { display: none; }
+.event-actions > .button { min-height: var(--touch); padding: 8px 16px; white-space: nowrap; }
+.event-more { flex: none; }
+.event-tools { display: none; position: absolute; z-index: 20; top: calc(var(--touch) + 8px); right: 0; flex-direction: column; align-items: stretch; min-width: 14rem; padding: 6px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px var(--overlay); }
+.event-tools.open { display: flex; }
+.event-tools > button { justify-content: flex-start; }
+.event-head > .message { flex: 1 1 100%; margin: 0; }
+@media (max-width: 599px) {
+  /* back, the name, "⋯" on one row; the actions share the next one */
+  .event-head { gap: 6px 8px; margin-bottom: 8px; }
+  .event-title { flex: 1 1 0; }
+  .event-title h1 { font-size: 1.25rem; }
+  .event-meta-line { font-size: 0.875rem; }
+  #event-counts { display: none; } /* the list says it */
+  .event-actions-row { display: contents; }
+  .event-more { order: 1; }
+  .event-actions { order: 2; flex: 1 1 100%; }
+  .event-actions > .button { flex: 1 1 auto; padding: 6px 10px; font-size: 0.9375rem; }
+  .event-head > .message { order: 3; }
+}
+@media (min-width: 700px) {
+  /* the tabs take the width of their words, not of the screen */
+  #editor-tabs { align-self: flex-start; }
+  #editor-tabs > button { flex: 0 0 auto; padding-left: 18px; padding-right: 18px; }
+}
+.event-about > h2 { margin: 0 0 8px; font-size: 1.125rem; }
+.event-notes { white-space: pre-line; } /* the answer page writes them as one text */
+.event-notes p { margin: 0; overflow-wrap: anywhere; }
+.event-notes p + p { margin-top: 6px; }
+.note-line { display: grid; grid-template-columns: minmax(7rem, 9.5rem) minmax(0, 1fr); gap: 2px 12px; }
+.note-label { color: var(--text-muted); }
+.tab-count.has-declined { color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
 
 /* Tap or hold (public/press.js): a press grows an accent ring for the 500 ms of a long press
    and pops when it fires; song cards keep a visible "Aranjează" (the long press is a shortcut). */
@@ -3613,27 +3647,9 @@ dialog.whats-new[open] { display: flex; }
 .whats-new-close { flex: none; width: var(--touch); height: var(--touch); }
 .whats-new-release:last-child { padding-bottom: 8px; }
 
-/* --- Event page on phones: the Program gets the room ---------------------------------------
-   The head is one compact block (title, date · status · note on short lines, one row of
-   44 px actions), the "Program" heading is left to the tab, the save bar is one line: the
-   list pane (the Program, the open item's form) takes what is left of the screen. */
+/* --- Event page on phones: the Program gets the room (the head: "Event page" above) ---------- */
 @media (max-width: 899px) {
-  body.list-page .event-page > .back { margin: 0; font-size: 0.875rem; }
-  /* the head is wrapped rows: the title (the date, for an event named after its day), then
-     status · count · the team's answers · the note sharing one row while they fit */
-  body.list-page .event-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
-  body.list-page .event-head > h1, body.list-page .event-head > .event-actions-row, body.list-page .event-head > .event-tools:not(.as-menu), body.list-page .event-head > .message { flex: 1 1 100%; min-width: 0; }
-  body.list-page .event-head > .message:empty { display: none; }
-  body.list-page .event-head h1 { font-size: 1.25rem; line-height: 1.2; margin: 0; } /* "Duminică, 25 octombrie · 15:00" on one line at 375 */
-  body.list-page .event-when, body.list-page .event-summary { display: inline-flex; align-items: center; gap: 6px 10px; margin: 0; font-size: 0.875rem; }
-  body.list-page .event-summary .pill { padding-top: 2px; padding-bottom: 2px; }
-  body.list-page .team-summary { margin: 0; padding: 0 10px; font-size: 0.8125rem; }
-  body.list-page .event-notes { flex: 1 1 8rem; min-width: 0; margin: 0; font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.list-page .event-actions-row { margin: 4px 0 6px; }
-  body.list-page .event-actions > .button { flex-direction: row; gap: 0.4em; min-height: var(--touch); padding: 6px 8px; font-size: 0.9375rem; line-height: 1.2; }
-  body.list-page .event-actions > .primary-action { flex-grow: 1.6; } /* "Pornește live" on one line next to "Repetiție" */
-  body.list-page .event-actions { flex-wrap: wrap; } /* three or four actions: a second row, whole labels */
-  body.list-page .event-actions > .button { flex: 1 1 auto; font-size: 0.875rem; white-space: nowrap; }
+  .event-about { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
   /* the selected row already shows the badge and the title: no second head under it */
   body.list-page .setlist-item .item-detail > .detail-head { display: none; }
   body.list-page .editor-tabs { margin-bottom: 6px; }
@@ -3696,6 +3712,7 @@ dialog.whats-new[open] { display: flex; }
 :is(.live-item, .op-item) .op-item-top { order: 5; }
 :is(.live-item, .op-item) .op-item-top:not(:has(.live-badge, .marker, .op-tag, .pill, .type-badge:not(.type-song))) { display: none; }
 :is(.live-item, .op-item) .op-markers { margin-left: 0; justify-content: flex-start; }
+.setlist-item .item-row { padding: 0 4px; }
 .setlist-item .item-number { align-self: center; padding-top: 0; }
 .setlist-item .item-key + .item-title { margin-top: 0; }
 .setlist, .live-list, .op-list { gap: 2px; }
@@ -3737,20 +3754,57 @@ button.title-button { justify-content: flex-start; }
 
 /* the switch between C and Do names keys only now: it stays in "Mai mult" */
 :root:not([data-chords]) :is(.current-tools, .preview-tools) { display: none; }
-/* Phones, live: the name, the strip and the song come first; who has the projector and the
-   end of the event come after them. Before the start, "Începe programul" stays on top. */
+/* Live and the console: the work comes first. One row on top (exit, the event, who has the
+   projector, the end of the event); the rest only where it changes something. */
+:is(.live-title, .op-title) > .shell-exit { flex: none; margin: 0 0 0 -10px; }
+.pill[hidden] { display: none; }
+.dismissable:has(> .mode-banner[data-mode="notLive"]) { display: none; } /* "Începe programul" says it */
+.mode-banner { padding: 6px 12px; border-width: 1px; }
+.mode-banner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.dismissable > .mode-banner + .dismiss { margin-top: -4px; }
+:is(.live-title, .op-title) .about-button > span { display: none; } /* the icon is enough while working */
+:is(.live-title, .op-title) .about-button { min-width: var(--touch); padding: 0; }
+.op-title p { margin: 0; }
+@media (max-width: 1599px) { .presence-roles { display: none; } }
+.op-head .dismissable:has(> .mode-hint) { display: none; } /* the banner says it on the console */
+#console:has(#start-button[hidden]) .dismissable:has(> #projector-permission) { display: none; } /* a preparation step */
+.op-head .cross-line { flex-wrap: nowrap; padding: 0 0 0 12px; border-width: 1px; }
+.op-head .cross-line p { flex: 1 1 0; }
+.op-head .cross-line button { flex: none; }
+@media (min-width: 900px) {
+  .live-title { flex: 1 1 auto; }
+  :is(.live-head, .op-head) > .mode-controls:not([hidden]) { display: contents; }
+  :is(.live-head, .op-head) > .mode-controls > :not(.holder-row) { flex: 1 0 100%; order: 2; }
+  .live-head { gap: 8px 10px; }
+  .live-head .holder-row button { padding: 0 12px; }
+  .op-head > .cross-line { order: 1; flex: 1 1 320px; } /* one row with the screens */
+  .op-head > .op-screen { order: 1; }
+  .op-head > :is(.sv-panel, .message, .dismissable) { order: 3; }
+}
+/* Phones: the name, the strip and the song or the list come first; who has the projector, the
+   screens and the end of the event come after them. "Începe programul" stays on top. */
 @media (max-width: 899px) {
-  .live-page > #live:not([hidden]):has(#start-button[hidden]) { display: flex; flex-direction: column; }
-  .live-page > #live:has(#start-button[hidden]) > .live-head { display: contents; }
-  .live-page > #live:has(#start-button[hidden]) .live-meta { order: -4; margin: 2px 0 10px; }
-  .live-page > #live:has(#start-button[hidden]) .live-title { order: -5; flex: none; }
-  .live-page > #live:has(#start-button[hidden]) #live-message { order: -4; }
-  .live-page > #live:has(#start-button[hidden]) #emergency-banner { order: -6; }
-  .live-page > #live:has(#start-button[hidden]) > .programme-strip { order: -3; }
-  .live-page > #live:has(#start-button[hidden]) > #live-audio { order: -2; }
-  .live-page > #live:has(#start-button[hidden]) > .live-grid { order: -1; }
-  .live-page > #live:has(#start-button[hidden]) #mode-controls { margin-top: 24px; }
-  .live-page > #live:has(#start-button[hidden]) :is(.live-actions, .live-view-row) { margin-top: 16px; }
+  .mode-banner .mode-detail { display: none; }
+  #live:not([hidden]), #console:not([hidden]) { display: flex; flex-direction: column; }
+  :is(.live-head, .op-head) { display: contents; }
+  #emergency-banner { order: -8; }
+  :is(.live-title, .op-title) { order: -7; flex: none; }
+  .live-meta { order: -6; margin: 2px 0 10px; }
+  :is(.live-actions, .op-actions):has(#start-button:not([hidden])) { order: -5; margin: 0 0 12px; }
+  #operator-starts { margin: 0; }
+  .live-actions:has(#operator-starts:not([hidden])) { order: -5; margin: 0 0 12px; }
+  .dismissable:has(> .mode-banner) { order: -5; margin-top: 6px; }
+  .op-head .cross-line { order: -4; margin: 0 0 10px; }
+  :is(#live-message, #op-message, #projector-message) { order: -4; }
+  .programme-strip { order: -3; }
+  #live-audio { order: -2; }
+  :is(.live-grid, .op-grid) { order: -1; }
+  .mode-controls { flex: none; margin-top: 24px; }
+  .mode-controls:has(.handover-choice:not([hidden])) { order: -4; margin: 0 0 10px; } /* just got the projector: the choice is not left below the list */
+  :is(.live-actions, .op-actions):has(#end-button:not([hidden])), .live-view-row, .op-screen { margin-top: 16px; margin-left: 0; }
+  .op-head > .sv-panel { flex: none; margin-top: 16px; }
+  #console:has(#start-button:not([hidden])) .op-center,
+  #live:has(#start-button:not([hidden])) .live-current:has(.live-note) { display: none; } /* "Începe programul" says it */
 }
 
 @media (max-width: 899px) {
@@ -3783,9 +3837,10 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 [data-icon="more"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M5 12h.01M12 12h.01M19 12h.01'/%3E%3C/svg%3E"); }
 
 /* the event page and the team */
-.detail-pane .detail-empty { padding: 16px; }
-.event-summary { margin-bottom: 12px; }
-.event-head .team-summary { margin-bottom: 10px; }
+.detail-pane .item-detail { padding: 0; }
+.preview-head > .now-song-hint { flex: 1 1 12rem; margin: 0; }
+.detail-head .type-badge.type-song { display: none; } /* the key in its row says it is a song */
+.detail-pane .event-about:not([hidden]) + .item-detail.is-empty { margin-top: 24px; }
 .team-list { gap: 2px; }
 .team-row { padding: 4px 0; }
 
@@ -3799,6 +3854,8 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .board .now-item { border-top: 0; }
 .board .now-item-row { gap: 12px; }
 .board .now-item-row > .now-item-key { order: -1; min-width: 46px; border-radius: 8px; }
+/* a key that can be changed: the same plate, a 44 px target around it */
+.board .now-item-row > button.now-item-key { height: var(--touch); border: 5px solid transparent; border-width: 5px 0; border-radius: 12px; background-clip: padding-box; }
 .board button.now-item-key[aria-pressed="false"] { min-height: 34px; color: var(--on-key); font-weight: 800; }
 .board button.now-item-key { position: relative; min-height: 34px; }
 .board button.now-item-key::after { content: ""; position: absolute; inset: -6px -4px; } /* a finger's 44 px */
@@ -3851,3 +3908,16 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .option-block.key-block label.chords-check { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; align-self: flex-start; gap: 10px; min-height: var(--touch); margin: 0; font-weight: 600; text-align: left; cursor: pointer; }
 .option-block.key-block .chords-check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--action-fill); }
 .key-chords-note { margin: 4px 0 0; }
+
+/* Media, Ecrane, Setări: the content first, the explanations behind the "i" by the heading. */
+.heading-tip { display: flex; align-items: center; gap: 4px; min-height: var(--touch); }
+.heading-tip > :is(h2, h3) { margin: 0; padding: 0; position: static; }
+.heading-tip > .info-button { background: transparent; }
+.settings-section { gap: 6px; }
+.settings-section + .settings-section { margin-top: 20px; }
+.media-head { margin-bottom: 4px; }
+.media-add[hidden] { display: none; }
+.media-add .pair-form { margin: 0 0 12px; }
+.media-add .message:empty, .add-screen .message:empty { display: none; }
+.screens-pane .pane-state:not([hidden]):not(:empty) { flex: none; min-height: 3rem; justify-content: flex-start; }
+.add-screen .pair-form { margin: 0; padding: 0; background: none; border: 0; }

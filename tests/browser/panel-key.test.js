@@ -54,14 +54,15 @@ module.exports = {
       check(!a.overflow && !a.small.length, `${tag} the panel: no overflow, targets >= 44 px`, a);
       await p.context().close();
 
-      // a member: text only
+      // a member: nothing to set
       const m = await signIn('member', { width, lang });
       await m.goto(`${app.url}/events/${eventId}`);
       await m.waitForSelector('#items .item-main');
       await m.locator('#items .item-main').first().click();
-      await m.waitForSelector('#detail .key-display');
-      const ro = await m.evaluate(() => ({ text: document.querySelector('#detail .key-display').textContent, controls: document.querySelectorAll('#detail select.key-pick, #detail .song-key-change, #opt-key-up').length }));
-      check(ro.controls === 0 && new RegExp(`^${notation.D} `).test(ro.text), `${tag} member: the key as text only`, ro);
+      await m.waitForSelector('#detail .detail-sections');
+      // the key stands in the row; the details repeat it only when it was moved for the event
+      const ro = await m.evaluate(() => ({ key: document.querySelector('#items .item-key').textContent, repeated: Boolean(document.querySelector('#detail .key-display')), controls: document.querySelectorAll('#detail select.key-pick, #detail .song-key-change, #opt-key-up').length }));
+      check(ro.controls === 0 && !ro.repeated && ro.key.includes(notation.D), `${tag} member: the key in the row, no controls, the lyrics first`, ro);
       await m.context().close();
     }
   },

@@ -120,6 +120,7 @@
     const status = state.snap.status;
     setTitle('follow.pageTitle', { name: ev.name });
     $('event-name').textContent = ev.name;
+    window.EVENT_ABOUT.show(ev);
     $('event-status').className = `pill pill-${status}`;
     $('event-status').textContent = t(`events.status.${status}`);
     slide.style.fontSize = `${state.scale}rem`;
