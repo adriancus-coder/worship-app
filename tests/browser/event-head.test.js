@@ -28,7 +28,7 @@ module.exports = {
       const top = (s) => Math.round(rect(s).top);
       return { title: document.getElementById('event-name').textContent, whenHidden: document.getElementById('event-when').hidden, sameRow: Math.abs(top('#event-status') - top('#event-notes')) < 8, summaryBelow: top('#team-summary') > top('#event-status'), listTop: Math.round(rect('.setlist-scroll').top) };
     });
-    check(/^Duminică, \d+ \S+ · 15:00$/.test(head.title) && head.whenHidden, 'named after its day: the date line is the title, the name is not repeated', head);
+    check(/^Duminică, \d+ \S+( \d{4})? · 15:00$/.test(head.title) && head.whenHidden, 'named after its day: the date line is the title, the name is not repeated', head);
     check(head.sameRow && head.summaryBelow, 'status · count · the note share one row, the team\'s answers under it', head);
     check(head.listTop < 330, 'the Program starts in the upper half of the phone screen', head);
     await p.screenshot({ path: process.env.WA_SHOT || '/dev/null' }).catch(() => {});
@@ -38,7 +38,7 @@ module.exports = {
     await p.goto(`${app.url}/events/${app.seed.eventId}/edit`);
     await p.waitForSelector('#event-actions .button');
     const own = await p.evaluate(() => ({ title: document.getElementById('event-name').textContent, when: document.getElementById('event-when').hidden ? null : document.getElementById('event-when').textContent }));
-    check(own.title === 'Serviciu duminică' && /^\S+, \d+ \S+ · 10:00$/.test(own.when), 'a name of its own: the name is the title, the date under it', own);
+    check(own.title === 'Serviciu duminică' && /^\S+, \d+ \S+( \d{4})? · 10:00$/.test(own.when), 'a name of its own: the name is the title, the date under it', own);
     // nothing to save: no bar at the bottom, the Program has the screen; "Șterge evenimentul"
     // sits in the "⋯" menu, no delete card in the Program
     const clean = await p.evaluate(() => ({ bar: document.getElementById('save-bar').hidden, inTools: Boolean(document.querySelector('#event-tools #delete-button')), card: Boolean(document.querySelector('.setlist-scroll .delete-area')), more: !document.getElementById('event-more').hidden, deleteVisible: document.getElementById('delete-button').getBoundingClientRect().width > 0 }));

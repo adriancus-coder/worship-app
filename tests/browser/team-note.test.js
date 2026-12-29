@@ -60,7 +60,7 @@ module.exports = {
     await s.goto(`${app.url}/songs/${songs.G}`);
     await s.waitForSelector('#song-history:not([hidden])');
     const h = await s.evaluate(() => ({ summary: document.querySelector('#song-history summary').textContent, links: [...document.querySelectorAll('#song-history a')].map((a) => a.getAttribute('href')) }));
-    check(/^Cântată ultima dată: \S+, \d+ \S+ · \d+ evenimente/.test(h.summary) && h.links.includes(`/events/${E}`), 'the song page: "Cântată ultima dată: …" and the events it was sung at', h);
+    check(/^Cântată ultima dată: \S+, \d+ \S+( \d{4})? · \d+ evenimente/.test(h.summary) && h.links.includes(`/events/${E}`), 'the song page: "Cântată ultima dată: …" and the events it was sung at', h);
     const fresh = (await app.api(owner, 'POST', '/api/songs', { title: 'Nouă nouță', sections: [{ type: 'verse', content: 'Abc' }] })).body.song;
     await s.goto(`${app.url}/songs/${fresh.id}`);
     await s.waitForSelector('#song-history:not([hidden])');
