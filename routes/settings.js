@@ -8,7 +8,7 @@ const { can } = require('../lib/roles');
 const { MAX_BYTES, sniff, createLogoStore } = require('../lib/logo');
 const { createScreenStore } = require('../lib/screens');
 const { screenCredential } = require('./screens');
-const { NOTATIONS, THEME_DEFAULTS, TIME_FORMATS, createAdminSettings, parseSafeMargin } = require('../lib/admin-settings');
+const { NOTATIONS, THEME_DEFAULTS, PALETTE_DEFAULTS, TIME_FORMATS, createAdminSettings, parseSafeMargin } = require('../lib/admin-settings');
 const { parsePatch: parseClockPatch } = require('../lib/clock');
 const { parseChoice, createBackgroundStore } = require('../lib/backgrounds');
 const { createMediaSigner } = require('../lib/media');
@@ -58,6 +58,7 @@ function createSettingsRouter({ db, auth, config, logger, screensHub, live, stor
       scope: 'all',
       chordNotationDefault: settings.chordNotationDefault(req.adminId),
       themeDefault: settings.themeDefault(req.adminId),
+      paletteDefault: settings.paletteDefault(req.adminId),
       service: settings.service(req.adminId),
       backup: backups.lastBackup(req.adminId),
       storage: storage.usage(),
@@ -114,6 +115,14 @@ function createSettingsRouter({ db, auth, config, logger, screensHub, live, stor
     if (!THEME_DEFAULTS.includes(theme)) return res.status(400).json({ error: req.t('errors.themeInvalid') });
     settings.set(req.adminId, 'theme_default', theme);
     res.json({ themeDefault: theme });
+  });
+
+  // The church default shade of the colours, for users without their own choice.
+  router.put('/api/settings/palette-default', ownerOnly, (req, res) => {
+    const palette = (req.body || {}).palette;
+    if (!PALETTE_DEFAULTS.includes(palette)) return res.status(400).json({ error: req.t('errors.paletteInvalid') });
+    settings.set(req.adminId, 'palette_default', palette);
+    res.json({ paletteDefault: palette });
   });
 
   // "Ziua și ora obișnuită a slujbei": the defaults of "+ Eveniment nou".

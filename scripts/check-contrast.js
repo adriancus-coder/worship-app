@@ -20,6 +20,9 @@ function block(selector) {
 
 const dark = block(':root');
 const light = { ...dark, ...block(':root[data-theme="light"]') };
+const warmDark = { ...dark, ...block(':root[data-palette="warm"]:not([data-theme="light"])') };
+const warmLight = { ...light, ...block(':root[data-palette="warm"][data-theme="light"]') };
+const THEMES = [['dark', dark], ['light', light], ['warm dark', warmDark], ['warm light', warmLight]];
 
 function rgb(hex) {
   let h = hex.slice(1);
@@ -99,14 +102,14 @@ const PAIRS = [
 const verbose = process.argv.includes('--verbose');
 const failures = [];
 const lines = [];
-for (const [name, tokens] of [['dark', dark], ['light', light]]) {
+for (const [name, tokens] of THEMES) {
   for (const [fg, bg, min, what] of PAIRS) {
     if (!tokens[fg] || !tokens[bg]) {
       failures.push(`${name}: missing --${fg} or --${bg}`);
       continue;
     }
     const r = ratio(tokens[fg], tokens[bg]);
-    lines.push(`${name.padEnd(5)} ${`--${fg} on --${bg}`.padEnd(40)} ${r.toFixed(2).padStart(5)}:1 (min ${min}) ${what}`);
+    lines.push(`${name.padEnd(10)} ${`--${fg} on --${bg}`.padEnd(40)} ${r.toFixed(2).padStart(5)}:1 (min ${min}) ${what}`);
     if (r < min) failures.push(`${name}: --${fg} ${tokens[fg]} on --${bg} ${tokens[bg]} = ${r.toFixed(2)}:1 < ${min}:1 (${what})`);
   }
 }
@@ -115,4 +118,4 @@ if (failures.length) {
   console.error(`check-contrast: ${failures.length} pair(s) below WCAG AA\n  ${failures.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`check-contrast: ${PAIRS.length * 2} pairs meet WCAG AA in dark and light`);
+console.log(`check-contrast: ${PAIRS.length * THEMES.length} pairs meet WCAG AA in dark and light, both shades`);

@@ -23,6 +23,10 @@ are quiet, so a long list stays calm.
 | `--accent-line` | dark gold | gold | the line round what is picked or dragged |
 | `--live-fill` | red | red | LIVE |
 
+A second shade, "Caldă" (`[data-palette="warm"]`: a black towards brown, a honey yellow), has the same
+tokens in both themes. Each person picks it in "Mai mult" → Preferințe, like the theme; the owner sets
+the church default in Setări. A new or changed colour token goes into both shades.
+
 Every text pair is in `scripts/check-contrast.js` (WCAG AA in both themes). The projector never
 changes: black, white text, the system font.
 

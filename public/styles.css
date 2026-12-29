@@ -139,6 +139,98 @@
   color-scheme: light;
 }
 
+/* The warm shade ("Nuanță: Caldă", lib/theme.js PALETTES): the same tokens, a black towards brown
+   and a honey yellow. Never on the projector. */
+:root[data-palette="warm"]:not([data-theme="light"]) {
+  --background: #23201c;
+  --surface: #2f2b26;
+  --border: #564f45;
+  --text: #f4eee4;
+  --worship: #7db8ff;
+  --surface-2: #3d3831;
+  --text-muted: #bbb1a3;
+  --accent-fill: #cfa351;
+  --on-accent: #23201c;
+  --accent-text: #e2c58d;
+  --accent-line: #cfa351;
+  --action-fill: #f0e7d8;
+  --on-action: #23201c;
+  --select-fill: #574e41;
+  --on-select: #ffffff;
+  --accent-soft: #3d3831;
+  --focus: #cfa351;
+  --scrollbar-thumb: #5c5549;
+  --scrollbar-thumb-hover: #827868;
+  --chord: #e2c58d;
+  --board: #23201c;
+  --board-groove: #2f2b26;
+  --board-rule: #3d3831;
+  --board-frame: #23201c;
+  --key-fill: #3d3831;
+  --on-key: #e2c58d;
+  --board-letter: #f4eee4;
+  --board-letter-muted: #bbb1a3;
+  --plate: #cfa351;
+  --on-plate: #23201c;
+  --selected-fill: #574e41;
+  --on-selected: #ffffff;
+  --type-song: #bbb1a3;
+  --type-verse: #bbb1a3;
+  --type-video: #bbb1a3;
+  --type-announcement: #bbb1a3;
+  --type-sermon: #bbb1a3;
+  --type-prayer: #bbb1a3;
+  --type-other: #bbb1a3;
+  --on-status: #23201c;
+  --on-maybe: #23201c;
+}
+:root[data-palette="warm"][data-theme="light"] {
+  --background: #faf8f4;
+  --surface: #f0ece5;
+  --border: #d1c9bc;
+  --text: #26211b;
+  --worship: #1f5fa8;
+  --surface-2: #e5dfd5;
+  --text-muted: #61584c;
+  --accent-fill: #dcb060;
+  --on-accent: #26211b;
+  --accent-text: #74500c;
+  --accent-line: #74500c;
+  --action-fill: #302a23;
+  --on-action: #ffffff;
+  --select-fill: #dfd7ca;
+  --on-select: #26211b;
+  --accent-soft: #e5dfd5;
+  --focus: #74500c;
+  --scrollbar-thumb: #c3baab;
+  --scrollbar-thumb-hover: #9a907f;
+  --chord: #74500c;
+  --board: #faf8f4;
+  --board-groove: #f0ece5;
+  --board-rule: #e5dfd5;
+  --board-frame: #faf8f4;
+  --key-fill: #e5dfd5;
+  --on-key: #74500c;
+  --board-letter: #26211b;
+  --board-letter-muted: #61584c;
+  --plate: #dcb060;
+  --on-plate: #26211b;
+  --selected-fill: #dfd7ca;
+  --on-selected: #26211b;
+  --type-song: #61584c;
+  --type-verse: #61584c;
+  --type-video: #61584c;
+  --type-announcement: #61584c;
+  --type-sermon: #61584c;
+  --type-prayer: #61584c;
+  --type-other: #61584c;
+  --on-status: #ffffff;
+  --on-maybe: #26211b;
+  --overlay: rgba(38, 33, 27, 0.45);
+  --shadow: rgba(38, 33, 27, 0.2);
+  --shadow-soft: rgba(38, 33, 27, 0.14);
+}
+
 * { box-sizing: border-box; }
 
 html, body { margin: 0; }
