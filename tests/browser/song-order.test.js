@@ -8,7 +8,7 @@
 // sees "Vezi" and a read-only sheet. The API refuses a code that is not a section. The
 // leader (the library right) has the whole tool too. RO 375 / EN 1024.
 
-const { layoutAudit } = require('./harness');
+const { openMore, layoutAudit } = require('./harness');
 
 module.exports = {
   name: 'song-order',
@@ -24,6 +24,7 @@ module.exports = {
       const tag = `[${lang} ${width}]`;
       const p = await signIn('owner', { width, lang });
       await p.goto(`${app.url}/songs/${songs.G}`);
+    await openMore(p);
       await p.waitForSelector('#song-order-open');
       check(/^(Cum se cântă|How it is sung): (în ordinea secțiunilor|in the sections’ order) · (Schimbă|Change)$/.test(await text(p)), `${tag} the row: "Cum se cântă: în ordinea secțiunilor · Schimbă"`, await text(p));
       await p.click('#song-order-open');
@@ -83,6 +84,7 @@ module.exports = {
     // the leader: the same tool, saved through the API
     const l = await signIn('leader', { width: 375, lang: 'ro' });
     await l.goto(`${app.url}/songs/${songs.G}`);
+    await openMore(l);
     await l.waitForSelector('#song-order-open');
     check(/Schimbă/.test(await text(l)), 'leader: "Schimbă" on the row');
     await l.click('#song-order-open');
@@ -98,6 +100,7 @@ module.exports = {
     await app.api(owner, 'PUT', `/api/songs/${songs.G}/presentation`, { codes: ['C', 'V1'] });
     const m = await signIn('member', { width: 375, lang: 'ro' });
     await m.goto(`${app.url}/songs/${songs.G}`);
+    await openMore(m);
     await m.waitForSelector('#song-order-open');
     check(/^Cum se cântă: Refren · Strofa 1 · Vezi$/.test(await text(m)), 'member: "Cum se cântă: Refren · Strofa 1 · Vezi"', await text(m));
     await m.click('#song-order-open');

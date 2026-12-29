@@ -6,7 +6,7 @@
 // panel / "10 la întâmplare" drawing from one theme. 375 and 1024.
 
 const path = require('path');
-const { layoutAudit, laterAnswers, FIXTURES } = require('./harness');
+const { openMore, layoutAudit, laterAnswers, FIXTURES } = require('./harness');
 
 module.exports = {
   name: 'themes',
@@ -41,6 +41,7 @@ module.exports = {
     await p.waitForFunction((id) => fetch(`/api/songs/${id}`).then((r) => r.json()).then((j) => j.song.themes.join() === 'Paști,Cina Domnului'), pasti[0], { timeout: 8000 });
     check(true, 'saved: trimmed, the repeat merged');
     await p.goto(`${app.url}/songs/${pasti[0]}`);
+    await openMore(p);
     await p.waitForSelector('#song-themes .theme-chip');
     const chips = await p.$$eval('#song-themes .theme-chip', (l) => l.map((a) => [a.textContent, a.getAttribute('href')]));
     check(chips.length === 2 && chips[1][0] === 'Cina Domnului' && chips[1][1] === '/library?theme=Cina%20Domnului', 'the song page: a chip per theme, linking to the filtered library', chips);
@@ -77,6 +78,7 @@ module.exports = {
     check(saved.join() === 'Paști,Botez,Tineret', 'saved from the page: the three', saved);
     const member = await signIn('member', { width: 375, lang: 'ro' });
     await member.goto(`${app.url}/songs/${pasti[0]}`);
+    await openMore(member);
     await member.waitForSelector('#song-themes .theme-chip');
     check(!(await member.locator('#song-themes .song-themes-set').count()), 'a member sees the chips, no "Setează"');
     await member.goto(`${app.url}/library`);
@@ -86,6 +88,7 @@ module.exports = {
     check(put.status === 403, 'PUT themes: members 403', put.status);
     await app.api(owner, 'PUT', `/api/songs/${pasti[0]}/themes`, { themes: ['Paști', 'Cina Domnului'] }); // back, for the checks below
     await p.reload();
+    if (/\/songs\/\d+$/.test(p.url())) await openMore(p);
     await p.waitForSelector('#song-themes .theme-chip');
 
     // --- the library: the "Tema" filter, from the chip and by hand ------------------------
@@ -126,6 +129,7 @@ module.exports = {
     await p.waitForFunction((n) => document.querySelector('#filter-theme option:nth-child(2)').textContent === `Fără temă (${n - 1})`, untagged);
     check(true, 'a theme set from the row: the song leaves the list, the count follows');
     await p.reload();
+    if (/\/songs\/\d+$/.test(p.url())) await openMore(p);
     await p.waitForFunction((n) => document.querySelectorAll('#songs li').length === n - 1 && document.getElementById('filter-theme').value === '__none__', untagged);
     check(true, 'reloaded with ?noTheme=1: the filter kept');
     await p.selectOption('#filter-theme', '');
@@ -143,6 +147,7 @@ module.exports = {
     await app.api(owner, 'DELETE', `/api/songs/${imported.id}`); // the same title, written by hand (no import link): found by title
     const byTitle = (await song({ title: 'Fără acorduri', sections: [{ type: 'verse', content: 'x' }] })).id;
     await p.goto(`${app.url}/songs/${byTitle}`);
+    await openMore(p);
     await p.waitForSelector('#song-themes .song-themes-set');
     await p.click('#song-themes .song-themes-set');
     await p.waitForSelector('#themes-dialog[open] #themes-resurse');

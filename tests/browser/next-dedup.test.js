@@ -10,6 +10,7 @@ const { wait } = require('./harness');
 
 module.exports = {
   name: 'next-dedup',
+  app: { env: { SHOW_CHORDS: '1' } }, // the chords are hidden by default (chords-hidden.test.js)
   timeout: 240000,
   async run({ app, browser, signIn, check }) {
     const owner = app.cookies.owner;

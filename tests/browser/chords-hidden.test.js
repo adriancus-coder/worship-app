@@ -20,7 +20,7 @@ module.exports = {
     await p.goto(`${app.url}/songs/${songs.G}`);
     await p.waitForSelector('#sections .lyrics');
     check(/Ne ridici din noaptea grea/.test(await p.innerText('#sections')) && !(await visible(p)).length, 'the song page: the words alone, no chord control', await visible(p));
-    check((await p.innerText('#song-key')).includes('G'), 'the song page: the key stays');
+    check((await p.innerText('#song-mark .key-name')) === 'G', 'the song page: the key stays');
 
     await p.goto(`${app.url}/events/${E}/edit`);
     await p.click('#items .item-main, .setlist .item-main >> nth=0');

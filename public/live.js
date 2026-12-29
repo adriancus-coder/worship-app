@@ -360,7 +360,7 @@
           isCurrent ? el('span', { class: 'op-markers' }, el('span', { class: 'live-badge', text: t('live.liveBadge') })) : null),
         el('span', { class: 'item-title', text: itemTitle(item) }),
         // the key; a song without one says so (the compact view is the leader's key list)
-        item.type === 'song' && item.displayKey ? el('span', { class: `item-sub item-key${canPickKey(item) ? ' is-pickable' : ''}`, 'aria-pressed': canPickKey(item) ? String(state.pickedKey === item.id) : null, text: t('options.songKeyShort', { key: window.NOTATION.chord(item.displayKey) }) }) : null,
+        item.type === 'song' && item.displayKey ? el('span', { class: `item-sub item-key${canPickKey(item) ? ' is-pickable' : ''}`, 'aria-pressed': canPickKey(item) ? String(state.pickedKey === item.id) : null }, ...window.PAGE.keyMark(item.displayKey)) : null,
         item.type === 'song' && item.songId && !item.displayKey ? el('span', { class: `item-sub item-key item-key-none${canPickKey(item) ? ' is-pickable' : ''}`, 'aria-pressed': canPickKey(item) ? String(state.pickedKey === item.id) : null, text: t('library.noKeyTag') }) : null,
         item.who ? el('span', { class: 'item-sub', text: item.who }) : null));
       // Short tap: the team goes there (before the start: the song opens under the row);
@@ -420,7 +420,7 @@
             el('span', { class: 'pill projector-pill', text: t('operator.tags.projectorOnly') }),
             onProjector ? el('span', { class: 'live-badge', text: t('live.liveBadge') }) : null)),
         el('span', { class: 'item-title', text: title }),
-        item.type === 'song' && item.displayKey ? el('span', { class: 'item-sub item-key', text: t('options.songKeyShort', { key: window.NOTATION.chord(item.displayKey) }) }) : null));
+        item.type === 'song' && item.displayKey ? el('span', { class: 'item-sub item-key' }, ...window.PAGE.keyMark(item.displayKey)) : null));
       const remove = el('button', {
         type: 'button', class: 'secondary item-remove icon-button', 'aria-label': t('operator.tags.removeLabel', { title }),
         onclick: () => send('operator.removeItem', { itemId: item.id }),
@@ -512,7 +512,7 @@
         ? el('button', { type: 'button', class: 'title-button', id: 'arrange-current', 'aria-label': t('arrange.buttonLabel', { title: itemTitle(item) }), onclick: () => arrange(item) },
           itemTitle(item), el('span', { class: 'title-button-hint', 'data-icon': 'edit', text: t('arrange.button') }))
         : itemTitle(item)),
-      item.type === 'song' && item.displayKey ? el('span', { class: 'key-badge', text: t('rehearse.key', { key: window.NOTATION.chord(item.displayKey) }) }) : null,
+      item.type === 'song' && item.displayKey ? el('span', { class: 'key-badge key-start' }, ...window.PAGE.keyMark(item.displayKey, 'rehearse.key')) : null,
       // "✎ Versuri": the song's text edited now (public/live-lyrics-edit.js); a pill while the
       // item carries its own text
       item.lyricsEdited ? el('span', { class: 'pill pill-edited', text: t('lyricsEdit.editedPill') }) : null,
@@ -596,9 +596,17 @@
     $('info').replaceChildren(...parts);
   }
 
+  // The programme as one strip (public/programme-strip.js): where the service is now.
+  function renderStrip() {
+    const live = state.snap.status === 'live';
+    $('live-strip').hidden = !live;
+    if (live) window.PROGRAMME_STRIP.render($('live-strip'), { items: viewList(), currentId: (current().item || {}).id, titleOf: itemTitle });
+  }
+
   function render() {
     if (!state.event || !state.snap) return;
     renderHead();
+    renderStrip();
     renderSetlist();
     renderInfo();
     renderCurrent();

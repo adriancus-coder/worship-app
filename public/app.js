@@ -194,14 +194,14 @@
       !picked && picker && items.some((it) => it.type === 'song' && it.songId) ? el('p', { class: 'muted now-key-hint', text: t('home.keyHint') }) : null);
   }
 
-  // The team: the circles coloured by each answer (public/team-card.js peopleCircles, the
-  // same as the event's Echipa tab), with a legend.
+  // The team as words, by answer (public/team-card.js peopleLines); the event's Echipa tab
+  // has the circles.
   function teamBlock() {
     const team = state.home.team || [];
     if (!team.length) return null;
     return el('div', { class: 'now-team' },
       el('p', { class: 'now-section-label', text: t('home.team') }),
-      ...window.TEAM_CARD.peopleCircles(team, { label: t('home.team') }));
+      ...window.TEAM_CARD.peopleLines(team, { label: t('home.team') }));
   }
 
   // The person's own slot, first on the board: the invitation ("Participi?" Vin / Poate / Nu

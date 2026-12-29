@@ -5,7 +5,7 @@
 // on the live page and in the operator console; the projector never shows it. The song page
 // says when the song was last sung and lists the events; a song never sung says so.
 
-const { wait } = require('./harness');
+const { openMore, wait } = require('./harness');
 
 module.exports = {
   name: 'team-note',
@@ -58,11 +58,13 @@ module.exports = {
     // the song page: the history (member)
     const s = await signIn('member', { width: 375, lang: 'ro' });
     await s.goto(`${app.url}/songs/${songs.G}`);
+    await openMore(s);
     await s.waitForSelector('#song-history:not([hidden])');
     const h = await s.evaluate(() => ({ summary: document.querySelector('#song-history summary').textContent, links: [...document.querySelectorAll('#song-history a')].map((a) => a.getAttribute('href')) }));
     check(/^Cântată ultima dată: \S+, \d+ \S+ · \d+ evenimente/.test(h.summary) && h.links.includes(`/events/${E}`), 'the song page: "Cântată ultima dată: …" and the events it was sung at', h);
     const fresh = (await app.api(owner, 'POST', '/api/songs', { title: 'Nouă nouță', sections: [{ type: 'verse', content: 'Abc' }] })).body.song;
     await s.goto(`${app.url}/songs/${fresh.id}`);
+    await openMore(s);
     await s.waitForSelector('#song-history:not([hidden])');
     check((await s.textContent('#song-history summary')) === 'Nu a fost cântată încă la niciun eveniment.', 'a song never sung says so');
     await s.context().close();

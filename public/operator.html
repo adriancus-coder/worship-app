@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141318">
+  <meta name="theme-color" content="#10211b">
   <title>{{APP_NAME}}</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -41,6 +41,8 @@
         <p id="op-message" class="message" role="status" aria-live="polite"></p>
       </header>
 
+      <!-- the whole programme as one strip, the current item marked (public/programme-strip.js) -->
+      <div id="op-strip" class="programme-strip" hidden></div>
       <div class="op-grid">
         <!-- The left column: "Program" | "Adaugă", one at a time, so the Program gets the whole
              column (the choice is kept on the device; open proposals count on "Adaugă"). -->
@@ -68,6 +70,7 @@
         <section class="op-center" aria-labelledby="op-item-title">
           <header class="op-item-head">
             <span id="op-item-type" class="type-badge"></span>
+            <span id="op-item-key" class="key-badge key-start" hidden></span>
             <h2 id="op-item-title" class="op-item-title"></h2>
             <!-- "✎ Versuri": the song's text edited now (live-lyrics-edit.js); a pill while the item carries its own text -->
             <span id="op-lyrics-edited" class="pill pill-edited" hidden data-i18n="lyricsEdit.editedPill"></span>
@@ -176,6 +179,7 @@
   <script src="/big-lyrics.js"></script>
   <script src="/proposals-ui.js"></script>
   <script src="/bridge-panel.js"></script>
+  <script src="/programme-strip.js"></script>
   <script src="/operator.js"></script>
 </body>
 </html>

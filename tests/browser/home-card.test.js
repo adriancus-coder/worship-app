@@ -1,8 +1,8 @@
 'use strict';
 
 // The home card as a programme sheet: the Program with each song's key on the right (in the
-// reader's notation), the team as circles with initials and a dot with each answer (Vin /
-// Poate / Nu pot / none), and, for the editors, "Gamă": tap a song's key, pick one, the song is
+// reader's notation), the team as words, a line per answer (Vin / Poate / Nu pot /
+// Fără răspuns), and, for the editors, "Gamă": tap a song's key, pick one, the song is
 // transposed for this event in one tap. Members see the keys and the team, no choice.
 
 const { layoutAudit, laterAnswers } = require('./harness');
@@ -30,11 +30,12 @@ module.exports = {
     await m.waitForSelector('#now .now-items');
     const card = await m.evaluate(() => ({
       items: [...document.querySelectorAll('#now .now-item')].map((li) => ({ title: li.querySelector('.now-item-title').textContent, key: li.querySelector('.now-item-key') ? li.querySelector('.now-item-key').textContent : null, keyButton: Boolean(li.querySelector('button.now-item-key')) })),
-      people: [...document.querySelectorAll('#now .now-person')].map((p) => ({ initials: p.querySelector('.now-avatar').textContent, status: [...p.classList].find((c) => /^now-person-/.test(c)).replace('now-person-', '') })),
+      people: [...document.querySelectorAll('#now .now-answer')].map((p) => ({ text: p.textContent, status: [...p.classList].find((c) => /^now-answer-/.test(c)).replace('now-answer-', '') })),
       keys: Boolean(document.querySelector('#now .now-keys')), hint: Boolean(document.querySelector('#now .now-key-hint')),
     }));
     check(card.items.length === 5 && card.items[0].title === 'Sfânt în G' && card.items[0].key === 'G' && card.items[1].key === null && !card.items.some((it) => it.keyButton), 'member: the Program, the songs with their key on the right, no key to change', card.items);
-    check(card.people.length >= 4 && card.people.some((p) => p.status === 'accepted') && card.people.some((p) => p.status === 'maybe') && card.people.some((p) => p.status === 'declined') && card.people.every((p) => /^[A-ZĂÂÎȘȚ?]{1,2}$/.test(p.initials)), 'member: the team as initials with a dot per answer (Vin / Poate / Nu pot)', card.people);
+const line = (status) => (card.people.find((p) => p.status === status) || {}).text;
+    check(line('accepted') === 'Vin: Membru' && line('maybe') === 'Poate: Lider' && line('declined') === 'Nu pot: Operator' && /^Fără răspuns: /.test(line('pending') || ''), 'member: the team as words, one line per answer (Vin / Poate / Nu pot / Fără răspuns)', card.people);
     check(!card.keys && !card.hint, 'member: no key choice');
     const a = await layoutAudit(m, '#now');
     check(!a.overflow && !a.small.length, 'the card 375: no overflow, targets >= 44 px', a);

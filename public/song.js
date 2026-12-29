@@ -25,6 +25,14 @@
   window.PAGE.linkBack(backLinkEl);
   document.addEventListener('i18n:change', renderBack);
 
+  // "⋯": what is not for singing (edit, print, themes, order, history, backing track)
+  const moreButton = document.getElementById('song-more-button');
+  const moreBox = document.getElementById('song-more');
+  moreButton.addEventListener('click', () => {
+    moreBox.hidden = !moreBox.hidden;
+    moreButton.setAttribute('aria-expanded', String(!moreBox.hidden));
+  });
+
   let song = null;
   let canSetKey = false;
   let textOnly = !window.CHORDS.SHOWN;
@@ -70,8 +78,13 @@
     document.getElementById('song-title').textContent = song.title;
     // The key row, always: "Ton: Sol · Schimbă" (the editor roles change it inline) or
     // "Tonul nu e setat · Setează"; the team sees the key without the button.
-    document.getElementById('song-key').replaceChildren(window.ARRANGE_SHEET.keyBox(song, canSetKey, () => render(), { id: 'song-key-box' }));
-    const meta = song.author ? t('song.author', { author: song.author }) : '';
+    document.getElementById('song-key').replaceChildren(window.ARRANGE_SHEET.keyBox(song, canSetKey, () => render(), { id: 'song-key-box', changeLabel: 'song.keyChangeLong' }));
+    // the key as the big mark; "Se începe în Sol" under the title, with the author
+    const mark = document.getElementById('song-mark');
+    mark.hidden = !song.song_key;
+    mark.replaceChildren(...(song.song_key ? window.PAGE.keyMark(song.song_key, 'song.startsIn') : []));
+    article.classList.toggle('has-key', Boolean(song.song_key));
+    const meta = [song.song_key ? t('song.startsIn', { key: window.NOTATION.chord(song.song_key) }) : '', song.author ? t('song.author', { author: song.author }) : ''].filter(Boolean).join(' · ');
     const metaEl = document.getElementById('song-meta');
     metaEl.textContent = meta;
     metaEl.hidden = !meta;
@@ -79,7 +92,10 @@
     document.getElementById('song-themes').replaceChildren(window.THEMES_UI.box(song, canSetKey, () => render()));
     renderOrder();
     // "Negativ": the backing track (public/song-audio.js); everyone plays it, editors set it
-    document.getElementById('song-audio-box').replaceChildren(window.SONG_AUDIO.box(song, canSetKey, () => render()));
+    // (a song with a track: above the lyrics; without one: in the "⋯" panel, to add it)
+    const audioBox = document.getElementById('song-audio-box');
+    if (song.audio) document.getElementById('sections').before(audioBox); else moreBox.append(audioBox);
+    audioBox.replaceChildren(window.SONG_AUDIO.box(song, canSetKey, () => render()));
 
     textOnlyButton.setAttribute('aria-pressed', String(textOnly));
     document.getElementById('sections').replaceChildren(...window.SONG_RENDER.sectionsView(song.sections, { textOnly, tappable: true }));

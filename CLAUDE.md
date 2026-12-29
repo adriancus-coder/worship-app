@@ -64,14 +64,17 @@ Working name: `worship-app`. The public name may change — keep it in ONE place
 
 ## UI rules
 Actions and selection must never look alike (styles in `public/styles.css`, "UI rules").
-- **Primary action:** filled accent (`button`, `a.button`), a verb with a leading icon
+- **Primary action:** the strongest fill, `--action-fill` (`button`, `a.button`), a verb with a leading icon
   (`data-icon="play"` → "▶ Intră live"). At most ONE primary action visible per screen area.
-- **Secondary action:** `.secondary` — dark surface + 1px border, icon + verb.
+- **Secondary action:** `.secondary` — the soft surface fill, no border, icon + verb.
 - **Selection controls** (segmented switches, tabs, RO/EN, C/Do, filters, "Doar text",
   projector sources): options carry `aria-pressed` (or `role="tab"` + `aria-selected`) and
   sit in a visible container (`.choice-group` or one of the switch classes; a single toggle
-  such as "Doar text" keeps its own border). The selected option gets the accent fill + a
-  check mark + bold; the others are flat.
+  such as "Doar text" keeps its own border). The selected option gets the quiet
+  `--select-fill` + a check mark + bold (never the action or marker colour); the others are flat.
+- **The marker** (`--accent-fill`, yellow): only a song's key, what is on now and counts.
+- **Chords are hidden** (Adrian, 29 Dec 2026): show words and the key only. The stored chords stay;
+  `SHOW_CHORDS=1` on the server brings them back (`public/chords.js` `SHOWN`). Never delete them.
 - Never give an action `aria-pressed`, and never style a selection option as a button.
 - **Long lists scroll in their own pane, not the page.** On any page whose main content is
   a long list, the page itself does not scroll: the header (title, actions, search field,

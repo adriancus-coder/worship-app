@@ -184,19 +184,22 @@
       status.hidden = !text;
     }
 
+    // The key before the title, on the marker; an empty place for a song without one.
+    const keyTile = (key) => el('span', { class: `key-tile${key ? '' : ' is-empty'}` }, ...(key ? window.PAGE.keyMark(key, 'library.key') : []));
+
     function songMeta(song) {
       const themes = song.themes && song.themes.length ? song.themes.slice(0, 3).join(', ') : null;
       // the picker searches both libraries: a Sunday school song says so
       const school = mode === 'pick' && song.collection === 'school' ? t('library.collectionSchool') : null;
       // a backing track on the song: "🎧 negativ" (a file or a YouTube link)
       const audio = song.audio ? t(song.audio === 'youtube' ? 'library.audioYoutubeTag' : 'library.audioTag') : null;
-      return [song.song_key ? t('library.key', { key: window.NOTATION.chord(song.song_key) }) : null, audio, song.author, themes, school].filter(Boolean).join(' · ');
+      return [audio, song.author, themes, school].filter(Boolean).join(' · ');
     }
 
     // Under the title: "Ton Sol · author", or the small "fără ton" tag for a song without a key.
     function metaLine(song) {
       const meta = songMeta(song);
-      if (!meta && song.song_key) return null;
+      if (!meta && song.song_key) return null; // the key is in front of the title
       return el('span', { class: 'song-meta' },
         song.song_key ? null : el('span', { class: 'tag tag-no-key', text: t('library.noKeyTag') }),
         meta && !song.song_key ? ' · ' : '', meta);
@@ -228,14 +231,17 @@
         const button = themesButton(song);
         return el('li', { class: button ? 'song-row' : null },
           el('a', { class: 'song-link', href: `/songs/${song.id}` },
-            el('span', { class: 'song-title', text: song.title }),
-            metaLine(song),
-            song.matchedIn === 'lyrics' ? el('span', { class: 'song-hint', text: t('library.matchedInLyrics') }) : null),
+            keyTile(song.song_key),
+            el('span', { class: 'song-link-text' },
+              el('span', { class: 'song-title', text: song.title }),
+              metaLine(song),
+              song.matchedIn === 'lyrics' ? el('span', { class: 'song-hint', text: t('library.matchedInLyrics') }) : null)),
           button);
       }
       const hint = options.songHint ? options.songHint(song) : (song.matchedIn === 'lyrics' ? t('library.matchedInLyrics') : '');
       const actions = options.localActions ? options.localActions(song) : [];
       return el('li', { class: 'result-row' },
+        keyTile(song.song_key),
         el('div', { class: 'result-text' },
           el('span', { class: 'song-title', text: song.title }),
           metaLine(song),

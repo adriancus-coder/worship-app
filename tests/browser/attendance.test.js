@@ -2,7 +2,7 @@
 
 // Participation: the leader (RO 375) sends "Trimite invitația" to the whole team from the
 // editor's Echipa tab, then the button reminds those without an answer; the member (EN 1024)
-// answers on the home card (Maybe: the chosen option filled with the accent and checked), then
+// answers on the home card (Maybe: the chosen option filled (the selection grey) and checked), then
 // changes to Yes with a note on the event page; the leader's picker lists first the ones who
 // come, and a person who said "Vin" starts confirmed on the position.
 
@@ -20,10 +20,10 @@ module.exports = {
     const chitara = positions.find((p) => /Chitar/.test(p.name)) || positions[1];
     const memberId = users.find((u) => u.role === 'member').id;
     await app.api(app.cookies.owner, 'PUT', `/api/team/${memberId}/positions`, { positionIds: [chitara.id] });
-    // the chosen option: the accent fill (the token), the check mark, bold
+    // the chosen option: the selection fill (the token), the check mark, bold
     const chosen = (page, sel) => page.$eval(sel, (b) => {
       const probe = document.createElement('span');
-      probe.style.color = 'var(--accent-fill)';
+      probe.style.color = 'var(--select-fill)';
       document.body.append(probe);
       const accent = getComputedStyle(probe).color;
       probe.remove();
@@ -56,7 +56,7 @@ module.exports = {
     await m.waitForSelector('.now-attend [data-answer="maybe"][aria-pressed="true"]');
     const maybe = await chosen(m, '.now-attend [data-answer="maybe"]');
     const other = await chosen(m, '.now-attend [data-answer="accepted"]');
-    check(maybe.accent && maybe.check && maybe.bold && !other.accent && other.pressed === 'false', 'the chosen answer is filled with the accent, checked and bold; the others are flat', { maybe, other });
+    check(maybe.accent && maybe.check && maybe.bold && !other.accent && other.pressed === 'false', 'the chosen answer is filled (the selection grey), checked and bold; the others are flat', { maybe, other });
     await m.goto(`${app.url}/events/${E}`);
     await laterAnswers(m);
     await m.click('#tab-team');

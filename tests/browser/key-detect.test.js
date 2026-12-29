@@ -70,7 +70,7 @@ module.exports = {
     await p.click('#key-detect-dialog .key-detect-choices button >> nth=0');
     await p.click('#key-detect-save');
     await p.waitForSelector('#key-detect-dialog:not([open])', { state: 'attached' });
-    await p.waitForSelector('#song-key-box .song-key-value');
+    await p.waitForSelector('#song-mark:not([hidden])');
     const saved = (await app.api(owner, 'GET', `/api/songs/${withChords}`)).body.song.song_key;
     const shown = await p.$eval('#song-key-box', (x) => x.textContent.replace(/\s+/g, ' ').trim());
     check(saved === 'Am' && /Ton:\s*Am/.test(shown) && !/Detectează/.test(shown), 'saved: Am on the server and on the page; the button gone once the key is set', { saved, shown });

@@ -26,12 +26,12 @@ module.exports = {
       // --- the song page: a leader changes the key ---
       const l = await signIn('leader', { width, lang });
       await l.goto(`${app.url}/songs/${songs.G}`);
-      await l.waitForSelector('#song-key-box .song-key-value');
+      await l.waitForSelector('#song-mark:not([hidden])');
       // the reader's notation (C / Do) is a user setting, not the language
       const notation = await l.evaluate((keys) => Object.fromEntries(keys.map((k) => [k, window.NOTATION.chord(k)])), ['G', 'A', 'D', 'E']);
       const row = await l.textContent('#song-key-box');
       check(new RegExp(`^(Ton|Key):\\s*${notation[before.song_key]}\\s*·\\s*(Schimbă|Change)`).test(row.replace(/\s+/g, ' ').trim()), `${tag} song page: "Ton: ${notation[before.song_key]} · Schimbă" under the title`, row);
-      const big = await l.$eval('#song-key-box .song-key-value', (x) => parseFloat(getComputedStyle(x).fontSize));
+      const big = await l.$eval('#song-mark .key-name', (x) => parseFloat(getComputedStyle(x).fontSize));
       check(big >= 22, `${tag} the key is large (${big}px)`);
       await l.click('#song-key-box .song-key-change');
       await l.waitForSelector('#song-key-box select.key-pick');
@@ -115,7 +115,7 @@ module.exports = {
     check((await song(songs.SIX)).song_key === 'E', 'operator: changes the key from the song page');
     const m = await signIn('member', { width: 375 });
     await m.goto(`${app.url}/songs/${songs.SIX}`);
-    await m.waitForSelector('#song-key-box .song-key-value');
+    await m.waitForSelector('#song-mark:not([hidden])');
     check((await m.textContent('#song-key-box .song-key-value')) === E && await m.locator('#song-key-box button').count() === 0, `member: sees "Ton: ${E}", no Schimbă`);
     await m.goto(`${app.url}/library`);
     await m.waitForFunction(() => document.querySelectorAll('#songs li').length >= 4);

@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
-const { layoutAudit, PASSWORD } = require('./harness');
+const { openMore, layoutAudit, PASSWORD } = require('./harness');
 
 // a short 16-bit mono WAV (0.3 s of a sine)
 function wav() {
@@ -93,6 +93,7 @@ module.exports = {
     check(!a.overflow, 'the box 375: no overflow', a);
     const o = await signIn('owner', { width: 1024, lang: 'ro' });
     await o.goto(`${app.url}/songs/${songs.SIX}`);
+    await openMore(o);
     await o.waitForSelector('#song-audio-add');
     check((await o.textContent('#song-audio-add')).trim() === 'Adaugă negativ' && (await o.textContent('#song-audio-link-button')).trim() === 'Link YouTube' && !(await o.locator('#song-audio-player').count()), 'the owner on a song without a track: "Adaugă negativ", "Link YouTube", no player');
     // the link form: a bad link stays with a message, a good one shows the YouTube player
