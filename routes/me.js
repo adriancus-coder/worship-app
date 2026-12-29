@@ -3,7 +3,7 @@
 const express = require('express');
 const { isLang, setLangCookie } = require('../lib/i18n');
 const { NOTATIONS, createAdminSettings } = require('../lib/admin-settings');
-const { isTheme, setThemeCookie } = require('../lib/theme');
+const { isTheme, isPalette, setThemeCookie, setPaletteCookie } = require('../lib/theme');
 const asyncRoute = require('../lib/async-route');
 const { hashPassword, verifyPassword, VIEW_AS_ROLES, VIEW_AS_CUSTOM_RE } = require('../lib/auth');
 const { createRoleStore } = require('../lib/roles');
@@ -61,6 +61,7 @@ function createMeRouter({ db, auth, config, logger, live }) {
     res.json({ ok: true, viewAs: role });
   });
   const updateNotation = db.prepare('UPDATE users SET chord_notation = ? WHERE id = ? AND admin_id = ?');
+  const updatePalette = db.prepare('UPDATE users SET palette = ? WHERE id = ? AND admin_id = ?');
   const updateTheme = db.prepare('UPDATE users SET theme = ? WHERE id = ? AND admin_id = ?');
   const settings = createAdminSettings(db);
 
@@ -91,6 +92,16 @@ function createMeRouter({ db, auth, config, logger, live }) {
     const effective = theme || settings.themeDefault(req.adminId);
     setThemeCookie(res, effective, config);
     res.json({ ok: true, theme: effective, themeOwn: theme });
+  });
+
+  // The user's own shade of the colours ('neutral' | 'warm'); null returns to the church default.
+  router.put('/api/me/palette', auth.requireUser, (req, res) => {
+    const palette = (req.body || {}).palette;
+    if (palette !== null && !isPalette(palette)) return res.status(400).json({ error: req.t('errors.paletteInvalid') });
+    updatePalette.run(palette, req.user.id, req.adminId);
+    const effective = palette || settings.paletteDefault(req.adminId);
+    setPaletteCookie(res, effective, config);
+    res.json({ ok: true, palette: effective, paletteOwn: palette });
   });
 
   // The user's own password: the current one (a temporary one included) and a new one of at

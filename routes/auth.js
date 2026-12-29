@@ -7,7 +7,7 @@ const { createFailureLimiter } = require('../lib/rate-limit');
 const { isLang, setLangCookie } = require('../lib/i18n');
 const { createAdminSettings } = require('../lib/admin-settings');
 const { createRoleStore } = require('../lib/roles');
-const { setThemeCookie, themeCookie } = require('../lib/theme');
+const { setThemeCookie, themeCookie, setPaletteCookie, paletteCookie } = require('../lib/theme');
 const { accountEndSessionUrl } = require('./account');
 
 function createAuthRouter({ db, auth, config, logger, live, account = null }) {
@@ -96,6 +96,8 @@ function createAuthRouter({ db, auth, config, logger, live, account = null }) {
     const theme = req.user.theme || settings.themeDefault(req.adminId);
     // Keeps this device's cookie in step (a choice made on another device, a new default).
     if (themeCookie(req) !== theme) setThemeCookie(res, theme, config);
+    const palette = req.user.palette || settings.paletteDefault(req.adminId);
+    if (paletteCookie(req) !== palette) setPaletteCookie(res, palette, config);
     res.json({
       user: {
         ...req.user,
@@ -103,6 +105,8 @@ function createAuthRouter({ db, auth, config, logger, live, account = null }) {
         chordNotationOwn: own,
         theme,
         themeOwn: req.user.theme || null,
+        palette,
+        paletteOwn: req.user.palette || null,
       },
       admin: req.admin,
       platformOwner: Boolean(req.platformOwner), // "Mai mult → Platformă"

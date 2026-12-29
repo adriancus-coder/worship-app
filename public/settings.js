@@ -54,6 +54,7 @@
     if (projectorOnly) return;
     renderNotation(res.body.chordNotationDefault);
     renderThemeDefault(res.body.themeDefault);
+    renderPaletteDefault(res.body.paletteDefault);
     renderService(res.body.service);
     renderEmail(res.body.email);
     renderPexels(res.body.pexels);
@@ -415,6 +416,22 @@
       out.className = `message ${res.ok ? 'success' : 'error'}`;
       out.textContent = res.ok ? t('settings.themeSaved') : res.body.error || t('common.networkError');
       if (res.ok) renderThemeDefault(res.body.themeDefault);
+    });
+  }
+
+  function renderPaletteDefault(palette) {
+    for (const button of document.querySelectorAll('[data-palette-default]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.paletteDefault === palette));
+    }
+  }
+
+  for (const button of document.querySelectorAll('[data-palette-default]')) {
+    button.addEventListener('click', async () => {
+      const res = await api('/api/settings/palette-default', { method: 'PUT', body: { palette: button.dataset.paletteDefault } });
+      const out = $('theme-message');
+      out.className = `message ${res.ok ? 'success' : 'error'}`;
+      out.textContent = res.ok ? t('settings.themeSaved') : res.body.error || t('common.networkError');
+      if (res.ok) renderPaletteDefault(res.body.paletteDefault);
     });
   }
 
