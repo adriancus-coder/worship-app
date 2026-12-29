@@ -41,9 +41,3 @@ decoration.
 ## Layout
 Phone first. On phones, live puts the strip and the words first; who has the projector and
 "Încheie evenimentul" come after them.
-
-## Motion
-What a finger moves (the follow page's slide, its "Aa" sheet) uses the spring in
-`public/spring.js`: from where it is, at the speed it has, no bounce, and it can be caught at any
-moment. It leaves the way it came. With reduced motion things fade instead. Nothing else moves
-on its own: the page is read while singing.
