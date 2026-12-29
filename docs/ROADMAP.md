@@ -144,6 +144,8 @@ never implement a later stage early. Mockups: claude.ai design canvas
   where the projector was, so the screen never jumps to the new holder's place. The one who got
   it is asked: "Ai proiectorul. Proiecția continuă de unde a rămas: <X>" with *Continui de aici*
   (keeps it) or *Încep de unde eram: <Y>* (back to their own place; the screen follows).
+- **The follow page** shows the lyrics large and without chords, the key beside the title; the
+  line under the event says whom the phone follows, and every setting is in the "Aa" sheet.
 - **How a phone follows** is each person's own choice, on their follow page ("Pe telefonul
   meu: Urmărește live · Derulează liber", kept on the device); nobody sets it for the team
   (the `team.mode` command is still accepted but nothing reads it):

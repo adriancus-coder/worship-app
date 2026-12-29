@@ -71,7 +71,8 @@ Actions and selection must never look alike (styles in `public/styles.css`, "UI 
   projector sources): options carry `aria-pressed` (or `role="tab"` + `aria-selected`) and
   sit in a visible container (`.choice-group` or one of the switch classes; a single toggle
   such as "Doar text" keeps its own border). The selected option gets the accent fill + a
-  check mark + bold; the others are flat.
+  check mark + bold; the others are flat. In the follow page's "Aa" sheet the selected option
+  gets the quiet `--selected-fill` + bold instead, so the accent stays with the actions.
 - Never give an action `aria-pressed`, and never style a selection option as a button.
 - **Long lists scroll in their own pane, not the page.** On any page whose main content is
   a long list, the page itself does not scroll: the header (title, actions, search field,
