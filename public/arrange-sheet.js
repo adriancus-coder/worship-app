@@ -83,6 +83,7 @@
   const TEXT_ONLY_KEY = 'wa_text_only'; // the same choice as the song page and the big lyrics
 
   function readTextOnly() {
+    if (!CHORDS.SHOWN) return true;
     try {
       return window.localStorage.getItem(TEXT_ONLY_KEY) === '1';
     } catch (err) {
@@ -331,7 +332,7 @@
   // /api/songs/:id { song_key }: sections and their hashes untouched), then onSaved(song).
   // open: the picker is shown from the start and cannot be closed (the event editor's
   // panel for a song without a key). Without canSet the row is read-only.
-  function keyBox(song, canSet, onSaved, { label = 'song.keyLabel', id = null, open = false } = {}) {
+  function keyBox(song, canSet, onSaved, { label = 'song.keyLabel', id = null, open = false, changeLabel = 'song.keyChange' } = {}) {
     const { el, api } = window.PAGE;
     const { t } = window.I18N;
     const box = el('div', { class: 'song-key-box', id, role: 'group', 'aria-label': t(label) });
@@ -378,7 +379,7 @@
           : [el('span', { class: 'song-key-unset-text', text: t('song.keyUnset') })]));
         if (canSet) {
           parts.push(el('span', { class: 'song-key-dot', 'aria-hidden': 'true', text: '·' }),
-            el('button', { type: 'button', class: 'song-key-change', 'data-icon': 'edit', text: t(has ? 'song.keyChange' : 'song.keySet'), onclick: () => { show(true); box.querySelector('select').focus(); } }));
+            el('button', { type: 'button', class: 'song-key-change', 'data-icon': 'edit', text: t(has ? changeLabel : 'song.keySet'), onclick: () => { show(true); box.querySelector('select').focus(); } }));
         }
       }
       // "Detectează gama" (public/key-detect-ui.js, the song page): estimated from the chords

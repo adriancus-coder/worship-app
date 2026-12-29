@@ -42,6 +42,14 @@
     return node;
   }
 
+  // A key as a mark ("G" on the marker): the word around it ("Ton G", `text` = its key in
+  // i18n) stays for screen readers and is hidden where the mark stands alone (.key-word).
+  function keyMark(key, text = 'options.songKeyShort') {
+    const shown = window.NOTATION ? window.NOTATION.chord(key) : key;
+    const [before, after] = window.I18N.t(text, { key: '\u0000' }).split('\u0000');
+    return [before ? el('span', { class: 'sr-only key-word', text: before }) : null, el('span', { class: 'key-name', text: shown }), after ? el('span', { class: 'sr-only key-word', text: after }) : null].filter(Boolean);
+  }
+
   // The built-in roles with event rights (lib/events.js EVENT_ROLES): the live engine's roles.
   const EVENT_ROLES = ['owner', 'presenter', 'leader', 'operator'];
 
@@ -211,5 +219,5 @@
   const roleLabel = (role) => withEmoji(roleEmoji(role), roleName(role));
   const positionLabel = (p) => (p ? withEmoji(p.emoji, p.name) : '');
 
-  window.PAGE = { api, el, ROLE_EMOJI, roleLabel, roleName, roleEmoji, setRoleNames, positionLabel, can, seesAll, liveEntryRole, canEdit, canEditSong, canEditEvents, EVENT_ROLES, setTitle, formatDate, dateBlock, setupTabs, backLink, keepFrom, eventBack, linkBack, assignStatus };
+  window.PAGE = { api, el, keyMark, ROLE_EMOJI, roleLabel, roleName, roleEmoji, setRoleNames, positionLabel, can, seesAll, liveEntryRole, canEdit, canEditSong, canEditEvents, EVENT_ROLES, setTitle, formatDate, dateBlock, setupTabs, backLink, keepFrom, eventBack, linkBack, assignStatus };
 })();

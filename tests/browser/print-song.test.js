@@ -14,8 +14,11 @@ const { execFileSync } = require('child_process');
 
 const tool = (name) => { try { execFileSync('which', [name], { stdio: 'pipe' }); return true; } catch (err) { return false; } };
 
+const { openMore } = require('./harness');
+
 module.exports = {
   name: 'print-song',
+  app: { env: { SHOW_CHORDS: '1' } }, // the chords are hidden by default (chords-hidden.test.js)
   async run({ app, signIn, check }) {
     const { songs } = app.seed;
     const owner = app.cookies.owner;
@@ -23,6 +26,7 @@ module.exports = {
     // --- a desktop: the download, a real PDF ------------------------------------------------
     const o = await signIn('owner', { width: 1024, lang: 'ro' });
     await o.goto(`${app.url}/songs/${songs.G}`);
+    await openMore(o);
     await o.waitForSelector('#sections .chord-tap');
     check(!(await o.isHidden('#print-song')) && (await o.textContent('#print-song')).trim() === 'Tipărește', 'the song page: a "Tipărește" button');
     const [download] = await Promise.all([o.waitForEvent('download'), o.click('#print-song')]);
@@ -75,6 +79,7 @@ module.exports = {
       navigator.share = async (data) => { window.__shared = { name: data.files[0].name, type: data.files[0].type, size: data.files[0].size, title: data.title }; };
     });
     await p.goto(`${app.url}/songs/${songs.G}`);
+    await openMore(p);
     await p.waitForSelector('#sections .chord-tap');
     await p.click('#print-song');
     await p.waitForFunction(() => window.__shared);
@@ -83,6 +88,7 @@ module.exports = {
     check(/Tipărește sau Salvează/.test(await p.textContent('#status')), 'the status says what to choose', await p.textContent('#status'));
     const e = await signIn('owner', { width: 1024, lang: 'en' });
     await e.goto(`${app.url}/songs/${songs.G}`);
+    await openMore(e);
     await e.waitForSelector('#print-song');
     check((await e.textContent('#print-song')).trim() === 'Print', 'EN: "Print"');
   },

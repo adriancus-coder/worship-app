@@ -1,42 +1,43 @@
 # DESIGN.md — worship-app
 
-The visual system for Home (November 2026): "Standard", a familiar team-app card. Adrian tried
-"the hymn board" (`10fd1a7`) and "Avganger", the departure board (`c18e6b3`, backup branch
-`backup/dev-2026-11-24-before-standard`), then chose to try this one. The rest of the app keeps
-its dark stage look; this style uses the same fonts and colours, so it already fits.
+The visual system of the whole app (29 December 2026): "Foaia cu versuri și markerul", a lyric
+sheet marked with a highlighter. Adrian chose it from two mocked-up directions. It replaces the
+dark amber "stage" look and Home's "Standard" card.
 
 ## Idea
-Planning-Center-like clarity: one card for the next service, nothing decorative, the app's own
-system font and accent. Familiar on purpose; the craft is in spacing, hierarchy and states.
+The team sings from the words and needs one more thing: the key a song starts in. So the page is
+a clean sheet, the key stands in front of every title on a yellow marker, and nothing else is
+yellow except what is on now and small counts.
 
 ## Colour (tokens in `public/styles.css`, both themes; never a literal colour elsewhere)
-| Token | Role |
-|---|---|
-| `--board` | the card surface (= `--surface` in each theme) |
-| `--board-groove` | the soft fill of the "your answer" band, avatars, skeleton |
-| `--board-rule` | lines between rows |
-| `--board-frame` | the card border |
-| `--board-letter` / `--board-letter-muted` | text on the card / hints, labels, other items |
-| `--plate` / `--on-plate` | key pills and the "peste 3 zile" pill (soft amber) |
-| `--accent-fill` | the primary action, the selected answer, the picked key, the live border |
-| `--live-fill` | the "LIVE ACUM" pill |
+| Token | Light | Dark | Role |
+|---|---|---|---|
+| `--background` | white | deep green | the sheet |
+| `--surface` | pale green-grey | green | secondary buttons, fields, the menu, the section on now |
+| `--text` / `--text-muted` | ink green | near white | words / hints, labels |
+| `--accent-fill` / `--on-accent` | yellow / ink | yellow / ink | the marker: keys, what is on now, counts |
+| `--action-fill` / `--on-action` | ink / white | near white / ink | the one primary action |
+| `--select-fill` / `--on-select` | grey-green / ink | mid green / white | the selected option, the current row |
+| `--accent-line` | ink | yellow | the line round what is picked or dragged |
+| `--live-fill` | red | red | LIVE |
 
-Every text pair is in `scripts/check-contrast.js` (WCAG AA in both themes). Strategy:
-restrained, the app's amber as the only accent.
+Every text pair is in `scripts/check-contrast.js` (WCAG AA in both themes). The projector never
+changes: black, white text, the system font.
 
 ## Type
-The system UI sans only (no custom font): event name 1.375rem/700, row titles 600, meta 0.8–0.94rem.
+Atkinson Hyperlegible Next (SIL OFL 1.1), served by the app (`public/fonts`), so it works offline.
+Titles 800, row titles 700, lyrics 1.375 rem (1.75 rem for the section on now). No capitals as
+decoration.
 
 ## Components
-- **Card** (`.board`): 14 px radius, 1 px border, soft shadow; the when line (muted, with a
-  pill), the event name, the "your answer" band (`.board-you`, soft fill, rounded), the songs,
-  the team, then ONE primary action and at most one secondary (`.board-ledge`).
-- **Row** (`.now-item`): 50 px min, rules between; a song's key is a soft amber pill on the right
-  (a 44 px button for editors; picked = accent fill); other items are muted with their type on
-  the right. A new key pops in (220 ms, off with reduced motion).
-- **Weeks ahead** (`.weeks-list`): one small card per event: month and day in accent, name,
-  time, and your position with your answer.
+- **Key mark** (`PAGE.keyMark`; `.key-tile`, `.item-key`, `.now-item-key`): before the title in
+  every list; `.key-start` is the large one, by the title of the open song.
+- **Row**: no box; `[key] title`, what is not a song says so in small muted text. Hover fills it.
+- **Programme strip** (`public/programme-strip.js`): live and the console; one segment per item,
+  the current one wider and on the marker. It only shows, it cannot be tapped.
+- **Song page**: title, key, lyrics; everything else in the "⋯" panel (`#song-more`).
+- **Panels, dialogs, menus**: the sheet's colour with a 1 px border.
 
 ## Layout
-Phone first. From 900 px the card and "Săptămânile următoare" sit side by side
-(1.65fr / 1fr, max 1120 px). Hover effects only under `(hover: hover)`.
+Phone first. On phones, live puts the strip and the words first; who has the projector and
+"Încheie evenimentul" come after them.

@@ -34,7 +34,7 @@
       const list = [];
       if (snap.clock && snap.clock.show) list.push(`${t('live.projector.clock')} ${ARROWS[snap.clock.position] || ''}`.trim());
       if (snap.songKey && snap.songKey.show) list.push(`${t('live.projector.key')} ${ARROWS[snap.songKey.position] || ''}`.trim());
-      if (snap.chords && snap.chords.show) list.push(t('live.projector.chords'));
+      if (window.CHORDS.SHOWN && snap.chords && snap.chords.show) list.push(t('live.projector.chords'));
       if (snap.video && VIDEO_ON.includes(snap.video.state)) list.push(t('video.heading'));
       return list;
     }

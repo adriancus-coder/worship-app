@@ -263,7 +263,89 @@
     });
   }
 
+  // Whether chords are shown anywhere (Adrian, 29 Dec 2026: the team sings from the lyrics and
+  // only needs the key a song starts in). Off by default: every view shows the words alone and
+  // the chord controls stay out of sight, but the chords stay stored in the songs. The server
+  // setting SHOW_CHORDS=1 brings them back (pages carry it as <html data-chords="1">).
+  const SHOWN = typeof document !== 'undefined'
+    ? document.documentElement.dataset.chords === '1'
+    : typeof process !== 'undefined' && Boolean(process.env) && process.env.SHOW_CHORDS === '1';
+
+  // The chords of `original` put back into `edited`, the same text edited without seeing them.
+  // An untouched line keeps its chords exactly; in an edited line they stay on the words at its
+  // start and end that did not change; a rewritten or removed line loses them.
+  function keepChords(original, edited) {
+    const next = String(edited || '').replace(/\r\n?/g, '\n').split('\n');
+    const old = []; // { raw, text, before: chord-only lines above it }
+    let before = [];
+    for (const raw of String(original || '').replace(/\r\n?/g, '\n').split('\n')) {
+      const text = stripChords(raw);
+      if (!text && raw.trim()) { before.push(raw); continue; }
+      old.push({ raw, text, before });
+      before = [];
+    }
+    const tail = before;
+    const same = (a, b) => old[a].text === next[b].replace(/[ \t]{2,}/g, ' ').trim();
+    // the longest run of unchanged lines, in order
+    const len = Array.from({ length: old.length + 1 }, () => new Array(next.length + 1).fill(0));
+    for (let a = old.length - 1; a >= 0; a--) {
+      for (let b = next.length - 1; b >= 0; b--) len[a][b] = same(a, b) ? len[a + 1][b + 1] + 1 : Math.max(len[a + 1][b], len[a][b + 1]);
+    }
+    const out = [];
+    let a = 0;
+    let b = 0;
+    let lastKept = false;
+    while (b < next.length) {
+      if (a < old.length && same(a, b)) {
+        out.push(...old[a].before, old[a].raw);
+        lastKept = a === old.length - 1;
+        a += 1; b += 1;
+      } else if (a < old.length && len[a + 1][b + 1] >= Math.max(len[a + 1][b], len[a][b + 1])) {
+        const moved = moveChords(old[a].raw, next[b]); // an edited line
+        if (moved !== next[b]) out.push(...old[a].before);
+        out.push(moved);
+        a += 1; b += 1;
+      } else if (a < old.length && len[a + 1][b] >= len[a][b + 1]) a += 1; // removed
+      else { out.push(next[b]); b += 1; } // new
+    }
+    if (lastKept) out.push(...tail);
+    return out.join('\n');
+  }
+
+  // One edited line: the chords over its unchanged start and end move with the words.
+  function moveChords(raw, line) {
+    const found = [];
+    let plain = '';
+    let at = 0;
+    for (const m of raw.matchAll(INLINE_CHORD_RE)) {
+      plain += raw.slice(at, m.index);
+      found.push({ pos: plain.length, text: m[0] });
+      at = m.index + m[0].length;
+    }
+    plain += raw.slice(at);
+    if (!found.length || !line.trim()) return line;
+    const most = Math.min(plain.length, line.length);
+    let start = 0;
+    while (start < most && plain[start] === line[start]) start += 1;
+    let end = 0;
+    while (end < most - start && plain[plain.length - 1 - end] === line[line.length - 1 - end]) end += 1;
+    if ((start + end) * 2 < most) return line; // another line altogether
+    let out = '';
+    let from = 0;
+    for (const chord of found) {
+      const pos = chord.pos <= start ? chord.pos
+        : chord.pos >= plain.length - end ? chord.pos + line.length - plain.length
+          : Math.min(chord.pos, line.length - end);
+      const to = Math.max(from, pos);
+      out += line.slice(from, to) + chord.text;
+      from = to;
+    }
+    return out + line.slice(from);
+  }
+
   const CHORDS = {
+    SHOWN,
+    keepChords,
     NOTATIONS,
     toNotation,
     fromSolfege,

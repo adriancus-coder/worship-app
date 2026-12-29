@@ -4,6 +4,9 @@
 // handshake auth, room visibility, ordered versions for every client, roles, stale
 // versions, setlist clamping, reconnects and a clean server restart. No external network.
 
+// The chords the app keeps but hides (public/chords.js SHOWN) are tested with them shown.
+process.env.SHOW_CHORDS = '1';
+
 const assert = require('assert');
 const fs = require('fs');
 const net = require('net');
@@ -1663,9 +1666,9 @@ async function main() {
     // null returns to the church default; the manifest follows the theme
     assert.strictEqual((await api('PUT', '/api/me/theme', member, { theme: null })).body.theme, 'light');
     const manifest = await (await fetch(`${base()}/manifest.webmanifest`, { headers: { Cookie: member } })).json();
-    assert.deepStrictEqual([manifest.theme_color, manifest.background_color], ['#f7f5f1', '#f7f5f1']);
+    assert.deepStrictEqual([manifest.theme_color, manifest.background_color], ['#ffffff', '#ffffff']);
     const html = await (await fetch(`${base()}/library`, { headers: { Cookie: member } })).text();
-    assert.ok(html.includes('<meta name="theme-color" content="#f7f5f1">') && html.includes('content="default"') && /<script src="\/theme\.js\?v=/.test(html));
+    assert.ok(html.includes('<meta name="theme-color" content="#ffffff">') && html.includes('content="default"') && /<script src="\/theme\.js\?v=/.test(html));
     await api('PUT', '/api/settings/theme-default', owner, { theme: 'dark' });
   });
 

@@ -11,7 +11,7 @@
   function sectionsView(sections, { textOnly = false, headingLevel = 2, labels: givenLabels = null, tappable = false } = {}) {
     const { el } = window.PAGE;
     const { t } = window.I18N;
-    const { inlineLinePairs, stripChords, isChord } = window.CHORDS;
+    const { inlineLinePairs, stripChords, isChord, SHOWN } = window.CHORDS;
     const taps = tappable && Boolean(window.CHORD_DIAGRAMS);
 
     // A chord line as text, or with every chord tappable (the spacing kept, white-space: pre).
@@ -38,7 +38,7 @@
     return sections.map((section, i) => el('section', { class: 'song-section' },
       el(`h${headingLevel}`, { class: 'section-label', text: labels[i] }),
       section.note ? el('p', { class: 'section-note', text: section.note }) : null,
-      textOnly
+      textOnly || !SHOWN
         ? el('p', { class: 'lyrics', text: stripChords(section.content) })
         : chordSheet(section.content)));
   }

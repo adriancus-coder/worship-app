@@ -13,6 +13,7 @@
   const KEY = 'wa_text_only';
 
   function get() {
+    if (window.CHORDS && !window.CHORDS.SHOWN) return true; // no chords in the app: always the words alone
     try { return window.localStorage.getItem(KEY) === '1'; } catch (err) { return false; }
   }
 

@@ -191,8 +191,8 @@
     const item = state.items.find((it) => it.id === pos.itemId);
     const head = el('header', { class: 'slide-head' },
       el('div', { class: 'slide-title' },
-        el('h1', { text: itemTitle(item) }),
-        item.type === 'song' && item.displayKey ? el('span', { class: 'key-badge', text: t('rehearse.key', { key: window.NOTATION.chord(item.displayKey) }) }) : null),
+        item.type === 'song' && item.displayKey ? el('span', { class: 'key-badge key-start' }, ...window.PAGE.keyMark(item.displayKey, 'rehearse.key')) : null,
+        el('h1', { text: itemTitle(item) })),
       // "Notă pentru echipă" (any item): for the team, never on the projector
       item.teamNote ? el('div', { class: 'team-note', role: 'note' }, el('span', { class: 'ro-label', text: t('rehearse.teamNote') }), el('p', { text: item.teamNote })) : null);
 

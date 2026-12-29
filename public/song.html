@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141318">
+  <meta name="theme-color" content="#10211b">
   <title data-i18n="song.pageTitle">{{APP_NAME}}</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -12,30 +12,41 @@
     <p class="back"><a id="song-back" href="/library" data-i18n="song.back"></a></p>
     <p id="status" class="muted" role="status" aria-live="polite" data-i18n="library.loading"></p>
     <article id="song" hidden>
-      <h1 id="song-title"></h1>
-      <div class="song-facts">
-        <!-- "Ton: Sol · Schimbă" (public/arrange-sheet.js keyBox): always shown, under the title. -->
-        <div id="song-key" class="song-key-row"></div>
-        <p id="song-meta" class="muted"></p>
-        <!-- the song's themes ("tematică"), each a link to the library filtered by it -->
-        <div id="song-themes"></div>
-        <!-- "Cum se cântă: V1 · Refren · V2 · Refren" (the song's own order, the default of every
-           event): the editors change it in the arrange sheet, everyone sees the flow -->
-        <div id="song-order" class="song-order"></div>
-        <!-- "Cântată ultima dată: …" + the events it was sung at (GET /api/songs/:id/history) -->
-        <details id="song-history" class="song-history" hidden></details>
-      </div>
-      <!-- "Negativ": the backing track, played here by everyone; added / removed by the song's
-           editors (public/song-audio.js) -->
-      <div id="song-audio-box"></div>
+      <header class="song-top">
+        <div class="song-top-text">
+          <h1 id="song-title"></h1>
+          <p id="song-meta" class="muted"></p>
+        </div>
+        <span id="song-mark" class="key-badge key-start" hidden></span>
+      </header>
       <div class="song-actions">
+        <!-- "Schimbă" next to the key (public/arrange-sheet.js keyBox); without one "Tonul nu e setat" -->
+        <div id="song-key" class="song-key-row"></div>
         <button type="button" id="text-only" class="secondary" aria-pressed="false" data-i18n="song.textOnly"></button>
-        <span data-notation-switch></span>
-        <a class="button secondary" id="edit-song" hidden data-icon="edit" data-i18n="song.edit"></a>
-        <!-- "Tipărește": the song as a PDF (public/song-pdf.js): the share sheet on a phone,
-             a download elsewhere; title, key, themes, the lyrics as shown (chords or text) -->
-        <button type="button" id="print-song" class="secondary" data-icon="print" data-i18n="song.print"></button>
+        <!-- everything that is not for singing: opens the panel under it -->
+        <button type="button" id="song-more-button" class="secondary" data-icon="more" aria-expanded="false" aria-controls="song-more" data-i18n-aria-label="song.more"></button>
       </div>
+      <section id="song-more" class="song-more" data-i18n-aria-label="song.more" hidden>
+        <div class="song-more-actions">
+          <a class="button secondary" id="edit-song" hidden data-icon="edit" data-i18n="song.edit"></a>
+          <!-- "Tipărește": the song as a PDF (public/song-pdf.js): the share sheet on a phone,
+               a download elsewhere; title, key, themes, the lyrics -->
+          <button type="button" id="print-song" class="secondary" data-icon="print" data-i18n="song.print"></button>
+          <span data-notation-switch></span>
+        </div>
+        <div class="song-facts">
+          <!-- the song's themes ("tematică"), each a link to the library filtered by it -->
+          <div id="song-themes"></div>
+          <!-- "Cum se cântă: V1 · Refren · V2 · Refren" (the song's own order, the default of every
+             event): the editors change it in the arrange sheet, everyone sees the flow -->
+          <div id="song-order" class="song-order"></div>
+          <!-- "Cântată ultima dată: …" + the events it was sung at (GET /api/songs/:id/history) -->
+          <details id="song-history" class="song-history" hidden></details>
+        </div>
+      </section>
+      <!-- "Negativ": the backing track, played here by everyone; added / removed by the song's
+           editors (public/song-audio.js). In the panel until the song has one. -->
+      <div id="song-audio-box"></div>
       <div id="sections"></div>
     </article>
   </main>

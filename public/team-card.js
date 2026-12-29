@@ -48,6 +48,15 @@
     ];
   }
 
+  // The same answers as words, for the home card: "Vin: Ana, Lidia" / "Poate: Ovidiu" /
+  // "Nu pot: …" / "Fără răspuns: Paul", a line only for the answers someone gave.
+  function peopleLines(rows, { label } = {}) {
+    const names = (s) => rows.filter((r) => (r.status || 'pending') === s).map((r) => shortName(r.name || r.userName)).sort((a, b) => a.localeCompare(b, 'ro'));
+    const head = (s) => { const text = t(s === 'pending' ? 'home.noAnswer' : `attend.answers.${s}`); return text.charAt(0).toUpperCase() + text.slice(1); };
+    return [el('ul', { class: 'now-answers', 'aria-label': label || t('home.team') }, ...['accepted', 'maybe', 'declined', 'pending'].filter((s) => names(s).length)
+      .map((s) => el('li', { class: `now-answer now-answer-${s}` }, el('strong', { text: `${head(s)}: ` }), names(s).join(', '))))];
+  }
+
   function statusPill(row) {
     const status = window.PAGE.assignStatus(row); // 'unsent' until the schedule was sent to them
     return el('span', { class: `pill assign-pill assign-${status}`, text: t(`assign.status.${status}`) });
@@ -301,5 +310,5 @@
     return { load, render, get data() { return state.data; } };
   }
 
-  window.TEAM_CARD = { create, summaryText, summaryLabelled, peopleCircles, answers };
+  window.TEAM_CARD = { create, summaryText, summaryLabelled, peopleCircles, peopleLines, answers };
 })();

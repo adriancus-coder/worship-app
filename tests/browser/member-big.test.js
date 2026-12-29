@@ -9,6 +9,7 @@ const { layoutAudit, wait } = require('./harness');
 
 module.exports = {
   name: 'member-big',
+  app: { env: { SHOW_CHORDS: '1' } }, // the chords are hidden by default (chords-hidden.test.js)
   timeout: 300000,
   async run({ app, signIn, check }) {
     const { eventId: E, items } = app.seed;

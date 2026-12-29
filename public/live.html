@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141318">
+  <meta name="theme-color" content="#10211b">
   <title>{{APP_NAME}}</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -45,6 +45,9 @@
         <p id="emergency-detail" class="emergency-detail"></p>
         <p><a class="emergency-link" href="/help/emergency" target="_blank" rel="noopener" data-i18n="live.emergency.help"></a></p>
       </div>
+
+      <!-- the whole programme as one strip, the current item marked (public/programme-strip.js) -->
+      <div id="live-strip" class="programme-strip" hidden></div>
 
       <!-- "Negativ": the backing track of the song on the projector, played on this device
            (public/song-audio.js); above the grid so the compact view keeps it too. -->
@@ -193,6 +196,7 @@
   <script src="/song-search.js"></script>
   <script src="/live-new-song.js"></script>
   <script src="/bridge-panel.js"></script>
+  <script src="/programme-strip.js"></script>
   <script src="/live.js"></script>
 </body>
 </html>

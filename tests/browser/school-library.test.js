@@ -93,7 +93,7 @@ module.exports = {
     await s.waitForFunction((n) => document.querySelectorAll('#songs li .song-link').length === n, listMain.length);
     check(!(await s.locator('#songs .song-themes-quick').count()), 'on the church tab, its songs loaded: no quick "Tematică" on the rows');
     await s.goto(`${app.url}/songs/${churchSong}`);
-    await s.waitForSelector('#song-key-box');
+    await s.waitForSelector('#song-mark:not([hidden])');
     check(await s.isHidden('#edit-song') && !(await s.locator('#song-key-box .song-key-change').count()), 'a church song page: no "Editează", no key setter for the school writer');
     await s.goto(`${app.url}/songs/${created}/edit`);
     await s.waitForSelector('#song-title');

@@ -90,7 +90,10 @@
   // "Acorduri" on the projector: one selection toggle (aria-pressed; key C on the live pages).
   //   const toggle = CHORDS_TOGGLE.create(container, { t, el, onChange(show) });
   //   toggle.update({ show, enabled }); toggle.toggle(); toggle.render();
+  // Chords hidden in the app (public/chords.js SHOWN): the toggle stays out of sight (styles.css)
+  // and its key does nothing.
   function createChordsToggle(container, { t, el, onChange, kind = 'chords' }) {
+    const off = kind === 'chords' && window.CHORDS && !window.CHORDS.SHOWN;
     let show = false;
     let enabled = false;
     const button = el('button', { type: 'button', class: `secondary chords-toggle ${kind}-toggle`, 'aria-pressed': 'false', ...(kind === 'chords' ? { 'aria-keyshortcuts': 'C' } : {}), onclick: () => { if (enabled) onChange(!show); } });
@@ -103,7 +106,7 @@
     }
     render();
     return {
-      update(next) { show = Boolean(next && next.show); enabled = Boolean(next && next.enabled); render(); },
+      update(next) { show = Boolean(next && next.show); enabled = !off && Boolean(next && next.enabled); render(); },
       toggle() { if (enabled) onChange(!show); },
       render,
     };

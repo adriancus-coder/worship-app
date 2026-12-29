@@ -3,7 +3,7 @@
 // Segmented controls fit: "Vezi aplicația ca" (five roles) and every other selection group
 // (Limbă, Notație, Temă, tabs, live mode switches) wrap into rows instead of overlapping or
 // clipping; every option keeps its full label, is at least 44 px high and lies inside its
-// container (bounding boxes checked); the selected option keeps the accent fill + check.
+// container (bounding boxes checked); the selected option keeps the selection fill + check.
 // More sheet at 320 / 375 / 768 / 1024 / 1180, RO and EN; events tabs, the arrange sheet's
 // tabs and the live mode switches too.
 
@@ -56,12 +56,12 @@ module.exports = {
       const selected = await p.evaluate(() => {
         const b = document.querySelector('#shell-panel [data-view-as][aria-pressed="true"]');
         const cs = getComputedStyle(b);
-        const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-fill').trim();
+        const accent = getComputedStyle(document.documentElement).getPropertyValue('--select-fill').trim();
         const probe = document.createElement('span'); probe.style.color = accent; document.body.append(probe);
         const want = getComputedStyle(probe).color; probe.remove();
         return { fill: cs.backgroundColor === want, bold: Number(cs.fontWeight) >= 700, check: getComputedStyle(b, '::before').content !== 'none', label: b.textContent.trim() };
       });
-      check(selected.fill && selected.bold && selected.check, `${tag} the selected role keeps the accent fill + check + bold`, selected);
+      check(selected.fill && selected.bold && selected.check, `${tag} the selected role keeps the selection fill + check + bold`, selected);
       await p.keyboard.press('Escape');
       // events tabs
       await p.goto(`${app.url}/events`);

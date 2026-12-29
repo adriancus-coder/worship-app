@@ -199,6 +199,7 @@
           el('span', { class: 'op-markers' },
             onProjector ? el('span', { class: 'marker projector', text: t('operator.onProjector') }) : null,
             item.id === worship.itemId ? el('span', { class: 'marker worship', text: t('operator.worship') }) : null)),
+        item.type === 'song' && item.displayKey ? el('span', { class: 'item-key' }, ...window.PAGE.keyMark(item.displayKey)) : null,
         el('span', { class: 'item-title', text: itemTitle(item) }),
         item.who && item.title ? el('span', { class: 'item-sub', text: item.who }) : null)); // "Cine cântă" / the Sunday school's mark
       // Short tap: go there (projector, or the main position together); long press (or
@@ -305,6 +306,9 @@
       $('op-audio-youtube').replaceChildren(...(link ? [window.SONG_AUDIO.youtubeFrame(link, 'op-audio-frame', t('song.audioYoutube'))] : []));
     }
     $('op-audio').hidden = !audioId;
+    const startKey = item && item.type === 'song' ? item.displayKey : null;
+    $('op-item-key').hidden = !startKey;
+    $('op-item-key').replaceChildren(...(startKey ? window.PAGE.keyMark(startKey, 'rehearse.key') : []));
     $('op-item-note').hidden = !(item && item.teamNote);
     $('op-item-note').replaceChildren(...(item && item.teamNote ? [el('span', { class: 'ro-label', text: t('rehearse.teamNote') }), el('p', { text: item.teamNote })] : []));
     $('op-item-title').replaceChildren(item && arrangeable(item) && enabled
@@ -366,6 +370,8 @@
     if (!state.event || !state.snap) return;
     renderBanner();
     renderHead();
+    $('op-strip').hidden = !live();
+    if (live()) window.PROGRAMME_STRIP.render($('op-strip'), { items: items(), currentId: projectorPos().itemId, titleOf: itemTitle });
     renderList();
     renderCenter();
     arrangedNote();

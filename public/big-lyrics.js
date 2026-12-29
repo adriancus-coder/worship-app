@@ -67,7 +67,7 @@
   function create({ api, eventId, position, commands, connection, drivesProjector = () => false, extraStatus = () => '', member = null, standalone = false, loadSong: pageLoadSong = null, onClose = null, fullPage = null, compactPage = null, showFullPage = () => false, audio = null, chords = true }) {
     const { el } = window.PAGE;
     const { t } = window.I18N;
-    const state = { snap: null, items: [], scale: Number(stored(SCALE_KEY, '1')) || 1, textOnly: !chords || stored(TEXT_ONLY_KEY, '0') === '1', songs: new Map(), setlistKey: null, renderId: 0,
+    const state = { snap: null, items: [], scale: Number(stored(SCALE_KEY, '1')) || 1, textOnly: !chords || !window.CHORDS.SHOWN || stored(TEXT_ONLY_KEY, '0') === '1', songs: new Map(), setlistKey: null, renderId: 0,
       whole: false }; // "Toată cântarea": the whole song instead of the one section
     let dialog = null;
     let wakeLock = null;
@@ -104,7 +104,7 @@
       parts.status = el('div', { class: 'big-status' }, parts.statusText, parts.extra, parts.clock);
       // The time and the elapsed time (public/live-clock.js), for the position this view drives.
       parts.liveClock = window.LIVE_CLOCK.create(parts.clock, { t });
-      parts.textOnly = el('button', { type: 'button', class: 'secondary big-tool', hidden: !chords, 'aria-pressed': 'false', onclick: () => setTextOnly(!state.textOnly) });
+      parts.textOnly = el('button', { type: 'button', class: 'secondary big-tool text-only-toggle', hidden: !chords, 'aria-pressed': 'false', onclick: () => setTextOnly(!state.textOnly) });
       parts.smaller = el('button', { type: 'button', class: 'secondary big-tool', text: 'A−', onclick: () => setScale(-SCALE.step) });
       parts.larger = el('button', { type: 'button', class: 'secondary big-tool', text: 'A+', onclick: () => setScale(SCALE.step) });
       parts.full = fullPage ? el('button', { type: 'button', class: 'secondary big-tool big-full', 'data-icon': 'more', hidden: true, onclick: () => fullPage() }) : null;

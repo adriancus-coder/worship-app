@@ -104,11 +104,11 @@
       if (item.songDeleted) parts.push(t('setlist.songDeleted'));
       else if (item.song) {
         const key = songKeySubline(item);
-        if (key) parts.push(key);
+        if (key && Number(item.transpose)) parts.push(key);
         parts.push(item.song.sectionCount === 1 ? t('setlist.sectionCountOne') : t('setlist.sectionCount', { n: item.song.sectionCount }));
       }
       if (item.song && (item.song.audioMediaId || item.song.audioUrl)) parts.push(t('library.audioTag')); // a backing track
-      if (item.chords === false) parts.push(t('options.chordsOff').toLowerCase()); // the team sees lyrics only
+      if (window.CHORDS.SHOWN && item.chords === false) parts.push(t('options.chordsOff').toLowerCase()); // the team sees lyrics only
       if (item.who) parts.push(item.who); // "Cine cântă" (or the Sunday school's mark)
     } else if (item.type === 'verse' && item.body) {
       parts.push(item.body.split('\n')[0].slice(0, 60));
@@ -121,6 +121,22 @@
     }
     if (item.durationMin) parts.push(t('setlist.minutes', { n: item.durationMin }));
     return parts.join(' · ');
+  }
+
+  // The key the song starts in at this event (its own, transposed here), in front of the title.
+  function startKey(item) {
+    if (item.type !== 'song') return null;
+    if (item.song && item.song.key) return window.CHORDS.keyAfter(item.song.key, Number(item.transpose) || 0);
+    return item.displayKey || null;
+  }
+  const keyParts = (item) => (startKey(item) ? window.PAGE.keyMark(startKey(item)) : []);
+  // An option changed: the row's key and small line again, in place.
+  function refreshRow(row, item) {
+    if (!row) return;
+    const key = row.querySelector('.item-key');
+    if (key) { key.hidden = !startKey(item); key.replaceChildren(...keyParts(item)); }
+    const sub = row.querySelector('.item-sub');
+    if (sub) sub.textContent = itemSubline(item);
   }
 
   function countText(n) {
@@ -382,6 +398,7 @@
       el('span', { class: 'item-number', 'aria-hidden': 'true', text: String(i + 1) }),
       el('span', { class: 'item-text' },
         el('span', { class: `type-badge type-${item.type}`, text: t(`setlist.types.${item.type}`) }),
+        item.type === 'song' ? el('span', { class: 'item-key', hidden: !startKey(item) }, ...keyParts(item)) : null,
         el('span', { class: `item-title${item.songDeleted ? ' deleted' : ''}`, text: title }),
         itemSubline(item) ? el('span', { class: 'item-sub', text: itemSubline(item) }) : null));
       // Short tap selects (the details); a long press arranges a song (public/press.js).
@@ -759,8 +776,7 @@
     const focusedId = document.activeElement && document.activeElement.id;
     changed();
     const row = itemsList.children[state.selected];
-    const sub = row && row.querySelector('.item-sub');
-    if (sub) sub.textContent = itemSubline(item);
+    refreshRow(row, item);
     renderDetail();
     const again = focusedId && $(focusedId);
     if (again && !again.disabled) again.focus();
@@ -823,8 +839,7 @@
   function optionChangedNoDirty(item) {
     const focusedId = document.activeElement && document.activeElement.id;
     const row = itemsList.children[state.selected];
-    const sub = row && row.querySelector('.item-sub');
-    if (sub) sub.textContent = itemSubline(item);
+    refreshRow(row, item);
     renderDetail();
     const again = focusedId && $(focusedId);
     if (again && !again.disabled) again.focus();

@@ -6,6 +6,7 @@
 
 module.exports = {
   name: 'text-only',
+  app: { env: { SHOW_CHORDS: '1' } }, // the chords are hidden by default (chords-hidden.test.js)
   async run({ app, signIn, check }) {
     const { eventId: E, songs } = app.seed;
     await app.command({ type: 'event.start' }, 'owner');

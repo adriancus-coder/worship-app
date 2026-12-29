@@ -256,4 +256,10 @@ async function laterAnswers(page) {
   }
 }
 
-module.exports = { ROOT, PASSWORD, USERS, FIXTURES, wait, startApp, launch, signIn, layoutAudit, laterAnswers };
+// The song page's "⋯" (edit, print, themes, order, history, backing track): opens the panel.
+async function openMore(page) {
+  await page.waitForSelector('#song:not([hidden])');
+  if (await page.isHidden('#song-more')) await page.click('#song-more-button');
+}
+
+module.exports = { openMore, ROOT, PASSWORD, USERS, FIXTURES, wait, startApp, launch, signIn, layoutAudit, laterAnswers };

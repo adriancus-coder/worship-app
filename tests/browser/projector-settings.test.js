@@ -29,7 +29,7 @@ module.exports = {
       await p.waitForSelector('.projector-settings-row');
       const row = () => p.textContent('.projector-settings-row');
       check(!(await p.$eval('#projector-settings', (d) => d.open)), `${who}: "Setări proiector" starts closed`);
-      check(/Setări proiector/.test(await row()) && /fundal · ceas · gamă · acorduri · video/.test(await row()), `${who}: the row names what is inside`, await row());
+      check(/Setări proiector/.test(await row()) && /fundal · ceas · gamă · video/.test(await row()), `${who}: the row names what is inside`, await row());
       check(await p.isHidden('#clock-panel .clock-toggle') && await p.isHidden('#bg-live button') && await p.isHidden('#video-panel'), `${who}: the clock, background and video controls are folded`);
       check(await p.isVisible('[data-source="content"]') && await p.isVisible('#projector-preview'), `${who}: the preview and Cântare / Logo / Negru stay in view`);
       // the key K switches the clock on while the row is closed; the row says so

@@ -33,7 +33,7 @@
     const settled = {}; // item id -> the song (or null), for a synchronous render
     const pos = { itemId: null, step: 0 }; // the big view's own place
 
-    const textOnly = () => { try { return window.localStorage.getItem(TEXT_ONLY_KEY) === '1'; } catch (err) { return false; } };
+    const textOnly = () => { if (!window.CHORDS.SHOWN) return true; try { return window.localStorage.getItem(TEXT_ONLY_KEY) === '1'; } catch (err) { return false; } };
 
     function load(it) {
       if (!cache.has(it.id)) {

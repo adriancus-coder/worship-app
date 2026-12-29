@@ -10,6 +10,7 @@ const { wait } = require('./harness');
 
 module.exports = {
   name: 'big-after-end',
+  app: { env: { SHOW_CHORDS: '1' } }, // the chords are hidden by default (chords-hidden.test.js)
   timeout: 240000,
   async run({ app, signIn, check }) {
     const { eventId: E, items } = app.seed;

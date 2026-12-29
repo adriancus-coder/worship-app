@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141318">
+  <meta name="theme-color" content="#10211b">
   <title>{{APP_NAME}}</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
@@ -97,13 +97,15 @@
       <p class="hint" data-i18n="settings.keyHint"></p>
       <div id="key-panel" class="clock-settings"></div>
       <p id="key-message" class="message" role="status" aria-live="polite"></p>
-      <h3 id="chords-heading" data-i18n="settings.chordsHeading"></h3>
-      <p class="hint" data-i18n="settings.chordsHint"></p>
-      <div class="choice-group" role="group" aria-labelledby="chords-heading">
-        <button type="button" data-chords-show="1" aria-pressed="false" data-i18n="settings.chordsOn"></button>
-        <button type="button" data-chords-show="0" aria-pressed="false" data-i18n="settings.chordsOff"></button>
+      <div class="chords-settings">
+        <h3 id="chords-heading" data-i18n="settings.chordsHeading"></h3>
+        <p class="hint" data-i18n="settings.chordsHint"></p>
+        <div class="choice-group" role="group" aria-labelledby="chords-heading">
+          <button type="button" data-chords-show="1" aria-pressed="false" data-i18n="settings.chordsOn"></button>
+          <button type="button" data-chords-show="0" aria-pressed="false" data-i18n="settings.chordsOff"></button>
+        </div>
+        <p id="chords-message" class="message" role="status" aria-live="polite"></p>
       </div>
-      <p id="chords-message" class="message" role="status" aria-live="polite"></p>
     </section>
 
     <section class="settings-section" aria-labelledby="bg-heading">
