@@ -301,6 +301,12 @@ button, .button {
 
 button:disabled { opacity: 0.6; cursor: wait; }
 
+/* Every button answers the finger at once: it dims while pressed and fades back when let go.
+   Only the opacity changes, never the size: a wide button that shrank would lose taps on its
+   edge. Rows with a long press keep their own ring (.press-target.pressing). */
+button, .button, .shell-item, .shell-row { transition: opacity 150ms ease-out; }
+:is(button, .button, .shell-item, .shell-row):active:not(:disabled, .pressing) { opacity: 0.55; transition-duration: 0s; }
+
 a { color: var(--accent-text); }
 
 .message { min-height: 1.5em; margin: 0; }

@@ -31,6 +31,9 @@
   }
 
   apply();
+  // iOS Safari shows :active (the pressed look of buttons, styles.css) only on pages that
+  // listen for touches.
+  document.addEventListener('touchstart', () => {}, { passive: true });
   if (media) {
     const onChange = () => { if (prefOf() === 'auto') apply(); };
     if (media.addEventListener) media.addEventListener('change', onChange);
