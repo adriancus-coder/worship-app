@@ -195,9 +195,11 @@
     $('live-new-song').disabled = snap.status === 'finished';
     addSearch.render(); // its actions follow the status
     $('event-name').textContent = ev.name;
+    window.EVENT_ABOUT.show(ev);
     const status = snap.status;
     $('event-status').className = `pill pill-${status}`;
     $('event-status').textContent = t(`events.status.${status}`);
+    $('event-status').hidden = status === 'planned'; // "Începe programul" says it
     // starting / ending: the 'screens' right (the operator, the owner); the others are told
     const starter = Boolean(state.me && window.PAGE.can(state.me, 'screens'));
     $('start-button').hidden = status !== 'planned' || !starter;
@@ -215,7 +217,8 @@
     const parts = ['presenter', 'leader', 'owner', 'operator', 'member'].filter((role) => presence[role])
       .map((role) => t(`live.presenceRoles.${role}`, { n: presence[role] }));
     const total = ['presenter', 'leader', 'owner', 'operator', 'member'].reduce((a, role) => a + (presence[role] || 0), 0);
-    $('presence').textContent = `${t('live.online', { n: total })}${parts.length ? ` · ${parts.join(' · ')}` : ''}`;
+    // phones show only the number (the roles are for a wider screen)
+    $('presence').replaceChildren(t('live.online', { n: total }), el('span', { class: 'presence-roles', text: parts.length ? ` · ${parts.join(' · ')}` : '' }));
   }
 
   function renderConnection(value) {
@@ -668,6 +671,7 @@
   }
 
   function gone() {
+    document.body.prepend(...document.querySelectorAll('.shell-exit')); // still the way out
     $('live').hidden = true;
     $('status').hidden = false;
     $('status').removeAttribute('data-i18n');
@@ -1159,6 +1163,7 @@
           if (state.seq !== seq || !state.event) return;
           $('status').hidden = true;
           $('live').hidden = false;
+          document.querySelector('.live-title').prepend(...document.querySelectorAll('body > .shell-exit')); // one row with the name
           render();
           renderProjector();
           videoPanel.setSetlist(state.items);

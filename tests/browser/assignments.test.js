@@ -95,12 +95,12 @@ module.exports = {
     check(true, 'presenter: "Nu pot" with a note');
     // the operator: the card, the summary, no tab
     const op = await signIn('operator', { width: 1024 });
-    await op.goto(`${app.url}/events/${E}/edit`);
+    await op.goto(`${app.url}/events/${E}`); // "Despre eveniment" is on the event page only
     await laterAnswers(op);
     await op.waitForSelector('#team-summary:not([hidden])');
     await op.click('#team-summary'); // the summary opens the Echipa tab
     await op.waitForSelector('#team-card .team-card');
-    check(await op.locator('#team-edit .team-position').count() === 0 && /Pe poziții: 1 confirmați · 1 așteaptă · 1 nu pot/.test(await op.textContent('#team-summary')), 'operator in the editor: the Echipa tab shows the card (no assigning) and the summary "1 confirmați · 1 așteaptă · 1 nu poate"', await op.textContent('#team-summary'));
+    check(await op.locator('#team-edit .team-position').count() === 0 && /Pe poziții: 1 confirmați · 1 așteaptă · 1 nu pot/.test(await op.textContent('#team-summary')), 'operator on the event page: the Echipa tab shows the card (no assigning) and the summary "1 confirmați · 1 așteaptă · 1 nu poate"', await op.textContent('#team-summary'));
     check((await app.api(app.cookies.operator, 'PUT', `/api/events/${E}/assignments`, { assignments: [] })).status === 403, 'operator: cannot assign (403)');
     // the leader: the declined row stands out with the note; the home summary
     await l.reload();
@@ -129,6 +129,6 @@ module.exports = {
     await l.goto(`${app.url}/app`);
     await laterAnswers(l);
     await l.waitForSelector('.now-team-summary');
-    check(/Pe poziții: 0 confirmați · 1 așteaptă · 1 nu pot/.test(await l.textContent('.now-team-summary')), 'home card (leader): the team summary (the confirmed member was taken off)');
+    check(/Pe poziții: 1 așteaptă · 1 nu pot/.test(await l.textContent('.now-team-summary')), 'home card (leader): the team summary (the confirmed member was taken off)');
   },
 };

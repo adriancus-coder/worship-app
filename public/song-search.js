@@ -223,7 +223,7 @@
       return el('button', {
         type: 'button', class: 'secondary song-themes-quick', 'data-icon': 'edit', 'aria-label': t('library.themesFor', { title: song.title }), title: t('library.themesButton'),
         onclick: () => window.THEMES_UI.open(song, { onSaved: (saved) => { song.themes = saved.themes; if (noTheme()) load(); else renderLocal(); loadThemes(); } }),
-      }, el('span', { class: 'song-themes-quick-text', text: t('library.themesButton') }));
+      }, el('span', { class: 'sr-only song-themes-quick-text', text: t('library.themesButton') }));
     }
 
     function localRow(song) {
@@ -267,7 +267,7 @@
     }
 
     function renderChrome() {
-      input.placeholder = t('library.searchPlaceholder');
+      input.placeholder = t(online.allowed && mode === 'library' ? 'library.searchPlaceholderOnline' : 'library.searchPlaceholder');
       $('q-hint').textContent = t(online.allowed ? 'library.searchHintOnline' : 'library.searchHint');
     }
 

@@ -105,7 +105,6 @@
       else if (item.song) {
         const key = songKeySubline(item);
         if (key && Number(item.transpose)) parts.push(key);
-        parts.push(item.song.sectionCount === 1 ? t('setlist.sectionCountOne') : t('setlist.sectionCount', { n: item.song.sectionCount }));
       }
       if (item.song && (item.song.audioMediaId || item.song.audioUrl)) parts.push(t('library.audioTag')); // a backing track
       if (window.CHORDS.SHOWN && item.chords === false) parts.push(t('options.chordsOff').toLowerCase()); // the team sees lyrics only
@@ -169,15 +168,16 @@
     const pill = $('event-status');
     pill.className = `pill pill-${ev.status}`;
     pill.textContent = t(`events.status.${ev.status}`);
+    pill.hidden = ev.status === 'planned'; // the usual state says nothing
     const minutes = state.items.reduce((sum, it) => sum + (Number(it.durationMin) || 0), 0);
     const count = countText(state.items.length);
     $('event-counts').textContent = minutes ? t('setlist.summary', { count, minutes }) : count;
-    $('event-notes').hidden = !ev.notes;
-    $('event-notes').textContent = ev.notes || '';
+    renderNotes(ev);
 
     const back = backLink();
     $('back-link').href = back.href;
-    $('back-link').textContent = back.text;
+    $('back-text').textContent = back.text;
+    $('back-link').title = back.text.replace(/^\W+/, '');
     window.PAGE.linkBack($('back-link'));
     renderActions();
     renderSchoolAdd();
@@ -187,9 +187,27 @@
     renderToolsMenu();
   }
 
-  // Phones (< 600 px): the secondary tools collapse into the "⋯" menu next to the actions,
-  // so the sticky header stays small. Wider: they are a row as before.
-  const narrow = window.matchMedia('(max-width: 599px)');
+  // Open on the event page; in "Pregătește" behind the button next to the name.
+  function renderNotes(ev) {
+    const lines = window.EVENT_ABOUT.noteLines(ev.notes);
+    $('event-notes').hidden = !lines.length;
+    $('event-notes').replaceChildren(...lines);
+    window.EVENT_ABOUT.show(state.editing ? ev : null);
+    placeAbout();
+  }
+
+  // "Despre eveniment" (the team's answers, the notes) never stands above the Program. Wide:
+  // in the details column while no item is open; phones: at the end of the Program. Only on the
+  // event page (Adrian, 30 Dec 2026): "Pregătește" and the live pages open the notes from a button (event-about.js).
+  function placeAbout() {
+    const about = $('event-about');
+    const home = wide.matches ? detailHome : document.querySelector('.setlist-scroll');
+    if (about.parentElement !== home) { if (wide.matches) home.prepend(about); else home.append(about); }
+    const empty = $('event-notes').hidden && $('team-summary').hidden;
+    about.hidden = state.editing || empty || (wide.matches && state.selected >= 0);
+  }
+
+  // The secondary tools are the "⋯" menu next to the actions, so the header stays one bar.
   const toolsBox = $('event-tools');
   const moreButton = $('event-more');
   function openTools(open) {
@@ -199,12 +217,11 @@
   }
   function renderToolsMenu() {
     const any = [...toolsBox.children].some((b) => !b.hidden);
-    moreButton.hidden = !narrow.matches || !any;
-    toolsBox.classList.toggle('as-menu', narrow.matches);
-    if (!narrow.matches || !any) openTools(false);
+    moreButton.hidden = !any;
+    if (!any) openTools(false);
   }
   moreButton.addEventListener('click', () => openTools(!toolsBox.classList.contains('open')));
-  toolsBox.addEventListener('click', (event) => { if (narrow.matches && event.target.closest('button')) openTools(false); });
+  toolsBox.addEventListener('click', (event) => { if (event.target.closest('button')) openTools(false); });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && toolsBox.classList.contains('open')) {
       openTools(false);
@@ -214,7 +231,6 @@
   document.addEventListener('pointerdown', (event) => {
     if (toolsBox.classList.contains('open') && !toolsBox.contains(event.target) && !moreButton.contains(event.target)) openTools(false);
   });
-  narrow.addEventListener('change', () => { if (state.event) renderToolsMenu(); });
 
   // The event's actions: one row, exactly one primary, chosen by the moment.
   //   event roles  live -> "Intră live"; planned today / tomorrow -> "Pornește live";
@@ -435,6 +451,7 @@
 
   // Narrow screens: the detail opens under the selected item. Wide: in the side pane.
   function placeDetail() {
+    placeAbout();
     const li = state.selected >= 0 ? itemsList.children[state.selected] : null;
     if (!wide.matches && li) li.append(detail);
     else if (detail.parentElement !== detailHome) detailHome.append(detail);
@@ -588,14 +605,18 @@
     team.card.load().catch(() => {});
   }
 
-  // "5 confirmați · 1 așteaptă · 1 nu poate" in the header (event roles): tap -> the list.
+  // "5 confirmați · 1 nu pot" in "Despre eveniment" (event roles): tap -> the list.
   function renderTeamSummary() {
     const box = $('team-summary');
     const editor = seesAll(state.me);
-    if (!editor || !team.summary || !team.summary.total) { box.hidden = true; return; }
-    box.hidden = false;
-    box.textContent = window.TEAM_CARD.summaryLabelled(team.summary); // "Pe poziții: …": not the invitation's answers
-    box.className = `team-summary${team.summary.declined ? ' has-declined' : ''}`;
+    const declined = Boolean(team.summary && team.summary.declined);
+    $('tab-team-count').classList.toggle('has-declined', declined); // seen from the Program too
+    box.hidden = !editor || !team.summary || !team.summary.total;
+    if (!box.hidden) {
+      box.textContent = window.TEAM_CARD.summaryShort(team.summary); // "Pe poziții: …": not the invitation's answers
+      box.className = `team-summary${declined ? ' has-declined' : ''}`;
+    }
+    placeAbout();
   }
   $('team-summary').addEventListener('click', () => showEditorTab('team'));
 
@@ -918,9 +939,8 @@
       const at = [...section.parentNode.children].filter((n) => n.classList.contains('song-section')).indexOf(section);
       if (at >= 0) programmeBig.open(item, song.sections[indexes[at]].id);
     } : null },
-      el('div', { class: 'preview-head' }, el('span', { class: 'ro-label', text: t('options.previewHeading') }),
+      el('div', { class: 'preview-head' }, tappable ? el('p', { class: 'hint now-song-hint', text: t('home.sectionHint') }) : el('span', { class: 'ro-label', text: t('options.previewHeading') }),
         el('span', { class: 'preview-tools-row' }, window.TEXT_ONLY.button({ t, el, id: 'text-only' }), window.NOTATION.createSwitch())),
-      tappable ? el('p', { class: 'hint now-song-hint', text: t('home.sectionHint') }) : null,
       // lyrics only: the device's "Doar text", or the item set to "Fără acorduri" for the team
       window.SONG_RENDER.sectionsView(sections, { textOnly: item.chords === false || window.TEXT_ONLY.get(), headingLevel: 4, labels: indexes.map((i) => labels[i]) }));
   }
@@ -944,7 +964,10 @@
     if (cached === 'error') return [el('p', { class: 'message error', text: t('common.networkError') })];
 
     const song = cached;
-    parts.push(keyBlock(item, song), arrangementBlock(item, song));
+    // Viewing, the words come first: the key stands in the row, so it is said here only when it
+    // was moved for this event; the order only when it is this event's own.
+    if (state.editing || Number(item.transpose) || (window.CHORDS.SHOWN && item.chords === false)) parts.push(keyBlock(item, song));
+    if (state.editing || item.arrangementIsDefault === false || (item.arrangementWarnings || []).length) parts.push(arrangementBlock(item, song));
     if (state.editing) {
       loadPeople();
       parts.push(
@@ -956,11 +979,13 @@
     } else {
       if (item.who) parts.push(readOnlyText(t('setlist.whoSingsLabel'), item.who));
       if (item.teamNote) parts.push(el('p', { class: 'team-note', text: item.teamNote }));
-      if (item.referenceUrl) parts.push(el('p', null, el('a', { class: 'button secondary', href: item.referenceUrl, target: '_blank', rel: 'noopener noreferrer', text: t('options.listenReference') })));
     }
     // The song page returns here (this event, or its editor), keeping ?from.
     const returnTo = keepFrom(`/events/${state.event.id}${state.editing ? '/edit' : ''}`);
-    parts.push(el('p', null, el('a', { class: 'button secondary', href: `/songs/${item.songId}?back=${encodeURIComponent(returnTo)}`, text: t('setlist.openSong') })), previewBlock(item, song));
+    const links = el('p', { class: 'form-actions' },
+      !state.editing && item.referenceUrl ? el('a', { class: 'button secondary', href: item.referenceUrl, target: '_blank', rel: 'noopener noreferrer', text: t('options.listenReference') }) : null,
+      el('a', { class: 'button secondary', href: `/songs/${item.songId}?back=${encodeURIComponent(returnTo)}`, text: t('setlist.openSong') }));
+    parts.push(...(state.editing ? [links, previewBlock(item, song)] : [previewBlock(item, song), links]));
     return parts;
   }
 

@@ -38,9 +38,23 @@
     return t('media.directLink');
   }
 
+  // "Adaugă": the upload forms, folded so the library is what the page opens on.
+  function showAdd(open) {
+    $('media-add').hidden = !open;
+    const button = $('media-add-open');
+    button.setAttribute('aria-expanded', String(open));
+    button.classList.toggle('secondary', open);
+    button.dataset.i18n = open ? 'media.addClose' : 'media.add';
+    button.dataset.icon = open ? 'close' : 'plus';
+    button.textContent = t(button.dataset.i18n);
+    if (open) $('media-add').parentElement.scrollTop = 0;
+  }
+  $('media-add-open').addEventListener('click', () => showAdd($('media-add').hidden));
+
   function render() {
     const data = state.data;
     if (!data) return;
+    if (!state.opened) { state.opened = true; if (!data.media.length) showAdd(true); }
     $('media-usage').textContent = t('media.usage', { used: mb(data.usedBytes), max: mb(data.maxAdminBytes) });
     $('upload-hint').textContent = t('media.uploadHint', { max: mb(data.maxFileBytes) });
     $('bg-hint').textContent = t('media.bgHint', { image: mb(data.maxImageBytes), loop: mb(data.maxLoopBytes) });

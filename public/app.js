@@ -15,7 +15,17 @@
   const { t } = window.I18N;
   const $ = (id) => document.getElementById(id);
 
-  const state = { me: null, home: null, failed: false, pickedItem: null, keyBusy: false, keyMinor: false, expanded: null, newKey: null, programOpen: false, passkeyDevice: false, passkeyOffer: null };
+  // The Program is open (Adrian, 30 Dec 2026: the content first); folded by the person, it stays
+  // folded on this device.
+  const PROGRAM_KEY = 'wa_home_program';
+  function readProgramOpen() { try { return localStorage.getItem(PROGRAM_KEY) !== 'closed'; } catch (err) { return true; } }
+  function setProgramOpen(open) {
+    state.programOpen = open;
+    try { if (open) localStorage.removeItem(PROGRAM_KEY); else localStorage.setItem(PROGRAM_KEY, 'closed'); } catch (err) { /* no storage: this visit only */ }
+    render();
+  }
+
+  const state = { me: null, home: null, failed: false, pickedItem: null, keyBusy: false, keyMinor: false, expanded: null, newKey: null, programOpen: readProgramOpen(), passkeyDevice: false, passkeyOffer: null };
 
   const editor = () => can(state.me, 'events'); // creates events
 
@@ -24,6 +34,9 @@
     const day = event.eventDate === today ? t('home.today') : formatDate(event.eventDate, today.slice(0, 4));
     return event.startTime ? `${day} · ${event.startTime}` : day;
   }
+
+  // "Joi · 18:00" beside the date plate.
+  const whenShort = (event) => [event.eventDate === state.home.today ? t('home.today') : formatDate(event.eventDate).split(',')[0], event.startTime].filter(Boolean).join(' · ');
 
   // Whole days from today to the event's date (dates as YYYY-MM-DD in the admin's time zone).
   const daysUntil = (date) => Math.round((Date.UTC(...date.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0))) - Date.UTC(...state.home.today.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0)))) / 86400000);
@@ -159,8 +172,8 @@
     let number = 0; // the songs are numbered, like on the board on the wall
     const slid = state.newKey;
     state.newKey = null;
-    // The songs fold under "Program ⌄": closed at first, one tap opens them (Adrian, 24 Nov 2026).
-    const toggle = el('button', { type: 'button', class: 'now-program-toggle', 'aria-expanded': String(state.programOpen), 'aria-controls': 'now-items', onclick: () => { state.programOpen = !state.programOpen; render(); } },
+    // The songs fold under "Program ⌄": one tap closes and opens them.
+    const toggle = el('button', { type: 'button', class: 'now-program-toggle', 'aria-expanded': String(state.programOpen), 'aria-controls': 'now-items', onclick: () => setProgramOpen(!state.programOpen) },
       el('span', { class: 'now-section-label', text: t('home.program') }),
       chevron());
     if (!state.programOpen) return el('div', { class: 'now-program' }, toggle);
@@ -233,15 +246,14 @@
           live ? el('span', { class: 'board-live' }, el('span', { class: 'live-dot', 'aria-hidden': 'true' }), t('home.liveNow')) : null,
           el('span', { class: 'board-day', text: whenBig(event) }),
           soon ? el('span', { class: 'board-soon', text: soon }) : null),
-        el('h2', { id: 'now-title', class: 'now-title' }, el('a', { href: eventUrl(event), text: event.name })),
-        event.notes ? el('p', { class: 'event-note now-note', text: event.notes }) : null),
+        el('h2', { id: 'now-title', class: 'now-title' }, el('a', { href: eventUrl(event), text: event.name }))),
       youSlot(event),
       programBlock(event),
       teamBlock(),
       state.home.proposalsOpen || (state.home.teamSummary && state.home.teamSummary.total)
         ? el('p', { class: 'board-links' },
           state.home.teamSummary && state.home.teamSummary.total
-            ? el('a', { class: `now-team-summary${state.home.teamSummary.declined ? ' has-declined' : ''}`, href: eventUrl(event), text: window.TEAM_CARD.summaryLabelled(state.home.teamSummary) })
+            ? el('a', { class: `now-team-summary${state.home.teamSummary.declined ? ' has-declined' : ''}`, href: eventUrl(event), text: window.TEAM_CARD.summaryShort(state.home.teamSummary) })
             : null,
           state.home.proposalsOpen
             ? el('a', { class: 'pill proposals-badge now-proposals', href: eventUrl(event, '/edit'), text: t('proposals.badge', { n: state.home.proposalsOpen }) })
@@ -314,9 +326,10 @@
           el('span', { class: 'week-plate-month', text: d.month })),
         el('span', { class: 'home-row-text' },
           el('span', { class: 'home-row-name', text: event.name }),
-          el('span', { class: 'home-row-when', text: when(event) }),
-          mine.length ? el('span', { class: 'week-mine' }, ...mine.map((m) => el('span', { class: `week-pos week-pos-${m.status}`, text: `${window.PAGE.positionLabel({ name: m.positionName, emoji: m.positionEmoji })} · ${answer(m.status)}` }))) : null,
-          event.notes ? el('span', { class: 'event-note', text: event.notes }) : null)));
+          // the plate (visual only) has the date: here the day and the time
+          el('span', { class: 'sr-only', text: when(event) }),
+          el('span', { class: 'home-row-when', 'aria-hidden': 'true', text: whenShort(event) }),
+          mine.length ? el('span', { class: 'week-mine' }, ...mine.map((m) => el('span', { class: `week-pos week-pos-${m.status}`, text: `${window.PAGE.positionLabel({ name: m.positionName, emoji: m.positionEmoji })} · ${answer(m.status)}` }))) : null)));
   }
 
   function render() {
