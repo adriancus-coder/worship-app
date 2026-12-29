@@ -64,6 +64,8 @@
   --ios-blue: #0a84ff;
   --ios-fill: #f2f2f7;
   --ios-text: #1c1c1e;
+  --selected-fill: #4a4653;   /* the selected option where it is not the accent ("Aa") */
+  --on-selected: #ffffff;
   --selection: color-mix(in srgb, var(--accent-fill) 35%, transparent); /* selected text */
   --radius: 10px;
   --touch: 44px;
@@ -105,6 +107,8 @@
   --shadow: rgba(27, 26, 31, 0.18);
   --shadow-soft: rgba(27, 26, 31, 0.14);
   --live-dot: #c62828;
+  --selected-fill: #ddd6cb;
+  --on-selected: #1b1a1f;
   --type-song: #8a5200;
   --type-verse: #1f5fa8;
   --type-video: #7a3fb0;
@@ -947,19 +951,17 @@ span.chip { min-height: 36px; }
 
 /* The slide's font size follows A− / A+; everything inside is sized in em so it scales. */
 
-.rehearse-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .rehearse-position { margin: 0; font-size: 0.875rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 /* "Elementul 3 din 5" as a button: the Program to jump from */
 .jump-index { flex: none; min-width: 1.4em; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.rehearse-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-left: auto; max-width: 100%; }
-.rehearse-tools > button.secondary:not(.icon-button) { padding: 10px 14px; }
 .size-tools { display: flex; gap: 6px; }
 .size-tools .icon-button { width: 44px; font-size: 1rem; }
 
 .rehearse-slide { flex: 1 0 auto; outline: none; overflow-wrap: break-word; }
 .slide-head { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 12px; }
-.rehearse-slide h1 { margin: 0; max-width: 100%; font-size: 1.6em; }
-.slide-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.rehearse-slide h1 { margin: 0; min-width: 0; font-size: 1.5em; line-height: 1.2; letter-spacing: -0.01em; }
+.slide-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.slide-title .key-badge { flex: none; color: var(--on-plate); background: var(--plate); font-size: 1em; }
 
 .key-badge {
   padding: 2px 10px;
@@ -989,8 +991,7 @@ span.chip { min-height: 36px; }
 .slide-sections { margin-top: 8px; }
 .rehearse-slide .section-label { font-size: 0.9375em; }
 .rehearse-slide .section-note { font-size: 0.875em; }
-.rehearse-slide .chord-sheet { font-size: 0.9375em; }
-.rehearse-slide .lyrics { font-size: 1.0625em; }
+.rehearse-slide .lyrics { font-size: 1.625em; line-height: 1.38; }
 .video-url { overflow-wrap: anywhere; }
 
 
@@ -1194,13 +1195,68 @@ button.live-item:disabled { opacity: 1; cursor: default; }
 
 /* --- live: team phones ---------------------------------------------------------------------- */
 
-.follow-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
-.follow-head p { margin: 0; }
-.follow-event { font-weight: 700; overflow-wrap: anywhere; }
+main.follow-page { padding-top: 6px; }
+.follow-head { display: flex; align-items: center; gap: 8px; }
+.follow-head .shell-exit { flex: none; margin: 0 0 0 -10px; }
+.follow-event { flex: 1 1 auto; min-width: 0; margin: 0; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.follow-options-open { flex: none; padding: 0; font-size: 1.0625rem; font-weight: 700; }
+.follow-where { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 6px 0 14px; }
+.follow-where p { margin: 0; font-size: 0.8125rem; font-weight: 600; }
+.follow-where .connection { min-width: 0; overflow-wrap: anywhere; }
+.follow-where .connection .dot { flex: none; width: 8px; height: 8px; }
+.follow-where .rehearse-position { flex: none; }
+/* Connected: the green dot, and whom this phone follows; anything else is said in words. */
+.follow-where .connection:not([data-state="connected"]) #following { display: none; }
+
+/* The slide goes with the finger, its neighbours beside it (public/follow.js). */
+.slide-window { margin: 0 -16px; overflow: hidden; }
+.slide-track { position: relative; min-height: 40vh; }
+.slide-track > * { box-sizing: border-box; width: 100%; padding: 0 16px; }
+.slide-track > .follow-slide { min-height: 40vh; }
+.slide-peek { position: absolute; top: 0; }
+.slide-peek-left { right: 100%; }
+.slide-peek-right { left: 100%; }
+
+/* Phones: "← Înapoi / Înainte →" stay at the bottom, by the thumb, however short the text is
+   (in free mode the programme comes right after them); "Revino la live" floats above them and "Propune o cântare". */
+@media (max-width: 899px) {
+  main.follow-page:has(#follow:not([hidden]) #jump-nav[hidden]) { padding-bottom: 0; }
+  #follow:not([hidden]):has(#jump-nav[hidden]) { display: flex; flex-direction: column; min-height: calc(100dvh - 6px - env(safe-area-inset-top, 0px)); }
+  #follow:has(#jump-nav[hidden]) .slide-window { flex: 1 0 auto; }
+  #follow .live-nav button { min-height: 52px; }
+  .follow-body .back-live { min-height: 48px; bottom: calc(env(safe-area-inset-bottom, 0px) + 158px); }
+}
+
+/* "Aa": a sheet from the bottom on phones, a card on wide screens. */
+dialog.follow-options { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; overflow-y: auto; overscroll-behavior: contain; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 18px; }
+dialog.follow-options::backdrop { background: var(--overlay); }
+.follow-options-body { display: flex; flex-direction: column; gap: 14px; padding: 10px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.follow-options-head, .follow-options-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.follow-options-head h2 { margin: 0; font-size: 1.125rem; }
+.follow-options-done { padding: 0 4px 0 16px; color: var(--accent-text); background: none; font-weight: 700; }
+.follow-options-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.follow-options-views:not(:has(> :not([hidden]))) { display: none; }
+.follow-options-views button { min-height: 48px; padding: 6px 8px; background: var(--surface-2); }
+.follow-options .size-tools button { width: 52px; background: var(--surface-2); }
+.follow-options-line .follow-options-label { font-weight: 600; }
+.follow-options-row { display: flex; flex-direction: column; gap: 6px; }
+.follow-options-row > .follow-options-label { color: var(--text-muted); font-size: 0.875rem; font-weight: 600; }
+.follow-options-row > :is(.choice-group, .notation-switch) { display: flex; }
+/* The selected option: a quiet fill, not the accent of the actions. */
+.follow-options-row > :is(.choice-group, .notation-switch) > button { flex: 1 1 0; min-width: 0; padding: 6px; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.follow-options-row > :is(.choice-group, .notation-switch) > button[aria-pressed="true"] { color: var(--on-selected); background: var(--selected-fill); font-weight: 700; }
+.follow-options-row > :is(.choice-group, .notation-switch) > button[aria-pressed="true"]::before { content: none; }
+@media (max-width: 599px) {
+  dialog.follow-options { width: 100%; max-width: 100%; margin: auto 0 0; border-width: 1px 0 0; border-radius: 18px 18px 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.follow-options[open] { animation: options-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes options-in { from { transform: translateY(40px); opacity: 0; } }
+}
 .wake-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .wake-hint span { flex: 1 1 200px; }
 .follow-section .song-section { margin-bottom: 12px; }
-.follow-section .section-label { font-size: 1.125em; }
+.follow-section .section-label { font-size: 0.9375em; }
 .up-next { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border); }
 .up-next strong { display: block; font-size: 1.0625em; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .follow-setlist-heading { margin-top: 16px; }
@@ -3365,14 +3421,6 @@ dialog.big-lyrics.scrolls .big-body { align-items: flex-start; overflow-y: auto;
 .guide-ask-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .guide-ask-row input { flex: 1 1 200px; min-height: var(--touch); }
 .guide-answer { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* "Urmăresc: Liderul / Proiectorul" on the follow page (split mode only) */
-.follow-source-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
-.follow-source-label { font-weight: 600; }
-.follow-source { flex: 1 1 260px; }
-/* each option as wide as its words: "Echipa (Lider / Prezentator)" takes the room the short
-   "Operatorul (Ana)" leaves, rather than wrapping in an equal half */
-.follow-source button { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-
 /* --- "Planifică": many events from a month calendar (public/events-plan.js) ---------------- */
 dialog.plan-dialog { width: min(440px, calc(100vw - 24px)); padding: 12px; }
 .plan-month-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

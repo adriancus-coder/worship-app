@@ -34,13 +34,14 @@ module.exports = {
       const p = await signIn('member', { width, lang });
       await p.evaluate(() => { try { localStorage.removeItem('wa_big_scale'); localStorage.setItem('wa_text_only', '0'); localStorage.setItem('wa_follow_mode', 'follow'); } catch (e) {} });
       await p.goto(`${app.url}/events/${E}/follow`);
-      await p.waitForSelector('#big-open:not([hidden])');
+      await p.waitForSelector('#big-open:not([hidden])', { state: 'attached' });
+      await p.click('#options-open');
       // follow mode: opens, follows, no control buttons
       await p.click('#big-open');
       await p.waitForSelector('dialog.big-lyrics[open]');
       await p.waitForFunction(() => document.querySelector('dialog.big-lyrics .big-text').innerText.trim().length > 0, null, { timeout: 4000 }).catch(() => {});
       let b = await big(p);
-      check(b && /Sfânt în G/.test(b.label) && /Ne ridici/.test(b.text) && b.chords > 0 && b.font > 18 && /Refren|Chorus/.test(b.next) && /Sfânt, sfânt/.test(b.next), `${tag} "Versuri mari" opens: label, chords above, the next line`, b);
+      check(b && /Sfânt în G/.test(b.label) && /Ne ridici/.test(b.text) && b.chords === 0 && b.font > 18 && /Refren|Chorus/.test(b.next) && /Sfânt, sfânt/.test(b.next), `${tag} "Versuri mari" opens: label, no chords, the next line`, b);
       check(!b.nav && b.end === 0 && /(Urmărești live|Following live)/.test(b.status), `${tag} follow mode: no control buttons, no "■ Sfârșit", status "Urmărești live"`, b);
       await app.command({ type: 'worship.next' });
       await p.waitForFunction(() => /Refren|Chorus/i.test(document.querySelector('dialog.big-lyrics .big-label').textContent), null, { timeout: 4000 });
@@ -66,12 +67,10 @@ module.exports = {
       check((await big(p)).font > before, `${tag} A+ enlarges`);
       if (width === 375) {
         // zoomed text wraps to the width and runs down (the body scrolls); nothing is cut
-        await p.click('dialog.big-lyrics .big-tools button:nth-child(1)'); // "Doar text"
         for (let i = 0; i < 6; i++) { if (await p.evaluate(() => document.querySelector('dialog.big-lyrics .big-tools button:nth-child(3)').disabled)) break; await p.click('dialog.big-lyrics .big-tools button:nth-child(3)'); }
         await wait(300);
         const zoom = await p.evaluate(() => { const body = document.querySelector('dialog.big-lyrics .big-body'); const lines = [...document.querySelectorAll('dialog.big-lyrics .big-line')]; return { lines: lines.length, wide: lines.filter((l) => l.getBoundingClientRect().right > body.getBoundingClientRect().right + 1).length, wrapped: lines.filter((l) => l.classList.contains('fit-wrapped')).length, scrolls: document.querySelector('dialog.big-lyrics').classList.contains('scrolls'), font: parseFloat(getComputedStyle(document.querySelector('dialog.big-lyrics .big-text')).fontSize) };});
         check(zoom.lines > 0 && zoom.wide === 0 && zoom.wrapped > 0, `${tag} A+ at the maximum: the lines wrap to the width (the body scrolls when they run past it), none cut`, zoom);
-        await p.click('dialog.big-lyrics .big-tools button:nth-child(1)');
         await p.evaluate(() => { try { localStorage.removeItem('wa_big_scale'); } catch (e) {} });
       }
       // ✕ returns at the same position
@@ -79,7 +78,9 @@ module.exports = {
       await wait(200);
       check(!(await big(p)) && /Refren|Chorus/i.test(await pageLabel(p)), `${tag} ✕ closes at the same position (Refren)`);
       // free mode (this phone's own switch, "Derulează liber"): Înapoi / Înainte move only this phone
+      await p.click('#options-open');
       await p.click('#follow-mode [data-mode="free"]');
+      await p.click('#options-close');
       await wait(400);
       await p.keyboard.press('f');
       await p.waitForSelector('dialog.big-lyrics[open]');

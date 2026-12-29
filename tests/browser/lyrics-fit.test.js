@@ -90,7 +90,8 @@ module.exports = {
     const m = await signIn('member', { width: 375 });
     await m.evaluate(() => { try { localStorage.setItem('wa_text_only', '1'); } catch (e) {} });
     await m.goto(`${app.url}/events/${E}/follow`);
-    await m.waitForSelector('#big-open:not([hidden])');
+    await m.waitForSelector('#big-open:not([hidden])', { state: 'attached' });
+      await m.click('#options-open');
     await m.click('#big-open');
     await m.waitForSelector('dialog.big-lyrics[open]');
     await m.waitForFunction(() => document.querySelector('dialog.big-lyrics .big-line'), null, { timeout: 4000 });

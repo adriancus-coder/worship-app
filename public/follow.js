@@ -1,7 +1,10 @@
 'use strict';
 
 // Team phones (/events/:id/follow): the live position of the team. Shows the current
-// section with chords (transposed) and what comes next; it sends no commands. How it follows
+// section's lyrics, large and without chords (the team does not sing from them; the song's key
+// stays on top), and what comes next; it sends no commands. Everything one can set is behind
+// "Aa" (#options): the big lyrics, the whole song, the text size, whom and how it follows. The
+// slide goes with the finger, its neighbours beside it ("the slide under a finger", below). How it follows
 // is this phone's own choice ("Urmărește live · Derulează liber", kept on the device; nobody
 // sets it for the team):
 //   follow  it moves with live. A person who moves away here (swipe, ← / →) sees their own
@@ -21,19 +24,17 @@
   const $ = (id) => document.getElementById(id);
   const eventId = Number(window.location.pathname.split('/')[2]);
   const slide = $('slide');
-  const textOnlyButton = $('text-only');
-  // Same saved preferences as the song view (the keys keep their old names).
-  const TEXT_ONLY_KEY = 'wa_text_only';
-  const SCALE_KEY = 'wa_rehearse_scale';
+  const track = $('slide-track');
+  const options = $('options');
+  const SCALE_KEY = 'wa_follow_scale';
   const WAKE_HINT_KEY = 'wa_wake_hint_seen';
   const SCALE = { min: 0.8, max: 1.8, step: 0.1 };
   const MODE_KEY = 'wa_follow_mode'; // this phone's choice: 'follow' (default) | 'free'
   const REATTACH_MS = 30 * 1000;
-  const SWIPE_PX = 60;
 
   // manual: the place while offline; away: the person's own place online (moved away in
   // follow mode, or anywhere in free mode); null = live.
-  const state = { event: null, items: [], loadedKey: null, loading: null, songs: new Map(), snap: null, textOnly: false, scale: 1, renderId: 0,
+  const state = { event: null, items: [], loadedKey: null, loading: null, songs: new Map(), snap: null, scale: 1, renderId: 0,
     manual: null, away: null, reattach: null,
     mode: 'follow',
     // split mode (the operator runs the projector on its own): whom this phone follows -
@@ -56,7 +57,6 @@
     }
   }
 
-  state.textOnly = stored(TEXT_ONLY_KEY) === '1';
   state.mode = stored(MODE_KEY) === 'free' ? 'free' : 'follow';
   const savedScale = Number(stored(SCALE_KEY));
   if (savedScale >= SCALE.min && savedScale <= SCALE.max) state.scale = savedScale;
@@ -130,6 +130,7 @@
   function renderConnection(value) {
     $('connection').dataset.state = value;
     $('connection-text').textContent = t(`live.connection.${value}`);
+    $('connection-text').classList.toggle('sr-only', value === 'connected'); // the green dot says it
   }
 
   function setlistView() {
@@ -147,14 +148,14 @@
   // "Toată cântarea": the whole song in the event's order, read-only (public/arrange-sheet.js).
   $('whole-song').addEventListener('click', () => {
     const item = state.snap && state.items.find((it) => it.id === shownPosition().itemId);
-    if (item) window.ARRANGE_SHEET.openForItem(item, { readOnly: true });
+    options.close();
+    if (item) window.ARRANGE_SHEET.openForItem(item, { readOnly: true, chords: false });
   });
 
   async function renderSlide() {
     const renderId = ++state.renderId;
     const snap = state.snap;
     const status = snap.status;
-    textOnlyButton.hidden = true;
     $('whole-song').hidden = true;
     $('big-open').hidden = true;
     if (status !== 'live') {
@@ -176,23 +177,29 @@
       slide.replaceChildren(el('p', { class: 'muted', text: t('setlist.empty') }));
       return;
     }
-    const index = state.items.indexOf(item);
-    $('whole-song').hidden = !(item.type === 'song' && item.songId);
-    $('position').textContent = t('follow.position', { n: index + 1, total: state.items.length });
+    const isSong = item.type === 'song' && Boolean(item.songId);
+    $('whole-song').hidden = !isSong;
+    $('big-open').hidden = !isSong || (pos === livePos() && Boolean(pos.ended));
+    $('position').textContent = t('follow.position', { type: t(`setlist.types.${item.type}`), n: state.items.indexOf(item) + 1, total: state.items.length });
+    const nodes = await slideNodes(pos);
+    if (renderId !== state.renderId) return; // a newer state arrived meanwhile
+    slide.replaceChildren(...nodes);
+  }
+
+  // What the slide shows at a position (also its neighbours', while a finger drags it).
+  async function slideNodes(pos) {
+    const item = state.items.find((it) => it.id === pos.itemId);
     const head = el('header', { class: 'slide-head' },
-      el('span', { class: `type-badge type-${item.type}`, text: t(`setlist.types.${item.type}`) }),
-      el('h1', { text: itemTitle(item) }),
-      item.type === 'song' && item.displayKey ? el('p', { class: 'slide-key' }, el('span', { class: 'key-badge', text: t('rehearse.key', { key: window.NOTATION.chord(item.displayKey) }) })) : null,
+      el('div', { class: 'slide-title' },
+        el('h1', { text: itemTitle(item) }),
+        item.type === 'song' && item.displayKey ? el('span', { class: 'key-badge', text: t('rehearse.key', { key: window.NOTATION.chord(item.displayKey) }) }) : null),
       // "Notă pentru echipă" (any item): for the team, never on the projector
       item.teamNote ? el('div', { class: 'team-note', role: 'note' }, el('span', { class: 'ro-label', text: t('rehearse.teamNote') }), el('p', { text: item.teamNote })) : null);
 
     // "■ Sfârșit" on the live position (followed, not while scrolling on one's own): the item
     // is over; what comes next.
     if (pos === livePos() && pos.ended) {
-      slide.replaceChildren(head,
-        el('p', { class: 'live-note item-ended', text: t(item.type === 'song' ? 'follow.songEnded' : 'follow.itemEnded') }),
-        upNext(pos));
-      return;
+      return [head, el('p', { class: 'live-note item-ended', text: t(item.type === 'song' ? 'follow.songEnded' : 'follow.itemEnded') }), upNext(pos)];
     }
 
     if (item.type !== 'song' || !item.songId) {
@@ -200,26 +207,18 @@
       if (item.type === 'song') body.push(el('p', { class: 'muted', text: t('setlist.songDeletedHint') }));
       if (item.type === 'video' && item.url) body.push(el('p', { class: 'muted video-url', text: item.url }));
       if (item.body) body.push(el('p', { class: 'lyrics slide-body', text: item.body }));
-      slide.replaceChildren(head, ...body, upNext(pos));
-      return;
+      return [head, ...body, upNext(pos)];
     }
 
-    textOnlyButton.hidden = false;
-    $('big-open').hidden = false;
-    textOnlyButton.setAttribute('aria-pressed', String(state.textOnly));
     const song = await loadSong(item);
-    if (renderId !== state.renderId) return; // a newer state arrived meanwhile
     const entry = song && song.arrangement[pos.step];
     const sectionIndex = entry ? song.sections.findIndex((s) => s.id === entry.sectionId) : -1;
-    if (sectionIndex < 0) {
-      slide.replaceChildren(head, el('p', { class: 'message error', text: t('common.networkError') }), upNext(pos));
-      return;
-    }
+    if (sectionIndex < 0) return [head, el('p', { class: 'message error', text: t('common.networkError') }), upNext(pos)];
     const labels = window.SECTIONS.sectionLabels(song.sections, t);
-    slide.replaceChildren(head,
+    return [head,
       el('div', { class: 'slide-sections follow-section' },
-        window.SONG_RENDER.sectionsView([song.sections[sectionIndex]], { textOnly: state.textOnly, headingLevel: 2, labels: [labels[sectionIndex]] })),
-      upNext(pos));
+        window.SONG_RENDER.sectionsView([song.sections[sectionIndex]], { textOnly: true, headingLevel: 2, labels: [labels[sectionIndex]] })),
+      upNext(pos)];
   }
 
   // --- whom this phone follows (split mode) ------------------------------------------------
@@ -243,15 +242,19 @@
     return pos;
   }
 
+  const sourceName = (source) => {
+    const holder = state.snap.holder;
+    if (source === 'worship') return t('follow.sourceTeam', { leader: window.PAGE.roleName('leader'), presenter: window.PAGE.roleName('presenter') });
+    return holder && holder.name ? t('follow.sourceProjector', { name: holder.name }) : t('follow.sourceProjectorNobody');
+  };
   function renderSource() {
     $('follow-source-row').hidden = !split();
+    // The line under the title says it too, so nobody has to open "Aa" to know.
+    $('following').textContent = !live() ? '' : (free() ? t('follow.followingFree') : (split() ? t('follow.following', { who: sourceName(state.source) }) : t('follow.followingLive')));
     if (!split()) return;
-    const holder = state.snap.holder;
     for (const b of $('follow-source').querySelectorAll('[data-source]')) {
       b.setAttribute('aria-pressed', String(b.dataset.source === state.source));
-      b.textContent = b.dataset.source === 'worship'
-        ? t('follow.sourceTeam', { leader: window.PAGE.roleName('leader'), presenter: window.PAGE.roleName('presenter') })
-        : (holder && holder.name ? t('follow.sourceProjector', { name: holder.name }) : t('follow.sourceProjectorNobody'));
+      b.textContent = sourceName(b.dataset.source);
     }
   }
   // this phone's way of following: shown while live; a change keeps the place (free) or
@@ -353,6 +356,7 @@
     commands: { prev: () => moveLocal(-1), next: () => moveLocal(1), goTo: (pos) => { if (live()) jumpTo(pos); } },
     connection: () => (client ? client.connection : 'connecting'),
     loadSong,
+    chords: false,
     member: {
       nav: () => {
         const layout = POS.layoutOf(state.items);
@@ -368,13 +372,13 @@
       backToLive,
     },
   });
-  $('big-open').addEventListener('click', () => big.open());
+  $('big-open').addEventListener('click', () => { options.close(); big.open(); });
   // A tap on the current section, or key F, opens it too.
   slide.addEventListener('click', (event) => {
-    if (event.target.closest('.follow-section') && !$('big-open').hidden) big.open();
+    if (!swiped && event.target.closest('.follow-section') && !$('big-open').hidden) big.open();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select') || big.isOpen()) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select') || big.isOpen() || options.open) return;
     if (event.key.toLowerCase() === 'f' && !$('big-open').hidden) { event.preventDefault(); big.open(); }
   });
 
@@ -420,6 +424,7 @@
     const from = shownPosition();
     const to = step > 0 ? POS.nextPosition(layout, from) : POS.prevPosition(layout, from);
     if (POS.samePosition(to, from)) return;
+    slideFrom(step, trackX()); // before the text changes: it comes in from the side it was on
     jumpTo(to);
   }
 
@@ -450,6 +455,9 @@
   }
 
   function gone() {
+    options.close();
+    const exit = document.querySelector('.shell-exit');
+    if (exit) document.body.prepend(exit); // still the way out
     $('follow').hidden = true;
     $('status').hidden = false;
     $('status').removeAttribute('data-i18n');
@@ -480,39 +488,139 @@
 
   // --- controls ---------------------------------------------------------------------
 
-  textOnlyButton.addEventListener('click', () => {
-    state.textOnly = !state.textOnly;
-    store(TEXT_ONLY_KEY, state.textOnly ? '1' : '0');
-    if (window.TEXT_ONLY) window.TEXT_ONLY.set(state.textOnly); // the big lyrics follow
-    render();
-  });
-  // switched in the big lyrics: this page follows
-  document.addEventListener('textonly:change', (event) => { if (event.detail !== state.textOnly) { state.textOnly = event.detail; render(); } });
-
   function setScale(delta) {
     state.scale = Math.round(Math.min(SCALE.max, Math.max(SCALE.min, state.scale + delta)) * 10) / 10;
     store(SCALE_KEY, String(state.scale));
     render();
   }
+  $('options-open').addEventListener('click', () => options.showModal());
+  $('options-close').addEventListener('click', () => options.close());
+  options.addEventListener('click', (event) => { if (event.target === options) options.close(); }); // beside the sheet
   $('manual-prev').addEventListener('click', () => moveLocal(-1));
   $('manual-next').addEventListener('click', () => moveLocal(1));
   $('back-live').addEventListener('click', backToLive);
   $('go-live').addEventListener('click', backToLive);
 
-  // A horizontal swipe on the slide moves this phone on its own.
-  let swipe = null;
+  // --- the slide under a finger -------------------------------------------------------
+  // A horizontal drag moves the slide with the finger, the previous / next one beside it
+  // (.slide-peek). Let go past SWIPE_PX, or with a quick flick, and this phone moves on; let
+  // go while coming back and it stays. The place changes at once and the slide then glides
+  // from where the finger left it, so it can be grabbed again at any moment.
+
+  const SWIPE_PX = 60;
+  const START_PX = 10; // less than this is a tap (or a vertical scroll)
+  const FLICK_SPEED = 0.4; // px per ms at the release
+  const SPEED_MS = 100; // the speed is measured over the last moves only
+  const GLIDE_MS = 380;
+  const stillPage = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  let press = null; // a finger on the slide: { id, x, y, drag: null | { from, left, right, moves } }
+  let swiped = false; // the click after a drag is not a tap
+  let settle = null;
+
+  function trackX() {
+    const value = getComputedStyle(track).transform;
+    return !value || value === 'none' ? 0 : new DOMMatrixReadOnly(value).m41;
+  }
+
+  function neighbours() {
+    const layout = POS.layoutOf(state.items);
+    const at = shownPosition();
+    const real = (to) => (POS.samePosition(to, at) ? null : to);
+    return { left: real(POS.prevPosition(layout, at)), right: real(POS.nextPosition(layout, at)) };
+  }
+
+  function dropPeeks() {
+    for (const node of track.querySelectorAll('.slide-peek')) node.remove();
+  }
+
+  function peek(side, nodes) {
+    const old = track.querySelector(`.slide-peek-${side}`);
+    if (old) old.remove();
+    track.append(el('div', { class: `rehearse-slide slide-peek slide-peek-${side}`, 'aria-hidden': 'true', style: `font-size: ${state.scale}rem` }, nodes));
+  }
+
+  function showPeeks({ left, right }) {
+    dropPeeks();
+    for (const [side, pos] of [['left', left], ['right', right]]) {
+      if (pos) slideNodes(pos).then((nodes) => { if (press && press.drag) peek(side, nodes); });
+    }
+  }
+
+  function glide() {
+    void track.offsetWidth; // from where it is now
+    track.style.transition = `transform ${GLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+    track.style.transform = '';
+    clearTimeout(settle);
+    settle = setTimeout(rest, GLIDE_MS + 50);
+  }
+
+  function rest() {
+    clearTimeout(settle);
+    track.style.transition = '';
+    track.style.transform = '';
+    dropPeeks();
+  }
+
+  // The place is about to move by `step`: what shows now goes beside the new slide, which
+  // starts where its neighbour was (x: how far the track is moved now) and glides in.
+  function slideFrom(step, x) {
+    if (stillPage.matches || big.isOpen()) { rest(); return; }
+    const leaving = [...slide.cloneNode(true).childNodes];
+    dropPeeks();
+    peek(step > 0 ? 'left' : 'right', leaving);
+    track.style.transition = 'none';
+    track.style.transform = `translateX(${x + step * track.clientWidth}px)`;
+    glide();
+  }
+
+  function endPress(event, cancelled) {
+    if (!press || press.id !== event.pointerId) return;
+    const { drag } = press;
+    press = null;
+    if (!drag) return;
+    const x = trackX();
+    const recent = drag.moves.filter((move) => event.timeStamp - move.at <= SPEED_MS);
+    const from = recent[0];
+    const to = recent[recent.length - 1];
+    const speed = recent.length > 1 && to.at > from.at ? (to.x - from.x) / (to.at - from.at) : 0;
+    const side = x < 0 ? -1 : 1; // -1: towards the next one
+    const far = Math.abs(x) >= SWIPE_PX && speed * side > -FLICK_SPEED;
+    const flick = Math.abs(x) >= START_PX && speed * side > FLICK_SPEED;
+    if (!cancelled && (far || flick) && (side < 0 ? drag.right : drag.left)) moveLocal(-side);
+    else if (stillPage.matches) rest();
+    else glide();
+  }
+
   slide.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse') return;
-    swipe = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    swiped = false;
+    if (event.pointerType === 'mouse' || press || !live()) return;
+    press = { id: event.pointerId, x: event.clientX, y: event.clientY, drag: null };
   });
-  slide.addEventListener('pointerup', (event) => {
-    if (!swipe || swipe.id !== event.pointerId) return;
-    const dx = event.clientX - swipe.x;
-    const dy = event.clientY - swipe.y;
-    swipe = null;
-    if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.5) moveLocal(dx < 0 ? 1 : -1);
+  slide.addEventListener('pointermove', (event) => {
+    if (!press || press.id !== event.pointerId) return;
+    if (!press.drag) {
+      const dx = event.clientX - press.x;
+      if (Math.abs(dx) < START_PX || Math.abs(dx) <= Math.abs(event.clientY - press.y)) return;
+      const x = trackX(); // still gliding: taken from where it is
+      clearTimeout(settle);
+      press.drag = { from: event.clientX - x, ...neighbours(), moves: [] };
+      swiped = true;
+      slide.setPointerCapture(event.pointerId);
+      showPeeks(press.drag);
+    }
+    const { drag } = press;
+    drag.moves = drag.moves.filter((move) => event.timeStamp - move.at <= SPEED_MS);
+    drag.moves.push({ x: event.clientX, at: event.timeStamp });
+    let x = event.clientX - drag.from;
+    if (x > 0 ? !drag.left : !drag.right) { // nothing there: it gives less and less
+      const width = track.clientWidth;
+      x = (x * width * 0.55) / (width + 0.55 * Math.abs(x));
+    }
+    track.style.transition = 'none';
+    track.style.transform = `translateX(${x}px)`;
   });
-  slide.addEventListener('pointercancel', () => { swipe = null; });
+  slide.addEventListener('pointerup', (event) => endPress(event, false));
+  slide.addEventListener('pointercancel', (event) => endPress(event, true));
   // Any touch on the page while away restarts the 30 s (reading is not idling).
   document.addEventListener('pointerdown', () => { if (state.away && !free()) armReattach(); });
   $('text-smaller').addEventListener('click', () => setScale(-SCALE.step));
@@ -561,6 +669,8 @@
           if (state.snap !== snap || !state.event) return;
           $('status').hidden = true;
           $('follow').hidden = false;
+          const exit = document.querySelector('.shell-exit');
+          if (exit && !$('follow-head').contains(exit)) $('follow-head').prepend(exit);
           if (snap === initialState) goOffline(true);
           checkAway();
           render();

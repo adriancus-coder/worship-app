@@ -66,9 +66,11 @@ module.exports = {
     check(await lp.waitForFunction(() => /salvat|Ordinea s-a schimbat/i.test(document.getElementById('live-message').textContent), null, { timeout: 4000 }).then(() => true, () => false), 'live: saved ("Aranjamentul a fost salvat." / "Ordinea s-a schimbat")');
     check(await codes() === 'V1 C C', 'live: saved on the server at once', await codes());
     await wait(500);
+    await mp.click('#options-open');
     await mp.click('#whole-song');
     await mp.waitForSelector('dialog.arrange-sheet.read-only[open]');
     const flow = await mp.$$eval('dialog.arrange-sheet .song-section', (l) => l.length);
+    check(await mp.locator('dialog.arrange-sheet .chord-line, dialog.arrange-sheet .arrange-text-only').count() === 0, 'the team\'s view: no chords, no "Doar text"');
     check(flow === 3, 'the team\'s "Toată cântarea": the song in the new order, read-only', flow);
     check(await mp.locator('dialog.arrange-sheet #arrange-apply').count() === 0, 'read-only: no Aplică');
   },

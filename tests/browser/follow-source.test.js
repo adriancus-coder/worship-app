@@ -26,11 +26,13 @@ module.exports = {
       await app.command({ type: 'projector.goto', itemId: app.seed.items[0], step: 0 }, 'operator');
       const m = await signIn('member', { width, lang });
       await m.goto(`${app.url}/events/${E}/follow`);
-      await m.waitForSelector('#follow-source-row:not([hidden])');
+      await m.waitForSelector('#follow-source-row:not([hidden])', { state: 'attached' });
       const pressed = () => m.$eval('#follow-source [aria-pressed="true"]', (b) => b.dataset.source);
       check(await pressed() === 'projector' && /Operator/.test(await m.textContent('#follow-source [data-source="projector"]')), `${tag} split: the choice shows, "Proiectorul (Operator)" by default`);
+      await m.click('#options-open');
       const a = await layoutAudit(m, '#follow');
       check(!a.overflow && !a.small.length, `${tag} the choice: no overflow, targets >= 44 px`, a);
+      await m.click('#options-close');
       // the operator moves: the member follows the projector
       const before = await slideText(m);
       await app.command({ type: 'projector.next' }, 'operator');
@@ -43,7 +45,9 @@ module.exports = {
       await wait(600);
       check(await slideText(m) === afterOp, `${tag} the leader's moves do not move a phone following the projector`);
       // the member chooses the leader: straight to the leader's place, then follows the leader
+      await m.click('#options-open');
       await m.click('#follow-source [data-source="worship"]');
+      await m.click('#options-close');
       await wait(300);
       const atLeader = await slideText(m);
       check(atLeader !== afterOp && await pressed() === 'worship', `${tag} "Liderul / Prezentatorul": the phone jumps to the leader's place`, { atLeader });
@@ -54,8 +58,9 @@ module.exports = {
       await m.waitForFunction((b) => document.getElementById('slide').textContent.replace(/\s+/g, ' ').slice(0, 80) !== b, atLeader, { timeout: 5000 }).catch(() => {});
       check(await slideText(m) !== atLeader, `${tag} and the leader's do`);
       await m.reload();
-      await m.waitForSelector('#follow-source-row:not([hidden])');
+      await m.waitForSelector('#follow-source-row:not([hidden])', { state: 'attached' });
       check(await pressed() === 'worship', `${tag} the choice stays on the phone after a reload`);
+      await m.click('#options-open');
       await m.click('#follow-source [data-source="projector"]'); // back to the default for the next round
       await m.context().close();
     }
@@ -66,6 +71,7 @@ module.exports = {
     await m2.goto(`${app.url}/events/${E}/follow`);
     await m2.waitForSelector('#follow:not([hidden])');
     await wait(400);
+    await m2.click('#options-open');
     check(!(await m2.isHidden('#follow-source-row')), 'the leader holds it: the choice (team or projector) stays');
     await m2.context().close();
   },

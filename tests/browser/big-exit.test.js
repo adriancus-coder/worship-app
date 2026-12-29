@@ -26,7 +26,7 @@ module.exports = {
     });
     for (const [lang, width, role, url, opener] of [
       ['ro', 375, 'leader', '/live?view=full', '.step[aria-current=step]'], ['en', 1180, 'operator', '/operator', '.op-step[aria-current=step]'],
-      ['ro', 375, 'member', '/follow', '#big-open'], ['en', 1180, 'member', '/follow', '#big-open'],
+      ['ro', 375, 'member', '/follow', '.follow-section .lyrics'], ['en', 1180, 'member', '/follow', '.follow-section .lyrics'],
     ]) {
       const tag = `[${lang} ${width} ${role}${url}]`;
       const p = await signIn(role, { width, lang });
