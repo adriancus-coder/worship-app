@@ -3663,20 +3663,56 @@ button.title-button { justify-content: flex-start; }
 
 /* the switch between C and Do names keys only now: it stays in "Mai mult" */
 :root:not([data-chords]) :is(.current-tools, .preview-tools) { display: none; }
-/* Phones, live: the name, the strip and the song come first; who has the projector and the
-   end of the event come after them. Before the start, "Începe programul" stays on top. */
+/* Live and the console: the work comes first. One row on top (exit, the event, who has the
+   projector, the end of the event); the rest only where it changes something. */
+:is(.live-title, .op-title) > .shell-exit { flex: none; margin: 0 0 0 -10px; }
+.pill[hidden] { display: none; }
+.dismissable:has(> .mode-banner[data-mode="notLive"]) { display: none; } /* "Începe programul" says it */
+.mode-banner { padding: 6px 12px; border-width: 1px; }
+.mode-banner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.dismissable > .mode-banner + .dismiss { margin-top: -4px; }
+:is(.live-title, .op-title) .about-button > span { display: none; } /* the icon is enough while working */
+:is(.live-title, .op-title) .about-button { min-width: var(--touch); padding: 0; }
+.op-title p { margin: 0; }
+@media (max-width: 1599px) { .presence-roles { display: none; } }
+.op-head .dismissable:has(> .mode-hint) { display: none; } /* the banner says it on the console */
+#console:has(#start-button[hidden]) .dismissable:has(> #projector-permission) { display: none; } /* a preparation step */
+.op-head .cross-line { flex-wrap: nowrap; padding: 0 0 0 12px; border-width: 1px; }
+.op-head .cross-line p { flex: 1 1 0; }
+.op-head .cross-line button { flex: none; }
+@media (min-width: 900px) {
+  .live-title { flex: 1 1 auto; }
+  :is(.live-head, .op-head) > .mode-controls:not([hidden]) { display: contents; }
+  :is(.live-head, .op-head) > .mode-controls > :not(.holder-row) { flex: 1 0 100%; order: 2; }
+  .live-head { gap: 8px 10px; }
+  .live-head .holder-row button { padding: 0 12px; }
+  .op-head > .cross-line { order: 1; flex: 1 1 320px; } /* one row with the screens */
+  .op-head > .op-screen { order: 1; }
+  .op-head > :is(.sv-panel, .message, .dismissable) { order: 3; }
+}
+/* Phones: the name, the strip and the song or the list come first; who has the projector, the
+   screens and the end of the event come after them. "Începe programul" stays on top. */
 @media (max-width: 899px) {
-  .live-page > #live:not([hidden]):has(#start-button[hidden]) { display: flex; flex-direction: column; }
-  .live-page > #live:has(#start-button[hidden]) > .live-head { display: contents; }
-  .live-page > #live:has(#start-button[hidden]) .live-meta { order: -4; margin: 2px 0 10px; }
-  .live-page > #live:has(#start-button[hidden]) .live-title { order: -5; flex: none; }
-  .live-page > #live:has(#start-button[hidden]) #live-message { order: -4; }
-  .live-page > #live:has(#start-button[hidden]) #emergency-banner { order: -6; }
-  .live-page > #live:has(#start-button[hidden]) > .programme-strip { order: -3; }
-  .live-page > #live:has(#start-button[hidden]) > #live-audio { order: -2; }
-  .live-page > #live:has(#start-button[hidden]) > .live-grid { order: -1; }
-  .live-page > #live:has(#start-button[hidden]) #mode-controls { margin-top: 24px; }
-  .live-page > #live:has(#start-button[hidden]) :is(.live-actions, .live-view-row) { margin-top: 16px; }
+  .mode-banner .mode-detail { display: none; }
+  #live:not([hidden]), #console:not([hidden]) { display: flex; flex-direction: column; }
+  :is(.live-head, .op-head) { display: contents; }
+  #emergency-banner { order: -8; }
+  :is(.live-title, .op-title) { order: -7; flex: none; }
+  .live-meta { order: -6; margin: 2px 0 10px; }
+  :is(.live-actions, .op-actions):has(#start-button:not([hidden])) { order: -5; margin: 0 0 12px; }
+  #operator-starts { margin: 0; }
+  .live-actions:has(#operator-starts:not([hidden])) { order: -5; margin: 0 0 12px; }
+  .dismissable:has(> .mode-banner) { order: -5; margin-top: 6px; }
+  .op-head .cross-line { order: -4; margin: 0 0 10px; }
+  :is(#live-message, #op-message, #projector-message) { order: -4; }
+  .programme-strip { order: -3; }
+  #live-audio { order: -2; }
+  :is(.live-grid, .op-grid) { order: -1; }
+  .mode-controls { flex: none; margin-top: 24px; }
+  :is(.live-actions, .op-actions):has(#end-button:not([hidden])), .live-view-row, .op-screen { margin-top: 16px; margin-left: 0; }
+  .op-head > .sv-panel { flex: none; margin-top: 16px; }
+  #console:has(#start-button:not([hidden])) .op-center,
+  #live:has(#start-button:not([hidden])) .live-current:has(.live-note) { display: none; } /* "Începe programul" says it */
 }
 
 @media (max-width: 899px) {

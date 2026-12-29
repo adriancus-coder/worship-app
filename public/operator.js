@@ -407,6 +407,7 @@
   $('op-big-open').addEventListener('click', () => big.open());
 
   function gone() {
+    document.body.prepend(...document.querySelectorAll('.shell-exit')); // still the way out
     $('console').hidden = true;
     $('status').hidden = false;
     $('status').removeAttribute('data-i18n');
@@ -646,6 +647,7 @@
         if (snap !== initialState) window.EVENT_CACHE.save({ eventId, snap });
         $('status').hidden = true;
         $('console').hidden = false;
+        document.querySelector('.op-title').prepend(...document.querySelectorAll('body > .shell-exit')); // one row with the name
         render();
       },
       onPresence: (presence) => {
