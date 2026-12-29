@@ -368,7 +368,7 @@ h2 { font-weight: 800; font-size: 1.15rem; margin: 24px 0 8px; }
 .song-row > .song-link { flex: 1 1 auto; min-width: 0; }
 .song-row > .song-themes-quick { flex: none; align-self: center; min-height: var(--touch); padding: 8px 10px; }
 /* an icon on every row (its words for a screen reader and as the tooltip): the titles lead */
-.song-row > .song-themes-quick .song-themes-quick-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .song-row > .song-themes-quick { min-width: var(--touch); padding: 8px; }
+.song-row > .song-themes-quick { min-width: var(--touch); padding: 8px; }
 .song-title { font-weight: 600; }
 .song-meta { font-size: 0.875rem; color: var(--text-muted); }
 .song-hint { font-size: 0.8125rem; color: var(--accent-text); }
@@ -3054,7 +3054,6 @@ dialog, .op-add { --pane-bg: var(--background); }
 /* Library: title, "+ Cântare nouă", "⋯", the search field and the sort stay; results scroll. */
 /* Which library (the church's / the Sunday school's): a selection above the search */
 .library-collections { display: flex; align-items: center; gap: 8px; margin: 0 auto 0 0; }
-.library-collections .sort-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* the two names say it */
 .library-collections .collection-switch { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; }
 /* phones: the "Biblioteca" label goes (the group keeps its accessible name), the two libraries share the row */
 @media (max-width: 599px) { .library-collections { flex: 1 1 100%; margin: 0; } }
@@ -3762,6 +3761,8 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .board .now-item { border-top: 0; }
 .board .now-item-row { gap: 12px; }
 .board .now-item-row > .now-item-key { order: -1; min-width: 46px; border-radius: 8px; }
+/* a key that can be changed: the same plate, a 44 px target around it */
+.board .now-item-row > button.now-item-key { height: var(--touch); border: 5px solid transparent; border-width: 5px 0; border-radius: 12px; background-clip: padding-box; }
 .board button.now-item-key[aria-pressed="false"] { min-height: 34px; color: var(--on-key); font-weight: 800; }
 .board button.now-item-key { position: relative; min-height: 34px; }
 .board button.now-item-key::after { content: ""; position: absolute; inset: -6px -4px; } /* a finger's 44 px */

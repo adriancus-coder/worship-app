@@ -223,7 +223,7 @@
       return el('button', {
         type: 'button', class: 'secondary song-themes-quick', 'data-icon': 'edit', 'aria-label': t('library.themesFor', { title: song.title }), title: t('library.themesButton'),
         onclick: () => window.THEMES_UI.open(song, { onSaved: (saved) => { song.themes = saved.themes; if (noTheme()) load(); else renderLocal(); loadThemes(); } }),
-      }, el('span', { class: 'song-themes-quick-text', text: t('library.themesButton') }));
+      }, el('span', { class: 'sr-only song-themes-quick-text', text: t('library.themesButton') }));
     }
 
     function localRow(song) {

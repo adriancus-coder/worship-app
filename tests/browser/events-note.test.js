@@ -21,7 +21,7 @@ module.exports = {
     check(!a.overflow, 'no overflow', a);
     await p.goto(`${app.url}/app`);
     await p.waitForSelector('#now-title');
-    check(!/Agapă/.test(await p.textContent('.home-layout')), 'Acasă: no note under the top event');
+    check(!/Nelu Gaju/.test(await p.textContent('.home-layout')), 'Acasă: no note under the top event');
     await p.goto(`${app.url}/events/${top.id}`);
     await p.waitForSelector('#event-about:not([hidden])');
     check(/Agapă după serviciu/.test(await p.textContent('#event-notes')), 'the event page has it, under "Despre eveniment"');
