@@ -9,6 +9,9 @@
 //   <p class="muted" data-i18n="screens.intro" data-info-tip></p>
 //       on load: the paragraph is hidden and the "i" goes next to the page's <h1> (the first
 //       one before it); the dialog shows the paragraph's current text (i18n keeps it fresh)
+//   <p class="hint" data-i18n="settings.themeHint" data-info-tip="heading"></p>
+//       the same beside the nearest heading (h2 / h3) before it: a setting shows its name and
+//       its control, the explanation is one tap away
 //   INFO_TIP.button({ id, label, text })   -> the <button> (class info-button), for a page
 //       whose text depends on its state (the team page's tabs)
 //     label   () => the button's aria-label (what the text is about)
@@ -45,18 +48,23 @@
     return node;
   }
 
-  // The declarative form: every [data-info-tip] paragraph becomes an "i" next to the h1.
+  function headingBefore(node) {
+    const all = [...document.querySelectorAll('main h2, main h3')];
+    return all.reverse().find((h) => h.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }
+
+  // The declarative form: every [data-info-tip] paragraph becomes an "i" next to the h1 (or its heading).
   function attach() {
     for (const node of document.querySelectorAll('[data-info-tip]')) {
       if (node.dataset.infoTipDone) continue;
       node.dataset.infoTipDone = '1';
       node.hidden = true;
-      const h1 = [...document.querySelectorAll('main h1')].reverse().find((h) => h.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) || document.querySelector('main h1');
+      const h1 = node.dataset.infoTip === 'heading' ? headingBefore(node) : [...document.querySelectorAll('main h1')].reverse().find((h) => h.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) || document.querySelector('main h1');
       if (!h1) continue;
-      let title = h1.closest('.page-title');
+      let title = h1.closest('.page-title, .heading-tip');
       if (!title) {
         title = document.createElement('div');
-        title.className = 'page-title';
+        title.className = /^H1$/.test(h1.tagName) ? 'page-title' : 'heading-tip';
         h1.replaceWith(title);
         title.append(h1);
       }

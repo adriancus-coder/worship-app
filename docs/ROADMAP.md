@@ -327,6 +327,10 @@ never implement a later stage early. Mockups: claude.ai design canvas
   under the Program on phones; only on the event page. Pregătește, live, the console and
   Urmărește live have a "Despre eveniment" button next to the name (`public/event-about.js`). "Planificat" and the counts of 0 are not shown. An open song
   shows its lyrics first; the key and the order only when they are this event's own.
+- **The other screens follow it** (Adrian, 30 Dec 2026): on Acasă the Program is open, folded by
+  the person it stays folded on that device (it was closed at first since 24 Nov 2026); the notes
+  are only on the event page; live and the console have one row on top; Media opens on its list;
+  the explanations in Setări are behind the "i".
 - **"Detalii"** (name, date, time, notes, where the Program starts from) is a form opened by the
   "⋯" menu's "Detalii" (and after "+ Eveniment nou"), never a summary row repeating the
   header.

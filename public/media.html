@@ -9,11 +9,16 @@
 </head>
 <body data-shell="more" class="list-page">
   <main class="wide">
-    <h1 data-i18n="media.heading"></h1>
+    <div class="page-head media-head">
+      <h1 data-i18n="media.heading"></h1>
+      <button type="button" id="media-add-open" aria-expanded="false" aria-controls="media-add" data-icon="plus" data-i18n="media.add"></button>
+    </div>
     <p class="muted" id="media-usage"></p>
 
-    <!-- The upload forms and the library scroll here; the title and usage stay. -->
+    <!-- The library first; "Adaugă" opens the upload forms above it (open by themselves while
+         the library is empty). The title and usage stay. -->
     <div class="media-pane" data-list-pane="media.listHeading">
+      <div id="media-add" class="media-add" hidden>
       <section class="pair-form media-form" aria-labelledby="upload-heading">
         <h2 id="upload-heading" data-i18n="media.uploadHeading"></h2>
         <p class="hint" id="upload-hint"></p>
@@ -88,6 +93,8 @@
         <p id="pexels-message" class="message" role="status" aria-live="polite"></p>
         <ul id="pexels-grid" class="pexels-grid"></ul>
       </section>
+
+      </div>
 
       <div class="pane-heading media-list-head">
         <h2 id="list-heading" data-i18n="media.listHeading"></h2>

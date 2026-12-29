@@ -3814,3 +3814,16 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .option-block.key-block label.chords-check { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; align-self: flex-start; gap: 10px; min-height: var(--touch); margin: 0; font-weight: 600; text-align: left; cursor: pointer; }
 .option-block.key-block .chords-check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--action-fill); }
 .key-chords-note { margin: 4px 0 0; }
+
+/* Media, Ecrane, Setări: the content first, the explanations behind the "i" by the heading. */
+.heading-tip { display: flex; align-items: center; gap: 4px; min-height: var(--touch); }
+.heading-tip > :is(h2, h3) { margin: 0; padding: 0; position: static; }
+.heading-tip > .info-button { background: transparent; }
+.settings-section { gap: 6px; }
+.settings-section + .settings-section { margin-top: 20px; }
+.media-head { margin-bottom: 4px; }
+.media-add[hidden] { display: none; }
+.media-add .pair-form { margin: 0 0 12px; }
+.media-add .message:empty, .add-screen .message:empty { display: none; }
+.screens-pane .pane-state:not([hidden]):not(:empty) { flex: none; min-height: 3rem; justify-content: flex-start; }
+.add-screen .pair-form { margin: 0; padding: 0; background: none; border: 0; }

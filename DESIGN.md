@@ -47,8 +47,12 @@ the main list down: on wide screens they stand in the side column, on phones aft
 rare tools are in "⋯". A button is as wide as its words, a tab row too. The event page is the
 model (`public/event.html`).
 
-Phone first. On phones, live puts the strip and the words first; who has the projector and
-"Încheie evenimentul" come after them.
+The same on every page: Acasă opens with the songs; Biblioteca and Media with their list (upload
+forms behind "Adaugă"); live and the console have one row on top. An explanation is behind the
+"i" by its heading (`data-info-tip`), not a paragraph. Never say twice what a button says.
+
+Phone first. On phones, live and the console put the strip and the words (or the list) first;
+who has the projector, the screens and "Încheie evenimentul" come after them.
 
 ## Motion
 What a finger moves (the follow page's slide, its "Aa" sheet) uses the spring in

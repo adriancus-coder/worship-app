@@ -1212,7 +1212,9 @@
       },
       media: {
         pageTitle: 'Media — {appName}',
-        heading: 'Media: video și fundaluri',
+        heading: 'Media',
+        add: 'Adaugă',
+        addClose: 'Închide',
         usage: 'Spațiu folosit: {used} din {max}',
         uploadHeading: 'Încarcă un video',
         uploadHint: 'MP4 (H.264) sau WebM, max. {max} pe fișier.',
@@ -3723,7 +3725,9 @@
       },
       media: {
         pageTitle: 'Media — {appName}',
-        heading: 'Media: videos and backgrounds',
+        heading: 'Media',
+        add: 'Add',
+        addClose: 'Close',
         usage: 'Space used: {used} of {max}',
         uploadHeading: 'Upload a video',
         uploadHint: 'MP4 (H.264) or WebM, max. {max} per file.',

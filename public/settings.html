@@ -21,7 +21,7 @@
     <div id="settings-general" class="settings-panel" role="tabpanel" aria-labelledby="tab-general">
     <section class="settings-section" aria-labelledby="notation-heading">
       <h2 id="notation-heading" data-i18n="settings.notationHeading"></h2>
-      <p class="hint" data-i18n="settings.notationHint"></p>
+      <p class="hint" data-i18n="settings.notationHint" data-info-tip="heading"></p>
       <div class="notation-choice" role="group" aria-labelledby="notation-heading">
         <button type="button" class="secondary" data-notation="letters" aria-pressed="false" data-i18n="settings.notationLetters"></button>
         <button type="button" class="secondary" data-notation="solfege" aria-pressed="false" data-i18n="settings.notationSolfege"></button>
@@ -31,7 +31,7 @@
 
     <section class="settings-section" aria-labelledby="theme-heading">
       <h2 id="theme-heading" data-i18n="settings.themeHeading"></h2>
-      <p class="hint" data-i18n="settings.themeHint"></p>
+      <p class="hint" data-i18n="settings.themeHint" data-info-tip="heading"></p>
       <div class="choice-group" role="group" aria-labelledby="theme-heading">
         <button type="button" data-theme-default="dark" aria-pressed="false" data-i18n="theme.dark"></button>
         <button type="button" data-theme-default="light" aria-pressed="false" data-i18n="theme.light"></button>
@@ -42,7 +42,7 @@
 
     <section class="settings-section" aria-labelledby="service-heading">
       <h2 id="service-heading" data-i18n="settings.serviceHeading"></h2>
-      <p class="hint" data-i18n="settings.serviceHint"></p>
+      <p class="hint" data-i18n="settings.serviceHint" data-info-tip="heading"></p>
       <div class="field-row service-row">
         <div class="field">
           <label for="service-day" data-i18n="settings.serviceDay"></label>
@@ -73,7 +73,7 @@
     <div id="settings-projector" class="settings-panel" role="tabpanel" aria-labelledby="tab-projector" hidden>
     <section class="settings-section" aria-labelledby="margin-heading">
       <h2 id="margin-heading" data-i18n="settings.safeMarginHeading"></h2>
-      <p class="hint" data-i18n="settings.safeMarginHint"></p>
+      <p class="hint" data-i18n="settings.safeMarginHint" data-info-tip="heading"></p>
       <div class="field margin-field">
         <label for="safe-margin"><span data-i18n="settings.safeMarginLabel"></span> <output id="safe-margin-value" for="safe-margin"></output></label>
         <input type="range" id="safe-margin" min="0" max="12" step="1" value="5">
@@ -83,23 +83,23 @@
 
     <section class="settings-section" aria-labelledby="clock-heading">
       <h2 id="clock-heading" data-i18n="settings.clockHeading"></h2>
-      <p class="hint" data-i18n="settings.clockHint"></p>
+      <p class="hint" data-i18n="settings.clockHint" data-info-tip="heading"></p>
       <div id="clock-panel" class="clock-settings"></div>
       <p id="clock-message" class="message" role="status" aria-live="polite"></p>
       <h3 id="time-format-heading" data-i18n="settings.timeFormatHeading"></h3>
-      <p class="hint" data-i18n="settings.timeFormatHint"></p>
+      <p class="hint" data-i18n="settings.timeFormatHint" data-info-tip="heading"></p>
       <div class="choice-group" role="group" aria-labelledby="time-format-heading">
         <button type="button" data-time-format="24" aria-pressed="false" data-i18n="settings.timeFormat24"></button>
         <button type="button" data-time-format="12" aria-pressed="false" data-i18n="settings.timeFormat12"></button>
       </div>
       <p id="time-format-message" class="message" role="status" aria-live="polite"></p>
       <h3 id="key-heading" data-i18n="settings.keyHeading"></h3>
-      <p class="hint" data-i18n="settings.keyHint"></p>
+      <p class="hint" data-i18n="settings.keyHint" data-info-tip="heading"></p>
       <div id="key-panel" class="clock-settings"></div>
       <p id="key-message" class="message" role="status" aria-live="polite"></p>
       <div class="chords-settings">
         <h3 id="chords-heading" data-i18n="settings.chordsHeading"></h3>
-        <p class="hint" data-i18n="settings.chordsHint"></p>
+        <p class="hint" data-i18n="settings.chordsHint" data-info-tip="heading"></p>
         <div class="choice-group" role="group" aria-labelledby="chords-heading">
           <button type="button" data-chords-show="1" aria-pressed="false" data-i18n="settings.chordsOn"></button>
           <button type="button" data-chords-show="0" aria-pressed="false" data-i18n="settings.chordsOff"></button>
@@ -110,12 +110,12 @@
 
     <section class="settings-section" aria-labelledby="bg-heading">
       <h2 id="bg-heading" data-i18n="background.settingsHeading"></h2>
-      <p class="hint" data-i18n="background.settingsHint"></p>
+      <p class="hint" data-i18n="background.settingsHint" data-info-tip="heading"></p>
       <div id="bg-defaults" class="bg-defaults"></div>
       <p id="bg-defaults-message" class="message" role="status" aria-live="polite"></p>
 
       <h3 id="bg-read-heading" data-i18n="background.readHeading"></h3>
-      <p class="hint" data-i18n="background.readHint"></p>
+      <p class="hint" data-i18n="background.readHint" data-info-tip="heading"></p>
       <div class="bg-read">
         <p id="bg-read-empty" class="hint" hidden data-i18n="background.empty"></p>
         <div class="bg-read-controls">
@@ -140,7 +140,7 @@
 
     <section class="settings-section" aria-labelledby="logo-heading">
       <h2 id="logo-heading" data-i18n="settings.logoHeading"></h2>
-      <p class="hint" data-i18n="settings.logoHint"></p>
+      <p class="hint" data-i18n="settings.logoHint" data-info-tip="heading"></p>
       <div class="logo-preview projector" id="logo-preview">
         <img id="logo-image" alt="" hidden>
         <span id="logo-empty" class="muted" data-i18n="settings.logoNone"></span>
@@ -226,6 +226,7 @@
   </main>
   <script src="/i18n.js"></script>
   <script src="/page.js"></script>
+  <script src="/info-tip.js"></script>
   <script src="/shell.js"></script>
   <script src="/clock.js"></script>
   <script src="/projector-render.js"></script>
