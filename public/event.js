@@ -202,13 +202,14 @@
   }
 
   // "Despre eveniment" (the team's answers, the notes) never stands above the Program. Wide:
-  // in the details column while no item is open; phones: at the end of the Program.
+  // in the details column while no item is open; phones: at the end of the Program. Only on the
+  // event page (Adrian, 30 Dec 2026): "Pregătește" is for the Program, the notes are in "Detalii".
   function placeAbout() {
     const about = $('event-about');
     const home = wide.matches ? detailHome : document.querySelector('.setlist-scroll');
     if (about.parentElement !== home) { if (wide.matches) home.prepend(about); else home.append(about); }
     const empty = $('event-notes').hidden && $('team-summary').hidden;
-    about.hidden = empty || (wide.matches && state.selected >= 0);
+    about.hidden = state.editing || empty || (wide.matches && state.selected >= 0);
   }
 
   // The secondary tools are the "⋯" menu next to the actions, so the header stays one bar.

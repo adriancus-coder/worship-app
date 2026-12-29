@@ -22,7 +22,7 @@ module.exports = {
     await app.api(owner, 'PUT', `/api/events/${id}/assignments`, { assignments: [{ userId: users.find((u) => u.email === 'm@x.ro').id, positionId: positions[0].id }] });
 
     const p = await signIn('owner', { width: 375, lang: 'ro' });
-    await p.goto(`${app.url}/events/${id}/edit`);
+    await p.goto(`${app.url}/events/${id}`);
     await p.waitForSelector('#team-summary:not([hidden])');
     const head = await p.evaluate(() => {
       const rect = (s) => document.querySelector(s).getBoundingClientRect();
@@ -36,6 +36,10 @@ module.exports = {
     await p.screenshot({ path: process.env.WA_SHOT || '/dev/null' }).catch(() => {});
     const a = await layoutAudit(p, '.event-head');
     check(!a.overflow && !a.small.length, 'the head 375: no overflow, targets >= 44 px', a);
+
+    await p.goto(`${app.url}/events/${id}/edit`);
+    await p.waitForFunction(() => document.getElementById('tab-team-count').textContent === '1');
+    check(await p.isHidden('#event-about'), '"Pregătește" has no "Despre eveniment": only the event page does');
 
     await p.goto(`${app.url}/events/${app.seed.eventId}/edit`);
     await p.waitForSelector('#event-actions .button');
