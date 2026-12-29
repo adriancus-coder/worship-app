@@ -4,7 +4,7 @@
 // "Mai mult" panel (roles, language, notation, logout), and the full-screen pages (live,
 // follow) with only "← Ieși"; /screen has no shell at all.
 
-const { layoutAudit } = require('./harness');
+const { layoutAudit, laterAnswers } = require('./harness');
 
 module.exports = {
   name: 'shell',
@@ -89,6 +89,59 @@ module.exports = {
       }
       await p.context().close();
     }
+    // The sheet under a finger, and the pressed look of buttons.
+    const d = await signIn('member', { width: 375 });
+    await d.waitForSelector('#app-shell .shell-label:not(:empty)');
+    await laterAnswers(d);
+    const opened = async () => {
+      if (await d.isHidden('#shell-panel')) await d.click('.shell-more');
+      await d.waitForTimeout(350);
+      const box = await d.locator('.shell-handle').boundingBox();
+      await d.mouse.move(box.x + box.width / 2, box.y + 8);
+      await d.mouse.down();
+      return { x: box.x + box.width / 2, y: box.y + 8 };
+    };
+    const move = async (at, dy, steps, ms) => { for (let i = 1; i <= steps; i++) { await d.mouse.move(at.x, at.y + (dy * i) / steps); await d.waitForTimeout(ms); } };
+    const closed = async () => { await d.waitForTimeout(450); return d.isHidden('#shell-panel'); };
+    let at = await opened();
+    // The moves carry their own times (45 px in 30 ms), so a slow test machine is still quick.
+    const cdp = await d.context().newCDPSession(d);
+    const t0 = Date.now() / 1000;
+    for (let i = 1; i <= 3; i++) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x, y: at.y + 15 * i, button: 'left', buttons: 1, timestamp: t0 + i / 100 });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y + 45, button: 'left', buttons: 0, clickCount: 1, timestamp: t0 + 0.035 });
+    await d.mouse.up();
+    check(await closed(), 'a short quick flick down closes the sheet');
+    at = await opened();
+    await move(at, 40, 4, 40);
+    await d.waitForTimeout(200);
+    await d.mouse.up();
+    check(!(await closed()), 'a short slow drag leaves it open');
+    at = await opened();
+    await move(at, 150, 10, 10);
+    await move({ x: at.x, y: at.y + 150 }, -60, 4, 5);
+    await d.mouse.up();
+    check(!(await closed()), 'let go while moving back up: it stays open');
+    at = await opened();
+    await move(at, 120, 8, 10);
+    await d.evaluate(() => {
+      const sheet = document.getElementById('shell-panel');
+      window.sheetTops = [];
+      const frame = () => { if (sheet.hidden) return; window.sheetTops.push(sheet.getBoundingClientRect().top); requestAnimationFrame(frame); };
+      frame();
+    });
+    await d.mouse.up();
+    const gone = await closed();
+    const tops = await d.evaluate(() => window.sheetTops);
+    check(gone && tops[tops.length - 1] > tops[0] + 100, 'past 60 px: it slides on down before it hides', { from: tops[0], to: tops[tops.length - 1] });
+    const item = await d.locator('.shell-more').boundingBox();
+    await d.mouse.move(item.x + item.width / 2, item.y + item.height / 2);
+    const look = () => d.$eval('.shell-more', (b) => getComputedStyle(b).opacity);
+    const before = await look();
+    await d.mouse.down();
+    const pressed = await look();
+    await d.mouse.up();
+    check(before === '1' && pressed === '0.55', 'a button dims the moment it is pressed', { before, pressed });
+    await d.context().close();
     // Full-screen pages: no shell, only "← Ieși" back to the event.
     for (const [role, path] of [['leader', 'live'], ['member', 'follow'], ['operator', 'operator']]) {
       const q = await signIn(role, { width: 375 });

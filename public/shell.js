@@ -515,6 +515,7 @@
     }
     backdrop.classList.remove('visible');
     panel.classList.remove('visible');
+    panel.style.transform = ''; // a dragged sheet slides on from where the finger left it
     lockScroll(false);
     const hide = () => {
       if (isOpen) return;
@@ -557,25 +558,37 @@
     }
   });
 
-  // Swipe down on the handle (or the header) closes the sheet on phones.
+  // Swipe down on the handle (or the header) closes the sheet on phones: past CLOSE_PX, or
+  // with a quick flick however short. Let go while moving back up, it stays open.
+  const CLOSE_PX = 60;
+  const FLICK_PX = 10; // a press that moves less is not a flick
+  const FLICK_SPEED = 0.4; // px per ms at the release
+  const SPEED_MS = 100; // the speed is measured over the last moves only
   let drag = null;
   function dragStart(event) {
     if (!isOpen || event.target.closest('button')) return;
-    drag = { y: event.clientY, dy: 0, id: event.pointerId };
+    drag = { y: event.clientY, dy: 0, id: event.pointerId, moves: [{ y: event.clientY, at: event.timeStamp }] };
     panel.classList.add('dragging');
     event.currentTarget.setPointerCapture(event.pointerId);
   }
   function dragMove(event) {
     if (!drag || event.pointerId !== drag.id) return;
     drag.dy = Math.max(0, event.clientY - drag.y);
+    drag.moves = drag.moves.filter((move) => event.timeStamp - move.at <= SPEED_MS);
+    drag.moves.push({ y: event.clientY, at: event.timeStamp });
     panel.style.transform = `translateY(${drag.dy}px)`;
   }
   function dragEnd(event) {
     if (!drag || event.pointerId !== drag.id) return;
     const { dy } = drag;
+    // A finger that rested before letting go has no recent moves: speed 0.
+    const recent = drag.moves.filter((move) => event.timeStamp - move.at <= SPEED_MS);
+    const from = recent[0];
+    const to = recent[recent.length - 1];
+    const speed = event.type === 'pointerup' && recent.length > 1 && to.at > from.at ? (to.y - from.y) / (to.at - from.at) : 0;
     drag = null;
     panel.classList.remove('dragging');
-    if (dy > 60) open(false);
+    if (speed > -FLICK_SPEED && (dy > CLOSE_PX || (dy > FLICK_PX && speed > FLICK_SPEED))) open(false);
     else panel.style.transform = '';
   }
   for (const zone of [handle, panel.querySelector('.shell-panel-head')]) {
