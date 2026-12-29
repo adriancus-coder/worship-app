@@ -3800,6 +3800,7 @@ button.title-button { justify-content: flex-start; }
   #live-audio { order: -2; }
   :is(.live-grid, .op-grid) { order: -1; }
   .mode-controls { flex: none; margin-top: 24px; }
+  .mode-controls:has(.handover-choice:not([hidden])) { order: -4; margin: 0 0 10px; } /* just got the projector: the choice is not left below the list */
   :is(.live-actions, .op-actions):has(#end-button:not([hidden])), .live-view-row, .op-screen { margin-top: 16px; margin-left: 0; }
   .op-head > .sv-panel { flex: none; margin-top: 16px; }
   #console:has(#start-button:not([hidden])) .op-center,
