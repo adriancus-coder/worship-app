@@ -486,6 +486,8 @@
     store(WAKE_HINT_KEY, '1');
   });
 
+  const stillPage = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
   // --- controls ---------------------------------------------------------------------
 
   function setScale(delta) {
@@ -493,13 +495,80 @@
     store(SCALE_KEY, String(state.scale));
     render();
   }
-  $('options-open').addEventListener('click', () => options.showModal());
-  $('options-close').addEventListener('click', () => options.close());
-  options.addEventListener('click', (event) => { if (event.target === options) options.close(); }); // beside the sheet
+  $('options-open').addEventListener('click', () => sheet.open());
+  $('options-close').addEventListener('click', () => sheet.leave());
+  options.addEventListener('click', (event) => { if (event.target === options) sheet.leave(); }); // beside the sheet
+  options.addEventListener('cancel', (event) => { event.preventDefault(); sheet.leave(); }); // Esc
   $('manual-prev').addEventListener('click', () => moveLocal(-1));
   $('manual-next').addEventListener('click', () => moveLocal(1));
   $('back-live').addEventListener('click', backToLive);
   $('go-live').addEventListener('click', backToLive);
+
+  // --- the "Aa" sheet under a finger --------------------------------------------------
+  // On phones it comes up from the bottom, goes with a finger on its top part and leaves the
+  // same way; on wide screens it fades in from "Aa". `gone` is how much of it is away: 0 open,
+  // 1 out of sight. options.close() (something else opens) shuts it at once.
+  const sheet = (() => {
+    const head = $('options-head');
+    const phone = window.matchMedia('(max-width: 599px)');
+    let gone = 1;
+    let motion = null;
+    let grab = null; // { id, y, moves }
+
+    function place(value) {
+      gone = value;
+      const away = Math.min(1, Math.max(0, value));
+      const slides = phone.matches && !stillPage.matches;
+      options.style.setProperty('--shown', String(1 - away));
+      options.style.opacity = slides ? '' : String(1 - away);
+      options.style.transform = !value || stillPage.matches ? '' : (slides ? `translateY(${value * 100}%)` : `translateY(${-12 * away}px)`);
+    }
+    function halt() {
+      const speed = motion ? motion.velocity() : 0;
+      if (motion) motion.stop();
+      motion = null;
+      return speed;
+    }
+    function go(to, speed = halt()) {
+      halt();
+      motion = window.SPRING.to({ from: gone, to, velocity: speed, response: 0.3, rest: 0.003,
+        onMove: (value) => { if (to && value >= 1) options.close(); else place(value); },
+        onRest: () => { motion = null; if (to) options.close(); } });
+    }
+    options.addEventListener('close', () => { halt(); grab = null; gone = 1; });
+
+    head.addEventListener('pointerdown', (event) => {
+      if (!phone.matches || stillPage.matches || grab || event.target.closest('button')) return;
+      halt(); // also while it comes or leaves: taken from where it is
+      grab = { id: event.pointerId, y: event.clientY - gone * options.offsetHeight, moves: [{ v: event.clientY, at: event.timeStamp }] };
+      head.setPointerCapture(event.pointerId);
+    });
+    head.addEventListener('pointermove', (event) => {
+      if (!grab || grab.id !== event.pointerId) return;
+      grab.moves = window.SPRING.recent(grab.moves, event.timeStamp);
+      grab.moves.push({ v: event.clientY, at: event.timeStamp });
+      const height = options.offsetHeight;
+      const y = event.clientY - grab.y;
+      place((y < 0 ? window.SPRING.rubber(y, 80) : y) / height); // above its place it gives a little
+    });
+    const release = (event) => {
+      if (!grab || grab.id !== event.pointerId) return;
+      const speed = event.type === 'pointercancel' ? 0 : window.SPRING.speedOf(grab.moves, event.timeStamp);
+      const height = options.offsetHeight;
+      grab = null;
+      go(event.type !== 'pointercancel' && gone * height + window.SPRING.project(speed) > height / 2 ? 1 : 0, speed / height);
+    };
+    head.addEventListener('pointerup', release);
+    head.addEventListener('pointercancel', release);
+
+    return {
+      open() {
+        if (!options.open) { place(1); options.showModal(); }
+        go(0);
+      },
+      leave() { if (options.open) go(1); },
+    };
+  })();
 
   // --- the slide under a finger -------------------------------------------------------
   // A horizontal drag moves the slide with the finger, the previous / next one beside it
@@ -510,7 +579,6 @@
 
   const SWIPE_PX = 60;
   const START_PX = 10; // less than this is a tap (or a vertical scroll)
-  const stillPage = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   let press = null; // a finger on the slide: { id, x, y, held, drag: null | { from, left, right, moves } }
   let swiped = false; // the click after a drag is not a tap
   let offset = 0; // how far the track is moved now

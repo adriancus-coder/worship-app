@@ -41,7 +41,7 @@ module.exports = {
 
       await p.click('#options-open');
       check(await p.isVisible('#big-open') && await p.isVisible('#whole-song') && await p.isVisible('#follow-mode') && await p.isVisible('.follow-options .notation-switch'), `${tag} "Aa": big lyrics, the whole song, how to follow, the key's notation`);
-      await wait(250);
+      await wait(600);
       a = await layoutAudit(p, '#options');
       const fits = await p.evaluate(() => { const r = document.getElementById('options').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight + 1 && r.left >= 0 && r.right <= window.innerWidth + 1; });
       check(!a.overflow && !a.small.length && fits, `${tag} the sheet fits, targets >= 44 px`, a);
@@ -51,7 +51,7 @@ module.exports = {
       check(await font() > before, `${tag} A+ enlarges the lyrics behind the sheet`);
       await p.click('#text-smaller');
       await p.mouse.click(5, 5);
-      check(!(await p.isVisible('#options')), `${tag} a tap beside the sheet closes it`);
+      check(await p.waitForSelector('#options', { state: 'hidden', timeout: 1000 }).then(() => true, () => false), `${tag} a tap beside the sheet closes it`);
 
       if (width === 390) {
         const cdp = await p.context().newCDPSession(p);
@@ -59,10 +59,33 @@ module.exports = {
         const y = box.y + 20;
         const clock = { at: Date.now() / 1000 };
         const touch = (type, x, dt = 0.016) => { clock.at += dt; return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp: clock.at }); };
+        const down = async (y0, ys, dt = 0.016) => {
+          const send = (type, yy) => { clock.at += dt; return cdp.send('Input.dispatchTouchEvent', { type, touchPoints: yy === undefined ? [] : [{ x: 60, y: yy }], timestamp: clock.at }); };
+          clock.at = Date.now() / 1000;
+          await send('touchStart', y0);
+          for (const yy of ys) await send('touchMove', yy);
+          return () => send('touchEnd');
+        };
         const drag = async (from, xs, dt) => { clock.at = Date.now() / 1000; await touch('touchStart', from); for (const x of xs) await touch('touchMove', x, dt); };
         const left = () => p.$eval('#slide', (n) => Math.round(n.getBoundingClientRect().left));
         const label = () => p.$eval('#slide .section-label', (n) => n.textContent);
         const steps = (from, to, n) => Array.from({ length: n }, (_, i) => from + ((to - from) * (i + 1)) / n);
+
+        // the "Aa" sheet goes with the finger on its top part
+        const top = () => p.$eval('#options', (n) => Math.round(n.getBoundingClientRect().top));
+        await p.click('#options-open');
+        await wait(600);
+        const open = await top();
+        let up = await down(open + 25, steps(open + 25, open + 85, 6));
+        await wait(150); // held still: no speed left
+        const pulled = await top() - open;
+        clock.at += 0.15;
+        await up();
+        await wait(600);
+        check(Math.abs(pulled - 60) <= 2 && await top() === open, 'the "Aa" sheet goes with the finger; let go near its place, it comes back', pulled);
+        up = await down(open + 25, steps(open + 25, open + 85, 3));
+        await up();
+        check(await p.waitForSelector('#options', { state: 'hidden', timeout: 1000 }).then(() => true, () => false), 'a quick flick down closes it');
 
         await drag(300, steps(300, 180, 12));
         await p.waitForSelector('.slide-peek-right .lyrics', { state: 'attached' });
@@ -73,6 +96,18 @@ module.exports = {
         await p.waitForFunction(() => /Refren/.test(document.querySelector('#slide .section-label').textContent));
         await wait(600);
         check(await left() === 0 && !(await p.$('.slide-peek')) && await at() === '0.0' && await p.isVisible('#back-live') && !(await p.$('dialog.big-lyrics[open]')), 'let go: this phone is on the next section, at rest; live did not move; "Revino la live"');
+
+        await p.click('#manual-prev');
+        await wait(40);
+        await drag(200, []); // caught on its way, then let go: it finishes, and it is not a tap
+        const caught = await left();
+        await wait(120);
+        const still = await left();
+        await touch('touchEnd');
+        await wait(600);
+        check(caught !== 0 && still === caught && await left() === 0 && /Strofa 1/.test(await label()) && !(await p.$('dialog.big-lyrics[open]')), 'a finger stops the moving slide; let go, it goes on', { caught, still });
+        await p.click('#manual-next');
+        await wait(600);
 
         await drag(150, steps(150, 195, 3), 0.01);
         await touch('touchEnd');
