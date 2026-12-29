@@ -3182,6 +3182,7 @@ dialog.song-pick-dialog .song-pick > .ss-results { flex: 1 1 0; height: 0; --pan
   #editor-tabs > button { flex: 0 0 auto; padding-left: 18px; padding-right: 18px; }
 }
 .event-about > h2 { margin: 0 0 8px; font-size: 1.125rem; }
+.event-notes { white-space: pre-line; } /* the answer page writes them as one text */
 .event-notes p { margin: 0; overflow-wrap: anywhere; }
 .event-notes p + p { margin-top: 6px; }
 .note-line { display: grid; grid-template-columns: minmax(7rem, 9.5rem) minmax(0, 1fr); gap: 2px 12px; }
