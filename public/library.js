@@ -19,7 +19,7 @@
   $('q').value = params.get('q') || '';
   if (['az', 'za', 'recent'].includes(params.get('sort'))) $('sort').value = params.get('sort');
   if (params.get('noKey') === '1') $('filter-no-key').setAttribute('aria-pressed', 'true'); // "Fără ton"
-  search.setTheme(params.get('noTheme') === '1' ? search.NO_THEME : (params.get('theme') || '')); // ?theme=Paști (from a song page's chip); ?noTheme=1: "Fără temă"
+  const themesReady = search.setTheme(params.get('noTheme') === '1' ? search.NO_THEME : (params.get('theme') || '')); // ?theme=Paști (from a song page's chip); ?noTheme=1: "Fără temă"
   search.setCollection(params.get('collection') === 'school' ? 'school' : 'main'); // ?collection=school: the Sunday school's library
 
   // --- "⋯" menu (import / export) ----------------------------------------------------
@@ -60,6 +60,7 @@
     if (window.LIBRARY_IMPORT) window.LIBRARY_IMPORT.setMe(me); // the import's library choice
     // resursecrestine.ro: the event roles (operators import, but never write songs by hand).
     search.setOnline(['library', 'events', 'live'].some((p) => can(me, p))); // routes/resurse.js
+    await themesReady; // the theme from the URL is picked only once the list of themes is here
     search.reload();
   })().catch(() => {
     $('status').removeAttribute('data-i18n');

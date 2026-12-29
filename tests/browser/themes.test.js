@@ -92,6 +92,8 @@ module.exports = {
     await p.waitForSelector('#song-themes .theme-chip');
 
     // --- the library: the "Tema" filter, from the chip and by hand ------------------------
+    // the theme list answers last (a slow network): the list still waits for the theme
+    await p.route('**/api/songs/themes', async (route) => { await new Promise((r) => setTimeout(r, 800)); await route.continue(); }, { times: 1 });
     await p.click('#song-themes .theme-chip >> nth=1');
     await p.waitForURL(/\/library\?theme=/);
     await p.waitForFunction(() => document.querySelectorAll('#songs li').length === 1);
