@@ -1666,10 +1666,31 @@ async function main() {
     // null returns to the church default; the manifest follows the theme
     assert.strictEqual((await api('PUT', '/api/me/theme', member, { theme: null })).body.theme, 'light');
     const manifest = await (await fetch(`${base()}/manifest.webmanifest`, { headers: { Cookie: member } })).json();
-    assert.deepStrictEqual([manifest.theme_color, manifest.background_color], ['#f7f9fc', '#f7f9fc']);
+    assert.deepStrictEqual([manifest.theme_color, manifest.background_color], ['#f8f7f6', '#f8f7f6']);
     const html = await (await fetch(`${base()}/library`, { headers: { Cookie: member } })).text();
-    assert.ok(html.includes('<meta name="theme-color" content="#f7f9fc">') && html.includes('content="default"') && /<script src="\/theme\.js\?v=/.test(html));
+    assert.ok(html.includes('<meta name="theme-color" content="#f8f7f6">') && html.includes('content="default"') && /<script src="\/theme\.js\?v=/.test(html));
     await api('PUT', '/api/settings/theme-default', owner, { theme: 'dark' });
+  });
+
+  await step('shade: own choice, church default otherwise, first paint, cookie, manifest', async () => {
+    const shade = async (cookie, page = 'library') => /data-palette="(\w+)"/.exec(await (await fetch(`${base()}/${page}`, { headers: { Cookie: cookie } })).text())[1];
+    assert.strictEqual(await shade(member), 'neutral');
+    assert.strictEqual((await api('PUT', '/api/settings/palette-default', member, { palette: 'warm' })).status, 403);
+    assert.strictEqual((await api('PUT', '/api/settings/palette-default', owner, { palette: 'pink' })).status, 400);
+    assert.strictEqual((await api('PUT', '/api/settings/palette-default', owner, { palette: 'warm' })).body.paletteDefault, 'warm');
+    assert.strictEqual((await api('GET', '/api/settings', owner)).body.paletteDefault, 'warm');
+    assert.strictEqual(await shade(member), 'warm', 'no own choice: the church default');
+    assert.strictEqual((await api('PUT', '/api/me/palette', member, { palette: 'pink' })).status, 400);
+    const own = await api('PUT', '/api/me/palette', member, { palette: 'neutral' });
+    assert.deepStrictEqual([own.body.palette, /wa_palette=(\w+)/.exec(own.headers.get('set-cookie'))[1], await shade(member)], ['neutral', 'neutral', 'neutral']);
+    assert.strictEqual(await shade(owner), 'warm', 'the others keep theirs');
+    assert.strictEqual((await api('PUT', '/api/me/palette', member, { palette: null })).body.palette, 'warm');
+    const me = (await api('GET', '/api/auth/me', member)).body.user;
+    assert.deepStrictEqual([me.palette, me.paletteOwn], ['warm', null]);
+    assert.strictEqual((await (await fetch(`${base()}/manifest.webmanifest`, { headers: { Cookie: member } })).json()).theme_color, '#23201c');
+    assert.strictEqual(await shade('wa_palette=warm', 'login'), 'warm', 'signed-out pages follow the device');
+    assert.strictEqual(await shade(member, 'screen'), 'neutral', 'never on the projector');
+    await api('PUT', '/api/settings/palette-default', owner, { palette: 'neutral' });
   });
 
   await step('first login: a temporary password must be changed before anything else', async () => {

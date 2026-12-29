@@ -153,9 +153,9 @@ app.use((req, res, next) => (req.path.endsWith('.html') ? res.status(404).end() 
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 
 app.use(createHealthRouter({ config }));
-const { themeOf } = createThemeResolver({ db, auth });
-const sendPage = createPageRenderer({ config, themeOf });
-app.use(createPwaRouter({ config, logger, sendPage, themeOf }));
+const { themeOf, paletteOf } = createThemeResolver({ db, auth });
+const sendPage = createPageRenderer({ config, themeOf, paletteOf });
+app.use(createPwaRouter({ config, logger, sendPage, themeOf, paletteOf }));
 
 app.use(createSetupRouter({ db, config, logger, sendPage }));
 app.use(localSignInGuard(config));

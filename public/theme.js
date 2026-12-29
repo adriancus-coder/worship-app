@@ -8,6 +8,7 @@
 //
 //   window.THEME.set('light')   // applies a new preference at once (the caller saves it)
 //   window.THEME.pref / .current
+//   window.THEME.setPalette('warm') / .palette   // the shade ("Nuanță"), the same way
 //   document 'theme:change' { detail: { pref, theme } }
 
 (function () {
@@ -92,6 +93,11 @@
       root.dataset.themePref = pref;
       apply();
     },
+    setPalette(palette) {
+      root.dataset.palette = palette;
+      apply();
+    },
+    get palette() { return root.dataset.palette || 'neutral'; },
     get pref() { return prefOf(); },
     get current() { return root.dataset.theme; },
   };

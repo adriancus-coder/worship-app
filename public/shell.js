@@ -288,6 +288,31 @@
     }
   }
 
+  // Nuanță: Neutră · Caldă — the shade of the colours, applied and saved like the theme.
+  const paletteLabel = el('span', { class: 'shell-setting-label', id: 'shell-palette-label' });
+  const paletteButtons = ['neutral', 'warm'].map((value) => el('button', {
+    type: 'button',
+    'data-palette-choice': value,
+    'aria-pressed': 'false',
+    onclick: () => {
+      if (window.THEME) window.THEME.setPalette(value);
+      renderPalette();
+      fetch('/api/me/palette', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ palette: value }),
+      }).catch(() => {}); // the page already shows it; the account catches up next time
+    },
+  }));
+  const paletteSwitch = el('div', { class: 'choice-group theme-switch', role: 'group', 'aria-labelledby': 'shell-palette-label' }, ...paletteButtons);
+  function renderPalette() {
+    const palette = window.THEME ? window.THEME.palette : 'neutral';
+    for (const button of paletteButtons) {
+      button.textContent = t(`theme.palette.${button.dataset.paletteChoice}`);
+      button.setAttribute('aria-pressed', String(button.dataset.paletteChoice === palette));
+    }
+  }
+
   // "Vezi aplicația ca": Proprietar · Lider · Operator · Membru and the church's own roles
   // (an owner only). Choosing one reloads to Acasă as that role; the bar above the page
   // brings the owner back.
@@ -394,6 +419,7 @@
         el('div', { class: 'shell-setting' }, langLabel, langSwitch),
         el('div', { class: 'shell-setting' }, notationLabel, notationSlot),
         el('div', { class: 'shell-setting shell-setting-stack' }, themeLabel, themeSwitch),
+        el('div', { class: 'shell-setting shell-setting-stack' }, paletteLabel, paletteSwitch),
         viewAsRow),
       section('shell.sections.account',
         installRow,
@@ -466,6 +492,8 @@
     notationLabel.textContent = t('notation.label');
     themeLabel.textContent = t('theme.label');
     renderTheme();
+    paletteLabel.textContent = t('theme.palette.label');
+    renderPalette();
     logoutLabel.textContent = t('app.logout');
     installLabel.textContent = t('pwa.install');
     newsLabel.textContent = t('whatsNew.menu');
