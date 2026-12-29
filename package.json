@@ -1,0 +1,12 @@
+{
+  "name": "worship-app-moved",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The \"Ne-am mutat\" page shown on the test address while the team moves to the permanent app.",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/sw.js && node --check public/page.js && node test.js"
+  }
+}
