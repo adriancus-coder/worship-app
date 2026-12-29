@@ -40,6 +40,10 @@ never implement a later stage early. Mockups: claude.ai design canvas
   - *member* — follow → "Vezi programul" before, "Urmărește live" during. (The
     separate "Repetiție" page was removed in November 2026: the programme, the song pages
     and the big lyrics cover it.)
+  - *guest* (Oaspete, December 2026, ROLE-GUEST) — below every role, no rights: someone
+    who came in with the church account and has no role yet. Reads the events, setlists,
+    songs and their own schedule, follows live; no team, guides or proposals. Enforced on the
+    server (`lib/guest.js`); see docs/ACCOUNT.md.
   Home card and event page, by role and state (planned / live): owner "Pornește live" /
   "Intră live"; presenter "Pregătește" (+ "Live") / "Intră live"; leader "Pregătește" (+
   "Versuri mari") / "Versuri mari"; operator "Pregătește" (+ "Pornește live") / "Consolă".

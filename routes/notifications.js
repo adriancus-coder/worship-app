@@ -17,8 +17,12 @@ function createNotificationsRouter({ auth, config, notifications }) {
     next();
   });
 
+  // The switches a person sees: "joined" (people who came in with the church account) goes to
+  // the owner only.
+  const OWNER_KINDS = ['joined'];
   router.get('/api/notifications', (req, res) => {
-    res.json({ notifications: notifications.list(req.adminId, req.user.id), unread: notifications.unread(req.adminId, req.user.id), prefs: notifications.prefs(req.adminId, req.user.id), kinds: notifications.KINDS });
+    const kinds = req.user.realRole === 'owner' ? notifications.KINDS : notifications.KINDS.filter((k) => !OWNER_KINDS.includes(k));
+    res.json({ notifications: notifications.list(req.adminId, req.user.id), unread: notifications.unread(req.adminId, req.user.id), prefs: notifications.prefs(req.adminId, req.user.id), kinds });
   });
 
   router.get('/api/notifications/unread', (req, res) => {

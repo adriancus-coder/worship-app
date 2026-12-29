@@ -25,6 +25,12 @@
     <p id="page-message" class="message" role="status" aria-live="polite"></p>
     <div id="people-panel" role="tabpanel" class="team-pane" data-list-pane="team.heading">
       <p id="status" class="muted pane-state" role="status" aria-live="polite" data-i18n="events.loading"></p>
+      <!-- Oaspeți (ROLE-GUEST): people who came in with the church account, waiting for a role -->
+      <section id="guests" class="team-guests" aria-labelledby="guests-heading" hidden>
+        <h2 id="guests-heading"><span data-i18n="team.guests.heading"></span> <span id="guests-count" class="muted"></span></h2>
+        <p class="hint" data-i18n="team.guests.intro"></p>
+        <ul id="guest-list" class="team-list"></ul>
+      </section>
       <ul id="team" class="team-list"></ul>
       <!-- every other role: the read-only directory -->
       <ul id="directory" class="team-list directory-list" hidden></ul>

@@ -1634,6 +1634,11 @@ body.has-shell .shell-panel-body { padding-bottom: 12px; } /* the tab bar alread
    their own layout, list pages included (the bar takes its height from the flex column). */
 .view-as-bar { position: sticky; top: 0; z-index: 55; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; margin: 0; padding: calc(2px + env(safe-area-inset-top, 0px)) 12px 2px; font-size: 0.875rem; font-weight: 700; color: var(--on-accent); background: var(--accent-fill); }
 .view-as-bar[hidden] { display: none; }
+/* Oaspete (ROLE-GUEST): one quiet line above the page while the person has no role */
+.guest-bar { margin: 0; padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px; font-size: 0.875rem; text-align: center; color: var(--text); background: var(--accent-soft); }
+.guest-bar[hidden] { display: none; }
+body.list-page > .guest-bar { flex: 0 0 auto; }
+body.has-view-as .guest-bar { padding-top: 6px; }
 .view-as-back { min-height: var(--touch); padding: 0 14px; font-size: 0.875rem; font-weight: 700; color: var(--accent-fill); background: var(--on-accent); border: 0; border-radius: 999px; }
 .view-as-back:focus-visible { outline: 3px solid var(--on-accent); outline-offset: 2px; }
 body.has-view-as.list-page > .view-as-bar { flex: 0 0 auto; }
@@ -2009,6 +2014,24 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .cross-line p { flex: 1 1 12rem; min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .cross-line button { min-height: var(--touch); }
 .op-head .cross-line { flex: 1 1 100%; }
+/* Sanctuary Voice's live translation on the console (public/sv-panel.js, WORSHIP-TRANSLATE-PANEL):
+   one folding row with its state; the panel itself is SV's page in a frame as tall as it is. */
+.op-head > .sv-panel { flex: 1 0 100%; }
+.sv-panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.sv-panel-row { display: flex; align-items: center; gap: 8px; min-height: var(--touch); padding: 6px 12px; cursor: pointer; list-style: none; }
+.sv-panel-row::-webkit-details-marker { display: none; }
+.sv-panel-row::after { content: ""; flex: none; width: 1.25em; height: 1.25em; margin-left: auto; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; color: var(--text-muted); transition: transform 0.15s ease-out; }
+.sv-panel[open] > .sv-panel-row::after { transform: rotate(180deg); }
+.sv-panel-row:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius); }
+.sv-panel-title { flex: none; font-weight: 700; }
+.sv-panel-state { min-width: 0; font-size: 0.875rem; color: var(--text-muted); }
+.sv-panel-state.is-on { color: var(--accent-text); font-weight: 600; }
+.sv-panel-state.is-problem { color: var(--error); font-weight: 600; }
+.sv-panel-body { padding: 0 0 4px; }
+.sv-panel.is-note .sv-panel-body { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 12px 10px; }
+.sv-panel-note { margin: 0; flex: 1 1 16rem; }
+.sv-panel-error { margin: 0 12px 8px; }
+.sv-panel-frame { display: block; width: 100%; height: 320px; border: 0; border-radius: 0 0 var(--radius) var(--radius); }
 .setlist-head { display: flex; align-items: center; gap: 10px; }
 .setlist-head h2 { margin: 0; }
 .live-grid .setlist-head { margin-bottom: 12px; }
@@ -2078,6 +2101,13 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .team-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .team-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 6px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .team-row.inactive { opacity: 0.75; border-style: dashed; }
+/* Oaspeți (ROLE-GUEST): at the top of Echipa, each with a one-click role */
+.team-guests { margin: 0 0 16px; }
+.team-guests h2 { margin: 0 0 4px; font-size: 1.0625rem; }
+.team-guests > .hint { margin: 0 0 8px; }
+.guest-row .guest-email { margin: 0; overflow-wrap: anywhere; }
+.guest-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.guest-row.highlight { border-color: var(--accent-fill); background: var(--accent-soft); }
 .team-main { flex: 1 1 260px; min-width: 0; }
 .team-main p { margin: 0; overflow-wrap: anywhere; }
 .team-name { font-weight: 700; font-size: 1.0625rem; }
@@ -2164,6 +2194,13 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .passkey-row > button { width: 100%; }
 .passkey-row .message:empty { display: none; }
 .passkey-or { margin: 4px 0 0; text-align: center; font-size: 0.875rem; }
+/* "Intră cu contul bisericii" (public/login.js): first, full width; today's sign-in below. */
+.account-row { display: flex; flex-direction: column; gap: 8px; margin: 0 0 20px; }
+.account-row > a.button { width: 100%; justify-content: center; text-align: center; }
+.account-row .hint { margin: 0; }
+.account-or { margin: 8px 0 0; text-align: center; font-size: 0.875rem; }
+.no-access-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.no-access-actions > .button { width: 100%; justify-content: center; text-align: center; }
 .passkey-invite { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
 .passkey-invite .hint { margin: 0; }
 #password-fields[hidden] { display: none; }
@@ -3179,8 +3216,11 @@ button.press-hint-close:hover, button.press-hint-close:focus-visible { color: va
 .church-head .message:empty { display: none; }
 /* Permanent deletion: the pending pill (row and header), the quiet delete under the actions. */
 .delete-pill { color: var(--on-danger); background: var(--danger-fill); }
+/* DEMO-CHURCH: a demo church on the platform page; ended = the same pair as a pending deletion */
+.demo-pill { color: var(--on-maybe); background: var(--maybe-fill); }
+.demo-pill.ended { color: var(--on-danger); background: var(--danger-fill); }
 .church-delete { margin-top: 12px; }
-.church-delete[hidden], .church-delete-hint[hidden], .delete-pill[hidden] { display: none; }
+.church-delete[hidden], .church-delete-hint[hidden], .delete-pill[hidden], .demo-pill[hidden] { display: none; }
 .church-delete-hint { margin: 10px 0 0; }
 @media (min-width: 720px) { .church-actions button { flex: none; } }
 .usage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 10px; }

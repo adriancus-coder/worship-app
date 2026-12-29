@@ -22,6 +22,12 @@ is optional too: set `ANTHROPIC_API_KEY` (and optionally `AI_MODEL`, default
 `claude-opus-5-5`, and `AI_MONTHLY_CALLS`, default 300 per church); without it the AI parts
 are hidden. Setări shows the uses of the month.
 
+Sign-in with the church's one account at https://cont.sanctuaryvoice.com (single sign-on
+with Sanctuary Voice) is optional: set `ACCOUNT_ISSUER`, `ACCOUNT_CLIENT_ID` and
+`ACCOUNT_CLIENT_SECRET` (all three or none) as described in `docs/ACCOUNT.md`; without them
+people sign in with a password or passkey as before (`LOCAL_SIGNIN`, on by default, keeps
+that next to the church account).
+
 ## Versions
 
 Every page and `/api/health` carry the build the server runs: the `package.json` version
@@ -36,9 +42,12 @@ on tap. To confirm a deploy: compare `shortCommit` in `/api/health` with `git lo
 
 - `npm start` — start the server.
 - `npm run check` — must pass before every commit: syntax check, i18n parity (RO / EN),
-  WCAG AA contrast of the colour tokens, the unit tests and the live (socket) tests.
+  WCAG AA contrast of the colour tokens, the unit tests, the live (socket) tests and the
+  church account sign-in tests against a local OpenID Connect provider.
 - `npm run test:browser` — the browser suite (Playwright, `tests/browser/`); one file with
   `node tests/browser/run.js <name>`.
+- `npm run export-accounts -- --out team.json` — the people of every church in the account
+  service's import format (`docs/ACCOUNT.md`).
 - `npm run vapid` — print a VAPID key pair for web push (`docs/PUSH.md`); never commit it.
 
 See `CLAUDE.md` for conventions and `docs/ROADMAP.md` for the plan.

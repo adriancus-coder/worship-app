@@ -46,6 +46,10 @@
     $('church-status').className = `pill status-pill status-${a.active ? 'active' : 'inactive'}`;
     $('church-status').textContent = t(a.active ? 'platform.active' : 'platform.inactive');
     $('church-platform').hidden = !a.platform;
+    // DEMO-CHURCH: a demo church (from the church account) and its last day
+    $('church-demo').hidden = !a.demoUntil;
+    $('church-demo').className = `pill demo-pill${a.demoEnded ? ' ended' : ''}`;
+    $('church-demo').textContent = a.demoUntil ? t(a.demoEnded ? 'platform.demoEnded' : 'platform.demoUntil', { date: formatDate(a.demoUntil, String(new Date().getFullYear())) }) : '';
     $('church-meta').textContent = [
       t('platformChurch.created', { when: dateText(a.createdAt) }),
       a.lastActivityAt ? t('platform.lastActivity', { when: dateText(a.lastActivityAt) }) : t('platform.noActivity'),
@@ -74,7 +78,7 @@
   function renderOverview() {
     const a = state.admin;
     const u = a.usage;
-    const roles = ['owner', 'presenter', 'leader', 'operator', 'member'].map((r) => `${u.usersByRole[r]} ${t(`team.roles.${r}`).toLowerCase()}`).join(' · ');
+    const roles = ['owner', 'presenter', 'leader', 'operator', 'member', 'guest'].filter((r) => r !== 'guest' || u.usersByRole[r]).map((r) => `${u.usersByRole[r]} ${t(`team.roles.${r}`).toLowerCase()}`).join(' · ');
     const events = ['planned', 'live', 'finished'].map((st) => `${u.eventsByStatus[st]} ${t(`events.status.${st}`).toLowerCase()}`).join(' · ');
     $('usage').replaceChildren(
       usageCard(t('platformChurch.usersLabel'), a.users, `${roles} · ${t('platformChurch.usersActive', { n: u.usersActive })}`),
@@ -93,6 +97,7 @@
       [t('settings.serviceHeading'), `${weekday}, ${s.service.time}`],
       [t('settings.themeHeading'), t(`theme.${s.themeDefault}`)],
       [t('settings.notationHeading'), t(s.chordNotationDefault === 'solfege' ? 'settings.notationSolfege' : 'settings.notationLetters')],
+      [t('account.keyLabel'), a.accountKey || t('account.keyNone')],
     ];
     $('settings').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })]));
     const last = a.backup && a.backup.lastAt;
@@ -281,6 +286,25 @@
     $('quota-dialog').close();
     await load();
     say('page-message', t('platform.quotaSaved', { name: state.admin.name, max: size(state.admin.mediaMaxBytes) }), 'success');
+  });
+
+  // "Cheia contului": the church key at the account service (the same as in Sanctuary Voice).
+  $('act-account-key').addEventListener('click', () => {
+    const a = state.admin;
+    $('account-key-heading').textContent = t('account.keyDialogHeading', { name: a.name });
+    $('account-key').value = a.accountKey || '';
+    say('account-key-message', '', 'error');
+    $('account-key-dialog').showModal();
+    $('account-key').focus();
+  });
+
+  $('account-key-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const res = await api(path(), { method: 'PATCH', body: { accountKey: $('account-key').value.trim() } });
+    if (!res.ok) return say('account-key-message', res.body.error || t('common.networkError'), 'error');
+    $('account-key-dialog').close();
+    await load();
+    say('page-message', t('account.keySaved', { name: state.admin.name, key: state.admin.accountKey }), 'success');
   });
 
   // action: deactivate | reactivate | reset (the church) | userReset | userDeactivate |
