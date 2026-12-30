@@ -69,6 +69,7 @@ module.exports = {
     await op.focus('.handover-toast button:has-text("Acceptă")');
     await op.keyboard.press('Enter');
     await lp.waitForFunction(() => /Lider \(Lider\)/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
+    await op.waitForSelector('.handover-toast', { state: 'hidden', timeout: 3000 });
     check(await holder() === 'leader' && await op.isHidden('.handover-toast'), 'Enter accepts: the leader holds the projector, nothing pending');
     check(/Operator a acceptat: ai proiectorul.*apare pe proiector/.test(await lp.textContent('#mode-controls .handover-line')) && /e al tău.*apare pe proiector/.test(await lp.textContent('#mode-controls .mode-hint')), 'the leader is told: "Operator a acceptat: ai proiectorul. Ce schimbi aici apare pe proiector"', await lp.textContent('#mode-controls .handover-line'));
     check(/Proiectorul e la Lider/.test(await op.textContent('#mode-title')) && await op.$eval('#mode-banner', (b) => b.dataset.mode) === 'together', 'console: banner "Proiectorul e la Lider (Lider)", one position');
@@ -80,6 +81,8 @@ module.exports = {
     check(/Operator cere controlul proiectorului/.test(await lp.textContent('.handover-toast p')), 'the operator asks: the leader page gets "Operator cere controlul proiectorului"');
     await lp.click('.handover-toast button:has-text("Acceptă")');
     await op.waitForFunction(() => document.getElementById('mode-banner').dataset.mode === 'split');
+    // each page hears of it on its own socket: wait for the other one too
+    await lp.waitForSelector('.handover-toast', { state: 'hidden', timeout: 3000 });
     check(await holder() === 'operator' && await lp.isHidden('.handover-toast'), 'accepted: the operator holds it again');
     // cancel
     await lp.click('#projector-action');
