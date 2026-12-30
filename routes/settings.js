@@ -18,7 +18,7 @@ const { createBackupService } = require('../lib/backup');
 // strofa", backgrounds, logo, safe margin, time format), which the 'screens' right has too
 // (the Proiector tab of /settings).
 // GET /api/logo/:file serves it to the users of that admin and to its paired screens.
-function createSettingsRouter({ db, auth, config, logger, screensHub, live, storage, email, pexels = null, ai = null }) {
+function createSettingsRouter({ db, auth, config, logger, screensHub, live, storage, email, bridge, pexels = null, ai = null }) {
   const router = express.Router();
   const logos = createLogoStore(db, config.DATA_DIR);
   const screens = createScreenStore(db);
@@ -65,6 +65,7 @@ function createSettingsRouter({ db, auth, config, logger, screensHub, live, stor
       email: email.status(), // { enabled, from }
       pexels: pexels ? pexels.status() : { enabled: false }, // { enabled } (lib/pexels.js)
       ai: ai ? ai.status(req.adminId) : { enabled: false }, // { enabled, model, used, limit } (lib/ai.js)
+      bridgePrograms: settings.bridgePrograms(req.adminId), // "Arată participanților următorul program"
       bridgeAuto: settings.bridgeAuto(req.adminId), // "Trimite automat cântările la traducere"
     });
   });
@@ -76,6 +77,15 @@ function createSettingsRouter({ db, auth, config, logger, screensHub, live, stor
     settings.set(req.adminId, 'bridge_auto', on ? 'on' : 'off');
     res.json({ bridgeAuto: on });
   });
+
+  // "Arată participanților următorul program" (the same card, the owner): { on } -> { bridgePrograms,
+  // sent } (sent: Sanctuary Voice has it already; otherwise it is tried again every minute).
+  router.put('/api/settings/bridge-programs', ownerOnly, asyncRoute(async (req, res) => {
+    const on = (req.body || {}).on;
+    if (typeof on !== 'boolean') return res.status(400).json({ error: req.t('errors.badRequest') });
+    settings.set(req.adminId, 'sv_programs', on ? 'on' : 'off');
+    res.json({ bridgePrograms: on, sent: await bridge.programs.sync(req.adminId) });
+  }));
 
   // "Trimite un email de test": to the owner's own address. 503 while email is disabled.
   router.post('/api/settings/email/test', ownerOnly, asyncRoute(async (req, res) => {

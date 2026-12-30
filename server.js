@@ -224,12 +224,13 @@ app.use(createProposalsRouter({ db, auth, logger, live, notifications }));
 setInterval(() => {
   notifications.tick().catch((err) => logger.error('reminder tick failed', err));
   notifications.announceNewEvents().catch((err) => logger.error('new events notice failed', err));
+  bridge.programs.tick().catch((err) => logger.error('coming programs tick failed', err));
 }, 60 * 1000).unref();
 app.use(createPlatformRouter({ db, auth, config, logger, live, screensHub, storage, email, invites }));
 app.use(createInvitesRouter({ db, auth, config, logger, live, email, invites }));
 app.use(createPasskeysRouter({ db, auth, config, logger, live, invites })); // Face ID / amprentă
 app.use(createScreensRouter({ db, auth, config, logger, screensHub }));
-app.use(createSettingsRouter({ db, auth, config, logger, screensHub, live, storage, email, pexels, ai }));
+app.use(createSettingsRouter({ bridge, db, auth, config, logger, screensHub, live, storage, email, pexels, ai }));
 app.use(createMediaRouter({ db, auth, config, logger, live, storage, pexels }));
 app.use(createBackupRouter({ db, auth, config, logger, storage }));
 app.use(createPagesRouter({ db, auth, sendPage }));

@@ -57,6 +57,17 @@ module.exports = {
     check(/https:\/\/sv\.test/.test(await p.textContent('#sv-address')) && !(await p.isHidden('#sv-auto-row')) && (await p.getAttribute('#sv-auto', 'aria-pressed')) === 'false' && (await app.api(owner, 'GET', '/api/settings')).body.bridgeAuto === false, 'paired: the address the church is paired with, and "Trimite automat cântările la traducere", off');
     const a = await layoutAudit(p, '#sv-card');
     check(!a.overflow && !a.small.length, 'the card: no overflow, targets >= 44 px', a);
+    // "Arată participanților următorul program": off at first; on = SV has the coming events
+    // (name, date, time and nothing else); off = an empty list
+    const programs = () => JSON.parse(fs.readFileSync(path.join(app.dataDir, 'sv-programs.json'), 'utf8'));
+    check((await p.getAttribute('#sv-programs', 'aria-pressed')) === 'false' && !fs.existsSync(path.join(app.dataDir, 'sv-programs.json')), 'the next programme: off, nothing sent to SV');
+    await p.click('#sv-programs');
+    await p.waitForFunction(() => document.getElementById('sv-programs').getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
+    check(programs().length > 0 && programs().every((e) => Object.keys(e).sort().join() === 'date,name,startsAt,time,timeZone'), 'on: SV gets name, date and time only', programs());
+    if (process.env.PROGRAM_SHOTS) await p.locator('#sv-card').screenshot({ path: path.join(process.env.PROGRAM_SHOTS, 'worship-setari.png') });
+    await p.click('#sv-programs');
+    await p.waitForFunction(() => document.getElementById('sv-programs').getAttribute('aria-pressed') === 'false', null, { timeout: 5000 });
+    check(programs().length === 0, 'off: SV is told to show nothing');
     // the event page: one tap
     await lp.reload();
     await lp.click('#tab-bridge');

@@ -88,6 +88,10 @@ global.fetch = async (url, opts) => {
     if (!['sv-live', 'sv-next'].includes(body.svEventId)) return res(404, { ok: false, error: 'unknown_event' });
     return res(200, { ok: true, bridgeToken: `bt-${body.svEventId}`, svEventId: body.svEventId, targetLanguages: body.svEventId === 'sv-live' ? languages : ['en'], expiresAt: Date.now() + 12 * 3600000 });
   }
+  if (u.pathname === '/api/bridge/programs') {
+    fs.writeFileSync(path.join(process.env.DATA_DIR, 'sv-programs.json'), JSON.stringify(body.programs));
+    return res(200, { ok: true, count: body.programs.length });
+  }
   if (u.pathname === '/api/bridge/unpair') { unpaired = true; return res(200, { ok: true }); }
   if (u.pathname === '/api/bridge/revoke' || u.pathname === '/api/bridge/status') return res(200, { ok: true, connected: true });
   return res(404, { ok: false, error: 'not_found' });
