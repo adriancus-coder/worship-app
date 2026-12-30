@@ -160,6 +160,22 @@ repo, whose `docs/BRIDGE.md` stays authoritative for the wire.
 - `routes/bridge.js` — the owner routes and `sv-events`; `public/settings.js` — the Settings card;
   `public/bridge-panel.js` — the one-tap list and "Conectează cu cod".
 
+## The next program (on SV's participant page)
+
+Optional, **off by default**: the per-admin setting `sv_programs`, the switch **"Arată participanților
+următorul program"** on the Settings → Sanctuary Voice card (owner, shown only when paired;
+`PUT /api/settings/bridge-programs { on }` → `{ bridgePrograms, sent }`). On, SV's **public**
+participant page shows when the church's next event is.
+
+- **Wire**: `POST /api/bridge/programs`, `Bearer <pairingToken>`, `{ programs: [{ name, date, time,
+  startsAt, timeZone }] }` → `{ ok, count }`. The whole list each time (the next 10 events, planned or
+  live, from today on); it replaces the last one, and an empty list shows nothing. Only these five
+  fields: no notes, songs or team.
+- **When** (`lib/bridge/programs.js`): a minute tick compares the list with what SV last accepted and
+  sends only a difference (and once every 6 hours), so no event route needs a hook. SV offline: tried
+  again at the next tick, logged once. Nothing in the live path depends on it.
+- Unpairing, from either side, ends it: SV shows only the programs of a valid pairing.
+
 ## Automatic connection
 
 Optional, **off by default**: the per-admin setting `bridge_auto` (`'on' | 'off'`,

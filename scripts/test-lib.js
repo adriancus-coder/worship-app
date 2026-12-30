@@ -3459,6 +3459,74 @@ testAsync('bridge screen.language: the translation screen\'s language on a chang
   db.close();
 });
 
+test('dates: instantIn is the moment of a local date and time, across the clock changes', () => {
+  const { instantIn } = require('../lib/dates');
+  const at = (date, time, zone = 'Europe/Oslo') => new Date(instantIn(zone, date, time)).toISOString();
+  assert.strictEqual(at('2027-01-03', '10:00'), '2027-01-03T09:00:00.000Z');
+  assert.strictEqual(at('2027-03-28', '00:30'), '2027-03-27T23:30:00.000Z', 'before the change, on its day');
+  assert.strictEqual(at('2027-03-28', '10:00'), '2027-03-28T08:00:00.000Z', 'after it');
+  assert.strictEqual(at('2027-10-31', '10:00'), '2027-10-31T09:00:00.000Z');
+  assert.strictEqual(at('2027-01-03', '10:00', 'America/New_York'), '2027-01-03T15:00:00.000Z');
+});
+
+testAsync('bridge: the coming programs for SV\'s participant page: off = nothing; on = name, date, time; only a change is sent; off again = an empty list; SV offline = tried again', async () => {
+  const Database = require('better-sqlite3');
+  const { runMigrations } = require('../lib/db');
+  const { createBridge } = require('../lib/bridge');
+  const { createAdminSettings } = require('../lib/admin-settings');
+  const { todayIn } = require('../lib/dates');
+  const db = new Database(':memory:');
+  runMigrations(db);
+  db.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0), (2, 'B', 0)").run();
+  const day = (n) => todayIn('Europe/Oslo', new Date(Date.now() + n * 86400000));
+  const event = (name, date, time, status = 'planned', admin = 1) => Number(db.prepare("INSERT INTO events (admin_id, name, event_date, start_time, status, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'secret', 0, 0)").run(admin, name, date, time, status).lastInsertRowid);
+  event('Joi', day(5), '18:00');
+  const sunday = event('Duminică', day(2), '10:00');
+  event('Trecut', day(-3), '10:00');
+  event('Uitat live', day(-1), '10:00', 'live');
+  event('Încheiat', day(0), '09:00', 'finished');
+  event('Altă biserică', day(1), '10:00', 'planned', 2);
+  const calls = [];
+  let online = true;
+  const fetchImpl = async (url, opts) => {
+    if (!online) throw new Error('offline');
+    calls.push({ url, auth: opts.headers.Authorization, programs: JSON.parse(opts.body).programs });
+    return { status: 200, ok: true, text: async () => '{"ok":true}' };
+  };
+  const bridge = createBridge({ db, config: {}, logger: { info() {}, warn() {}, error() {} }, fetchImpl });
+  const settings = createAdminSettings(db);
+  settings.set(1, 'sv_programs', 'on');
+  await bridge.programs.tick();
+  assert.strictEqual(calls.length, 0, 'not paired: nothing');
+  settings.set(1, 'sv_programs', '');
+  for (const id of [1, 2]) bridge.store.savePairing(id, null, { svBaseUrl: 'https://sv.test', pairingToken: `pt${id}`, svOrgId: 'o', svOrgName: 'O' });
+  await bridge.programs.tick();
+  assert.strictEqual(calls.length, 0, 'never turned on: SV is not called');
+
+  settings.set(1, 'sv_programs', 'on');
+  await bridge.programs.tick();
+  await bridge.programs.tick();
+  assert.strictEqual(calls.length, 1, 'sent once');
+  assert.strictEqual(calls[0].url, 'https://sv.test/api/bridge/programs');
+  assert.strictEqual(calls[0].auth, 'Bearer pt1');
+  assert.deepStrictEqual(calls[0].programs.map((e) => [e.name, e.date, e.time]), [['Duminică', day(2), '10:00'], ['Joi', day(5), '18:00']]);
+  assert.deepStrictEqual(Object.keys(calls[0].programs[0]).sort(), ['date', 'name', 'startsAt', 'time', 'timeZone'], 'nothing else of the event');
+
+  online = false;
+  db.prepare("UPDATE events SET start_time = '11:00' WHERE id = ?").run(sunday);
+  await bridge.programs.tick();
+  online = true;
+  await bridge.programs.tick();
+  assert.strictEqual(calls.length, 2, 'SV offline: tried again');
+  assert.strictEqual(calls[1].programs[0].time, '11:00');
+
+  settings.set(1, 'sv_programs', 'off');
+  await bridge.programs.tick();
+  await bridge.programs.tick();
+  assert.deepStrictEqual(calls.slice(2).map((c) => c.programs), [[]], 'off: an empty list, once');
+  db.close();
+});
+
 test('screens hub: every change to the church\'s screens reaches the bridge (screen.language); a failing handler is contained', () => {
   const Database = require('better-sqlite3');
   const os = require('os');

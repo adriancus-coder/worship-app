@@ -59,6 +59,7 @@
     renderEmail(res.body.email);
     renderPexels(res.body.pexels);
     renderBridgeAuto(res.body.bridgeAuto);
+    renderBridgePrograms(res.body.bridgePrograms);
     renderAi(res.body.ai);
     loadPairing();
     renderBackup(res.body.backup);
@@ -268,6 +269,7 @@
     $('sv-address').textContent = paired || lost ? t('settings.svAddress', { url: pairing.svBaseUrl || '' }) : '';
     // "Trimite automat cântările la traducere": only with a pairing (lib/bridge autoConnect)
     $('sv-auto-row').hidden = !paired;
+    $('sv-programs-row').hidden = !paired;
   }
   // The switch's state (GET /api/settings bridgeAuto); the row shows only when paired.
   function renderBridgeAuto(on) {
@@ -280,6 +282,18 @@
     msg.className = `message ${res.ok ? 'success' : 'error'}`;
     msg.textContent = res.ok ? t(res.body.bridgeAuto ? 'settings.svAutoSavedOn' : 'settings.svAutoSavedOff') : (res.body.error || t('common.networkError'));
     if (res.ok) renderBridgeAuto(res.body.bridgeAuto);
+  });
+  // "Arată participanților următorul program" (lib/bridge/programs.js)
+  function renderBridgePrograms(on) {
+    $('sv-programs').setAttribute('aria-pressed', String(Boolean(on)));
+  }
+  $('sv-programs').addEventListener('click', async () => {
+    const on = $('sv-programs').getAttribute('aria-pressed') !== 'true';
+    const res = await api('/api/settings/bridge-programs', { method: 'PUT', body: { on } });
+    const msg = $('sv-message');
+    msg.className = `message ${res.ok ? 'success' : 'error'}`;
+    msg.textContent = res.ok ? t(!res.body.sent ? 'settings.svProgramsLater' : on ? 'settings.svProgramsSavedOn' : 'settings.svProgramsSavedOff') : (res.body.error || t('common.networkError'));
+    if (res.ok) renderBridgePrograms(res.body.bridgePrograms);
   });
   $('sv-form').addEventListener('submit', async (event) => {
     event.preventDefault();
