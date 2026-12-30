@@ -54,7 +54,7 @@
       },
       account: {
         button: 'Intră cu contul bisericii',
-        hint: 'Un singur cont pentru toate aplicațiile bisericii.',
+        hint: 'Intri prima dată sau nu ți-ai activat contul? Apasă aici, scrie emailul la care ai primit invitația și primești un cod. Nu ai nevoie de parolă.',
         orLocal: 'sau cu parola acestei aplicații',
         notice: {
           unreachable: 'Serviciul de conturi nu răspunde acum.',
@@ -2569,7 +2569,7 @@
       },
       account: {
         button: 'Sign in with your church account',
-        hint: 'One account for all of your church\'s apps.',
+        hint: 'First time here, or account not activated yet? Press here, write the email that got the invitation and you get a code. No password needed.',
         orLocal: 'or with this app\'s password',
         notice: {
           unreachable: 'The account service is not answering right now.',
