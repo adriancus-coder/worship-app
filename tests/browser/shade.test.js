@@ -20,7 +20,7 @@ module.exports = {
     await m.click('.shell-more');
     await m.waitForSelector('.shell-panel.visible [data-palette-choice="warm"]');
     const labels = await m.$$eval('[data-palette-choice]', (l) => l.map((b) => [b.textContent, b.getAttribute('aria-pressed')].join(':')));
-    check(labels.join() === 'Neutră:true,Caldă:false', '"Nuanță": Neutră (selected) · Caldă', labels);
+    check(labels.join() === 'Albastră:true,Neagră:false,Caldă:false', '"Nuanță": Albastră (selected) · Neagră · Caldă', labels);
     const audit = await layoutAudit(m, '.shell-panel');
     check(!audit.overflow && !audit.small.length, 'the panel 375: no overflow, targets >= 44 px', audit);
     const [saved] = await Promise.all([m.waitForResponse((r) => r.url().endsWith('/api/me/palette')), m.click('[data-palette-choice="warm"]')]);
@@ -37,14 +37,14 @@ module.exports = {
 
     const o = await signIn('owner', { width: 1024, lang: 'ro' });
     await o.goto(`${app.url}/settings`);
-    await o.waitForSelector('[data-palette-default="neutral"][aria-pressed="true"]');
+    await o.waitForSelector('[data-palette-default="navy"][aria-pressed="true"]');
     check((await colours(o)).background === before.background, 'the others keep theirs');
     await o.click('[data-palette-default="warm"]');
     await o.waitForSelector('[data-palette-default="warm"][aria-pressed="true"]');
     await o.reload();
     check((await colours(o)).shade === 'warm', 'the church default reaches a person without a choice');
     await o.goto(`${app.url}/screen`);
-    check((await o.evaluate(() => document.documentElement.dataset.palette)) === 'neutral', 'the projector ignores the shade');
+    check((await o.evaluate(() => document.documentElement.dataset.palette)) === 'navy', 'the projector ignores the shade');
     await m.context().close();
     await o.context().close();
   },

@@ -94,7 +94,7 @@ function createMeRouter({ db, auth, config, logger, live }) {
     res.json({ ok: true, theme: effective, themeOwn: theme });
   });
 
-  // The user's own shade of the colours ('neutral' | 'warm'); null returns to the church default.
+  // The user's own shade of the colours ('navy' | 'black' | 'warm'); null returns to the church default.
   router.put('/api/me/palette', auth.requireUser, (req, res) => {
     const palette = (req.body || {}).palette;
     if (palette !== null && !isPalette(palette)) return res.status(400).json({ error: req.t('errors.paletteInvalid') });

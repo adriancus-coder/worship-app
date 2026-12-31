@@ -1,31 +1,32 @@
 # DESIGN.md — worship-app
 
-The visual system of the whole app (30 December 2026): "Negru și auriu", a lyric sheet in a soft
-black with one muted gold marker. It keeps the layout of "Foaia cu versuri". Adrian went back to
-the black the app had before the green and the blue, but lighter, and with a calmer yellow.
+The visual system of the whole app (31 December 2026): "Bleumarin și auriu cald", a lyric sheet in
+dark navy with one warm gold marker. Adrian took the shades from the church's translation page
+(Sanctuary Voice), so the two look like one family.
 
 ## Idea
 The team sings from the words and needs one more thing: the key a song starts in. So the page is
-a clean sheet and the key stands in front of every title. Everything is black, grey or near
-white; gold is rare: the open song's key, what is on now and small counts. In a list the keys
-are quiet, so a long list stays calm.
+a clean sheet and the key stands in front of every title. A full gold fill is rare: the open song's
+key, what is on now and small counts. In a list the keys are gold letters on a quiet fill.
 
 ## Colour (tokens in `public/styles.css`, both themes; never a literal colour elsewhere)
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--background` | near white | soft black | the sheet |
-| `--surface` | light grey | dark grey | secondary buttons, fields, the menu, the section on now |
-| `--text` / `--text-muted` | soft black / grey | near white / grey | words / hints, labels |
-| `--key-fill` / `--on-key` | grey / dark gold | grey / pale gold | a song's key in a list |
-| `--accent-fill` / `--on-accent` | muted gold / black | muted gold / black | the marker: the open song's key, what is on now, counts |
-| `--action-fill` / `--on-action` | soft black / white | near white / black | the one primary action |
-| `--select-fill` / `--on-select` | mid grey / black | mid grey / white | the selected option, the current row, the current page in the menu |
-| `--accent-line` | dark gold | gold | the line round what is picked or dragged |
+| `--background` | near white, lavender | navy `#15193a` | the sheet |
+| `--surface` | pale lavender | indigo navy `#222957` | secondary buttons, fields, the menu, the section on now |
+| `--border` | lavender | `#3d4370` | fine lines |
+| `--text` / `--text-muted` | navy / slate | white / lavender `#a8aed5` | words / hints, labels |
+| `--key-fill` / `--on-key` | lavender / indigo | `#2f2d4b` / gold | a song's key in a list |
+| `--accent-fill` / `--on-accent` | gold / navy | gold `#f5b83d` / navy | the marker: the open song's key, what is on now, counts |
+| `--action-fill` / `--on-action` | navy / white | pale lavender / navy | the one primary action |
+| `--select-fill` / `--on-select` | lavender / navy | mid indigo / white | the selected option, the current row, the current page in the menu |
+| `--accent-line` | navy | gold | the line round what is picked or dragged |
 | `--live-fill` | red | red | LIVE |
 
-A second shade, "Caldă" (`[data-palette="warm"]`: a black towards brown, a honey yellow), has the same
-tokens in both themes. Each person picks it in "Mai mult" → Preferințe, like the theme; the owner sets
-the church default in Setări. A new or changed colour token goes into both shades.
+Two more shades have the same tokens in both themes: "Neagră" (`[data-palette="black"]`, soft black and
+muted gold) and "Caldă" (`[data-palette="warm"]`, a black towards brown, honey yellow). Each person
+picks one in "Mai mult" → Preferințe, like the theme; the owner sets the church default in Setări.
+A new or changed colour token goes into every shade.
 
 Every text pair is in `scripts/check-contrast.js` (WCAG AA in both themes). The projector never
 changes: black, white text, the system font.
