@@ -1848,7 +1848,7 @@ testAsync('pexels: disabled without a key; items, the HD file, the 10 minute cac
   assert.strictEqual((await px.search(1, { query: 'sky', kind: 'photos' })).cached, true, 'cached queries still answer');
 });
 
-test('captions: the translated speech as three steady rows: earlier rows never change as words arrive, a paragraph runs on into the next', () => {
+test('captions: the translated speech as steady rows: earlier rows never change as words arrive, a paragraph runs on into the next', () => {
   const C = require('../public/captions.js');
   const measure = (t) => t.length; // one unit a letter
   const words = 'Vær vår beskytter, vær du den som våker over oss hver enkelt. Og hjelp oss, Herre, å forbli nær deg i året som kommer.'.split(' ');
@@ -1871,14 +1871,19 @@ test('captions: the translated speech as three steady rows: earlier rows never c
   assert.strictEqual(s.push({ id: 'nb-1', lines: ['En to tre. Fire'], partial: true }), false, 'a late partial');
   assert.strictEqual(s.push({ id: 'nb-2', lines: ['Fire fem seks'], partial: true }), true);
   assert.strictEqual(s.text, 'En to tre. Fire fem seks', 'the words did not move');
+  assert.deepStrictEqual([s.end, s.waiting(), s.next()], [0, 6, 2], 'words are let in one by one');
+  s.end = s.text.length;
   s.advance(11);
   assert.strictEqual(s.visible(), 'Fire fem seks');
   s.push({ id: 'nb-2', lines: ['Fire fem seks '.repeat(300)], partial: false });
+  assert.strictEqual(s.visible(), 'Fire fem seks', 'new words wait');
+  s.end = s.text.length;
   s.advance(2800);
   const seen = s.visible();
   s.push({ id: 'nb-3', lines: ['slutt'], partial: true });
+  s.end = s.next();
   assert.ok(s.text.length < 2000 && s.visible() === `${seen} slutt`, 'old text is dropped, what is shown is not');
-  assert.ok(C.holdFor(1) > C.holdFor(9), 'faster when a lot waits');
+  assert.ok(C.holdFor(1) > C.holdFor(30) && C.wordDelay(1) > C.wordDelay(12) && C.wordDelay(500) >= 70, 'faster when a lot waits');
   assert.deepStrictEqual([C.isSong({ entryId: 'song-abc-1' }), C.isSong({ entryId: 'nb-4' }), C.isSong({})], [true, false, false]);
 });
 

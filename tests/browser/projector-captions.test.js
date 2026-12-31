@@ -1,7 +1,7 @@
 'use strict';
 
-// The live speech translation as the projector source ("Traducere · <limbă>"): subtitles
-// (public/captions.js). Three rows at one size; as a paragraph streams in, the size and the
+// The live speech translation as the projector source ("Traducere · <limbă>"): flowing
+// text (public/captions.js). Four rows from the top at one size; as a paragraph streams in, the size and the
 // rows already on the screen stay as they are, the text moves up a row at a time, a paragraph
 // runs on into the next; the console preview breaks the rows the same way; translated lyrics
 // keep the fitted, centred look. Against the SV stand-in in fixtures/mock-sv.js.
@@ -40,7 +40,7 @@ module.exports = {
     await page.waitForSelector('#output .projector-captions', { timeout: 5000 });
     const look = (p, root) => p.evaluate((sel) => {
       const box = document.querySelector(`${sel} .projector-captions`);
-      return box && { size: box.style.fontSize, rows: [...box.querySelectorAll('.caption-row')].map((n) => n.textContent), overflow: [...box.querySelectorAll('.caption-row')].some((n) => n.scrollWidth > box.clientWidth + 1) };
+      return box && { size: box.style.fontSize, rows: [...box.querySelectorAll('.captions-rows .caption-row')].map((n) => n.textContent), top: Math.round(box.getBoundingClientRect().top - box.closest('.projector').getBoundingClientRect().top), overflow: [...box.querySelectorAll('.captions-rows .caption-row')].some((n) => n.scrollWidth > box.clientWidth + 1) };
     }, root);
 
     // --- word by word ------------------------------------------------------------------------
@@ -53,17 +53,24 @@ module.exports = {
     await say('no-1', FIRST, false);
     await stream('no-2', SECOND);
     await say('no-2', SECOND, false);
-    await wait(4000); // the rows still waiting move in
-    seen.push(await look(page, '#output'));
+    for (let i = 0; i < 40; i += 1) { await wait(100); seen.push(await look(page, '#output')); } // the words still waiting come in
     check(new Set(seen.map((s) => s.size)).size === 1, 'one text size from the first word to the last', [...new Set(seen.map((s) => s.size))]);
-    check(seen.every((s) => s.rows.length <= 3 && !s.overflow), 'never more than three rows, inside the safe margin');
+    check(seen.every((s) => s.rows.length <= 4 && !s.overflow), 'never more than four rows, inside the safe margin');
+    check(seen.every((s) => s.top === 36), 'at the top of the safe area (5 % of 720 px)', seen[0].top);
     // Every step: each row is as it was (the last may have grown), or all moved up by one.
-    const kept = (a, b) => a.every((row, i) => i >= b.length || (i === a.length - 1 && a.length < 3 ? b[i].startsWith(row) : b[i] === row || (i === a.length - 1 && b[i].startsWith(row))));
+    const kept = (a, b) => a.every((row, i) => i >= b.length || (i === a.length - 1 && a.length < 4 ? b[i].startsWith(row) : b[i] === row || (i === a.length - 1 && b[i].startsWith(row))));
     const jumps = seen.slice(1).filter((s, i) => !kept(seen[i].rows, s.rows) && !kept(seen[i].rows.slice(1), s.rows));
     check(jumps.length === 0, 'words on the screen keep their place; the text only moves up by one row', jumps.slice(0, 2));
+    // Several words at once: let in one by one.
+    await say('no-2b', 'Vi ber om fred, om kraft og om tro.');
+    await wait(150);
+    const early = (await look(page, '#output')).rows.join(' ');
+    await wait(4000);
+    const late = (await look(page, '#output')).rows.join(' ');
+    check(!early.endsWith('om tro.') && late.endsWith('Vi ber om fred, om kraft og om tro.'), 'words that arrive together come in one after the other', { early, late });
     const last = seen[seen.length - 1];
     check(last.rows.join(' ').endsWith('tjene deg med glede.'), 'the end of the text is on the screen', last);
-    check((await look(op, '#projector-preview')).rows.join('|') === last.rows.join('|'), 'the console preview shows the same rows', await look(op, '#projector-preview'));
+    check((await look(op, '#projector-preview')).rows.join('|') === (await look(page, '#output')).rows.join('|'), 'the console preview shows the same rows', await look(op, '#projector-preview'));
 
     // --- translated lyrics keep their look --------------------------------------------------
     await say('song-0123456789abcdef-1', 'Hellig, hellig, hellig\nHerre Gud allmektig', false);

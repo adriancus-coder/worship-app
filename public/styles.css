@@ -1597,13 +1597,20 @@ dialog.follow-options::backdrop { background: var(--overlay); opacity: var(--sho
 .projector-reference { font-size: 0.62em; font-weight: 700; opacity: 0.85; margin-bottom: 0.45em; letter-spacing: 0.02em; }
 .projector-heading { font-weight: 800; margin-bottom: 0.35em; }
 .projector-body { font-weight: 500; }
-/* The live speech translation as the projector source: subtitles, three steady rows from the
-   start edge (public/captions.js sets the size and the height); they move up one row at a time. */
-.projector-text.projector-captions { flex: none; overflow: hidden; text-align: start; line-height: 1.35; }
-.caption-row { height: 1.35em; white-space: nowrap; }
-.captions-rows.moving { animation: caption-up 250ms ease-out; }
+/* The live speech translation as the projector source: four steady rows at the top of the
+   screen, from the start edge (public/captions.js sets the size and the height). A new word
+   fades in; full, the text glides up by one row and the top row leaves with it. */
+.projector-text.projector-captions { flex: none; align-self: flex-start; overflow: hidden; text-align: start; line-height: 1.35; }
+.captions-glide { position: relative; }
+.caption-row { height: 1.35em; white-space: pre; }
+.caption-out { position: absolute; inset: -1.35em 0 auto; opacity: 0; }
+.caption-word { animation: caption-in 250ms ease-out; }
+.captions-glide.moving { animation: caption-up 600ms ease-in-out; }
+.captions-glide.moving .caption-out { animation: caption-out 600ms ease-in-out; }
+@keyframes caption-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes caption-up { from { transform: translateY(1.35em); } to { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .captions-rows.moving { animation: none; } }
+@keyframes caption-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .caption-word, .captions-glide.moving, .captions-glide.moving .caption-out { animation: none; } }
 /* A screen fixed on the translation: flowing text, the newest at the bottom, older text moving
    up and out of the safe area (the box clips it); the entry in progress lighter. The size is
    set by projector-render.js from the frame's text size. */

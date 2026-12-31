@@ -26,7 +26,7 @@
 // progress lighter and updated in place (no re-fade); re-flowed on resize like everything else.
 //
 // The live speech translation as the projector source (kind 'translation' without flow) shows as
-// subtitles: three steady rows (public/captions.js). Translated lyrics keep the fitted look.
+// flowing text: four steady rows from the top (public/captions.js). Translated lyrics keep the fitted look.
 //
 // The corner clock (frame.clock, public/clock.js) is its own layer over the text: HH:MM in
 // the church timezone, in the corner and at the size the frame says, ticking locally at
@@ -100,7 +100,7 @@
     let clockTimer = null;
     // The flowing translation (a fixed screen): finished entries and the one in progress, by id.
     const flow = { lang: null, entries: [], partial: null, nodes: new Map() };
-    let captions = null; // the subtitles of the frame on the stage (public/captions.js)
+    let captions = null; // the flowing speech of the frame on the stage (public/captions.js)
 
     // --- the corner clock ---
 
@@ -380,7 +380,7 @@
             break;
           }
           if (!window.CAPTIONS.isSong(frame)) {
-            // The speech: subtitles. More words come in through updateTranslationLines.
+            // The speech: flowing rows. More words come in through updateTranslationLines.
             box.classList.add('projector-captions');
             box.dir = 'auto';
             captions = window.CAPTIONS.create(box);

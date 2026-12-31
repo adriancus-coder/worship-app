@@ -1,35 +1,39 @@
 'use strict';
 
-// The live speech translation on the projector ("Traducere · <limbă>"), shown as subtitles:
-// three rows at one fixed size, each row filled word by word from the start edge. A word that
-// is on the screen keeps its place; when the three rows are full the text moves up by exactly
-// one row. Sanctuary Voice sends the whole paragraph again with every new word (up to several
+// The live speech translation on the projector ("Traducere · <limbă>"), as text that flows: four
+// rows at one fixed size at the top of the screen, filled from the top down, word after word. A
+// word that is on the screen keeps its place; when the rows are full the text glides up by one
+// row. Sanctuary Voice sends the whole paragraph again with every new word (up to several
 // hundred characters), so fitting it like lyrics re-sized and re-broke all of it every time.
 //
 // Paragraphs run on in one stream: Sanctuary Voice closes a long paragraph at a sentence end
 // and carries its last words over into the next one, and those words must not jump.
-// When a lot of text arrives at once it is shown one row at a time (HOLD_MS), a little faster
-// while many rows wait (HURRY_MS); nothing is skipped.
+// Words often arrive several at once: they are let in one by one (wordDelay), the quicker the
+// more of them wait, and a row stays at least HOLD_MS (HURRY_MS when far behind). Nothing is
+// skipped.
 //
-// createStream(), wrapRows() and holdFor() are pure (tested in scripts/test-lib.js); create()
-// is the DOM view used by projector-render.js.
+// createStream(), wrapRows(), wordDelay() and holdFor() are pure (tested in
+// scripts/test-lib.js); create() is the DOM view used by projector-render.js.
 
 (function (root) {
   const isNode = typeof module === 'object' && module.exports;
-  const ROWS = 3;
+  const ROWS = 4;
   const LINE_HEIGHT = 1.35; // .projector-captions line-height (styles.css)
   const SIZE_H = 0.09; // of the container height ...
   const SIZE_W = 0.052; // ... but never more than this share of its width (about 33 letters a row)
+  const SPREAD_MS = 2000; // the words that wait are let in over about this long,
+  const WORD_MIN_MS = 70; // one word every so often at the quickest
+  const WORD_MAX_MS = 300; // and at the slowest (speech brings one about every 400 ms)
   const HOLD_MS = 1200; // a row stays at least this long before the text moves again
-  const HURRY_MS = 600; // while more than HURRY_ROWS rows wait
-  const HURRY_ROWS = 3;
+  const HURRY_MS = 650; // while more than HURRY_WORDS words wait (the glide takes 600 ms)
+  const HURRY_WORDS = 20;
   const KEEP_CHARS = 2000; // text that has moved out is dropped from this length on
 
   const clean = (lines) => (Array.isArray(lines) ? lines : [lines]).join(' ').replace(/\s+/g, ' ').trim();
   const join = (a, b) => (a && b ? `${a} ${b}` : a || b);
 
-  // The running text: finished paragraphs + the one in progress, and `top`, the offset of the
-  // first letter still on the screen.
+  // The running text: finished paragraphs + the one in progress; `top` is the offset
+  // of the first letter still on the screen, `end` the offset up to which words were let in.
   function createStream() {
     let done = '';
     let lastId = null; // the last finished paragraph
@@ -37,8 +41,16 @@
     let text = '';
     const stream = {
       top: 0,
+      end: 0,
       get text() { return text; },
-      visible: () => text.slice(stream.top),
+      visible: (end = stream.end) => text.slice(stream.top, end),
+      waiting: () => (text.slice(stream.end).match(/\S+/g) || []).length,
+      // `end` after the next word (a few letters in text written without spaces).
+      next() {
+        const word = /^\s*(\S+)/.exec(text.slice(stream.end));
+        if (!word) return stream.end;
+        return stream.end + word[0].length - (word[1].length > 30 ? word[1].length - 4 : 0);
+      },
       // A frame's text. The same frame comes again with every other change on the screen, and a
       // late partial may follow its final: neither changes anything. -> true when text changed.
       push({ id, lines, partial }) {
@@ -53,7 +65,9 @@
         // A paragraph just closed before its carried-over words came again: leave them on.
         if (text.startsWith(next)) return false;
         text = next;
-        if (stream.top > text.length) stream.top = text.lastIndexOf(' ') + 1;
+        stream.end = Math.min(stream.end, text.length);
+        if (stream.top > stream.end) stream.top = text.lastIndexOf(' ') + 1;
+        stream.end = Math.max(stream.end, stream.top);
         return true;
       },
       // The screen moved on by `chars`.
@@ -63,7 +77,9 @@
         if (drop < KEEP_CHARS) return;
         done = done.slice(drop).trimStart();
         const next = join(done, open ? open.text : '');
-        stream.top = Math.max(0, stream.top - (text.length - next.length));
+        const gone = text.length - next.length;
+        stream.top = Math.max(0, stream.top - gone);
+        stream.end = Math.max(stream.top, stream.end - gone);
         text = next;
       },
     };
@@ -92,14 +108,15 @@
     return rows;
   }
 
-  // How long the current rows stay when `waiting` rows do not fit yet.
-  const holdFor = (waiting) => (waiting > HURRY_ROWS ? HURRY_MS : HOLD_MS);
+  // How long until the next word, and how long the rows stay, when `waiting` words wait.
+  const wordDelay = (waiting) => Math.min(WORD_MAX_MS, Math.max(WORD_MIN_MS, SPREAD_MS / Math.max(1, waiting)));
+  const holdFor = (waiting) => (waiting > HURRY_WORDS ? HURRY_MS : HOLD_MS);
 
   // Lyrics translated by Sanctuary Voice come over the same way, a whole section at a time;
   // they keep the lyrics look. The id prefix is SV's (src/server/bridge/hub.ts #emitSong).
   const isSong = (frame) => /^song-/.test(String((frame && frame.entryId) || ''));
 
-  const LOGIC = { ROWS, HOLD_MS, HURRY_MS, createStream, wrapRows, holdFor, isSong };
+  const LOGIC = { ROWS, HOLD_MS, HURRY_MS, createStream, wrapRows, wordDelay, holdFor, isSong };
   if (isNode) {
     module.exports = LOGIC;
     return;
@@ -109,64 +126,81 @@
 
   const pen = document.createElement('canvas').getContext('2d');
 
-  // The subtitles in `box` (.projector-text.projector-captions). push(frame) takes the text,
+  // The text in `box` (.projector-text.projector-captions). push(frame) takes the words,
   // layout({ width, height, margin }) sizes it for the screen.
   function create(box) {
     const stream = createStream();
-    const inner = document.createElement('div');
-    inner.className = 'captions-rows';
-    box.append(inner);
+    const el = (className, parent) => { const node = document.createElement('div'); node.className = className; if (parent) parent.append(node); return node; };
+    const glide = el('captions-glide', box); // moves up a row: the row going out + the rows
+    const out = el('caption-row caption-out', glide);
+    const inner = el('captions-rows', glide);
     let maxW = 0;
     let started = false;
     let movedAt = 0;
     let timer = null;
 
-    function rowsNow() {
+    function rowsTo(end) {
       const style = getComputedStyle(box);
       pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      return wrapRows(stream.visible(), (s) => pen.measureText(s).width, maxW);
+      return wrapRows(stream.visible(end), (s) => pen.measureText(s).width, maxW);
     }
 
+    // Each word is a span, kept while it stays on the screen, so only a new word fades in.
     function paint(rows) {
-      const shown = rows.slice(0, ROWS);
-      while (inner.children.length > shown.length) inner.lastChild.remove();
-      shown.forEach((row, i) => {
-        let node = inner.children[i];
-        if (!node) { node = document.createElement('div'); node.className = 'caption-row'; inner.append(node); }
-        if (node.textContent !== row.text) node.textContent = row.text;
+      while (inner.children.length > rows.length) inner.lastChild.remove();
+      rows.forEach((row, i) => {
+        const node = inner.children[i] || el('caption-row', inner);
+        const words = row.text.match(/\S+\s*/g) || [];
+        while (node.children.length > words.length) node.lastChild.remove();
+        words.forEach((word, k) => {
+          let span = node.children[k];
+          if (!span) { span = document.createElement('span'); span.className = 'caption-word'; node.append(span); }
+          if (span.textContent !== word) span.textContent = word;
+        });
       });
+    }
+
+    // Lets the words in up to `end`; what no longer fits goes out at the top.
+    function show(end, smooth) {
+      const rows = rowsTo(end);
+      stream.end = end;
+      const over = rows.length - ROWS;
+      if (over > 0) {
+        stream.advance(rows.slice(0, over).reduce((n, r) => n + r.length, 0));
+        movedAt = Date.now();
+        for (let i = 0; i < over && inner.firstChild; i += 1) inner.firstChild.remove();
+        out.textContent = rows[over - 1].text;
+        glide.classList.remove('moving');
+        if (smooth) {
+          void glide.offsetWidth; // restart the movement
+          glide.classList.add('moving');
+        }
+      }
+      paint(rows.slice(-ROWS));
+    }
+
+    // The next word, when it is time.
+    function step() {
+      timer = null;
+      if (!box.isConnected) return; // another frame took the screen
+      const waiting = stream.waiting();
+      if (!waiting) return;
+      const next = stream.next();
+      const wait = movedAt + holdFor(waiting) - Date.now();
+      if (wait > 0 && rowsTo(next).length > ROWS) { timer = setTimeout(step, wait); return; }
+      show(next, true);
+      timer = setTimeout(step, wordDelay(waiting));
     }
 
     function render() {
       if (!maxW) return;
-      let rows = rowsNow();
-      // The first text on this screen may be a paragraph well under way: begin at its end.
-      if (!started && rows.length) {
+      if (!started && stream.text) {
+        // The first text on this screen may be a paragraph well under way: begin at its end.
         started = true;
-        if (rows.length > ROWS) {
-          stream.advance(rows.slice(0, -ROWS).reduce((n, r) => n + r.length, 0));
-          rows = rows.slice(-ROWS);
-        }
+        show(stream.text.length, false);
+        return;
       }
-      paint(rows);
-      if (rows.length > ROWS && !timer) {
-        timer = setTimeout(move, Math.max(0, movedAt + holdFor(rows.length - ROWS) - Date.now()));
-      }
-    }
-
-    // Up by one row.
-    function move() {
-      timer = null;
-      if (!box.isConnected) return; // another frame took the screen
-      const rows = rowsNow();
-      if (rows.length <= ROWS) { paint(rows); return; } // the window got wider meanwhile
-      stream.advance(rows[0].length);
-      movedAt = Date.now();
-      if (inner.firstChild) inner.firstChild.remove();
-      inner.classList.remove('moving');
-      void inner.offsetWidth; // restart the movement
-      inner.classList.add('moving');
-      render();
+      if (!timer) step();
     }
 
     return {
@@ -176,6 +210,7 @@
         box.style.fontSize = `${size.toFixed(2)}px`;
         box.style.height = `${(size * LINE_HEIGHT * ROWS).toFixed(2)}px`;
         maxW = width * (1 - 2 * margin / 100) - 1;
+        if (started) show(stream.end, false);
         render();
       },
     };
