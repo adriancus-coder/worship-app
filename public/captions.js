@@ -1,7 +1,7 @@
 'use strict';
 
 // The live speech translation on the projector ("Traducere · <limbă>"), as text that flows: four
-// rows at one fixed size at the top of the screen, filled from the top down, word after word. A
+// rows at one fixed size, from a quarter of the screen down, filled from the top down, word after word. A
 // word that is on the screen keeps its place; when the rows are full the text glides up by one
 // row. Sanctuary Voice sends the whole paragraph again with every new word (up to several
 // hundred characters), so fitting it like lyrics re-sized and re-broke all of it every time.
@@ -19,8 +19,10 @@
   const isNode = typeof module === 'object' && module.exports;
   const ROWS = 4;
   const LINE_HEIGHT = 1.35; // .projector-captions line-height (styles.css)
-  const SIZE_H = 0.09; // of the container height ...
-  const SIZE_W = 0.052; // ... but never more than this share of its width (about 33 letters a row)
+  const SIZE_H = 0.105; // of the container height ...
+  const SIZE_W = 0.06; // ... but never more than this share of its width (about 28 letters a row)
+  const TOP = 0.25; // where the rows begin, of the container height (higher when they would not fit)
+  const INSET = 0.03; // of the row width, at the start edge: rows end unevenly, so this centres the block
   const SPREAD_MS = 2000; // the words that wait are let in over about this long,
   const WORD_MIN_MS = 70; // one word every so often at the quickest
   const WORD_MAX_MS = 300; // and at the slowest (speech brings one about every 400 ms)
@@ -209,7 +211,11 @@
         const size = Math.max(6, Math.min(height * SIZE_H, width * SIZE_W));
         box.style.fontSize = `${size.toFixed(2)}px`;
         box.style.height = `${(size * LINE_HEIGHT * ROWS).toFixed(2)}px`;
-        maxW = width * (1 - 2 * margin / 100) - 1;
+        const top = Math.min(height * TOP, height * (1 - margin / 100) - size * LINE_HEIGHT * ROWS);
+        box.style.marginTop = `${Math.max(0, top - height * margin / 100).toFixed(2)}px`; // inside the safe margin
+        const row = width * (1 - 2 * margin / 100);
+        box.style.paddingInlineStart = `${(row * INSET).toFixed(2)}px`;
+        maxW = row * (1 - INSET) - 1;
         if (started) show(stream.end, false);
         render();
       },

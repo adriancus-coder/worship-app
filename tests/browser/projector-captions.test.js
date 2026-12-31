@@ -1,7 +1,7 @@
 'use strict';
 
 // The live speech translation as the projector source ("Traducere · <limbă>"): flowing
-// text (public/captions.js). Four rows from the top at one size; as a paragraph streams in, the size and the
+// text (public/captions.js). Four rows from a quarter of the screen down at one size; as a paragraph streams in, the size and the
 // rows already on the screen stay as they are, the text moves up a row at a time, a paragraph
 // runs on into the next; the console preview breaks the rows the same way; translated lyrics
 // keep the fitted, centred look. Against the SV stand-in in fixtures/mock-sv.js.
@@ -40,7 +40,7 @@ module.exports = {
     await page.waitForSelector('#output .projector-captions', { timeout: 5000 });
     const look = (p, root) => p.evaluate((sel) => {
       const box = document.querySelector(`${sel} .projector-captions`);
-      return box && { size: box.style.fontSize, rows: [...box.querySelectorAll('.captions-rows .caption-row')].map((n) => n.textContent), top: Math.round(box.getBoundingClientRect().top - box.closest('.projector').getBoundingClientRect().top), overflow: [...box.querySelectorAll('.captions-rows .caption-row')].some((n) => n.scrollWidth > box.clientWidth + 1) };
+      return box && { size: box.style.fontSize, rows: [...box.querySelectorAll('.captions-rows .caption-row')].map((n) => n.textContent), top: Math.round(box.getBoundingClientRect().top - box.closest('.projector').getBoundingClientRect().top), overflow: [...box.querySelectorAll('.captions-rows .caption-row')].some((n) => n.scrollWidth > n.clientWidth + 1) };
     }, root);
 
     // --- word by word ------------------------------------------------------------------------
@@ -53,10 +53,10 @@ module.exports = {
     await say('no-1', FIRST, false);
     await stream('no-2', SECOND);
     await say('no-2', SECOND, false);
-    for (let i = 0; i < 40; i += 1) { await wait(100); seen.push(await look(page, '#output')); } // the words still waiting come in
+    for (let i = 0; i < 100 && !seen[seen.length - 1].rows.join(' ').endsWith('med glede.'); i += 1) { await wait(100); seen.push(await look(page, '#output')); } // the words still waiting come in
     check(new Set(seen.map((s) => s.size)).size === 1, 'one text size from the first word to the last', [...new Set(seen.map((s) => s.size))]);
     check(seen.every((s) => s.rows.length <= 4 && !s.overflow), 'never more than four rows, inside the safe margin');
-    check(seen.every((s) => s.top === 36), 'at the top of the safe area (5 % of 720 px)', seen[0].top);
+    check(seen.every((s) => s.top === 180), 'the rows begin a quarter of the way down (720 px)', seen[0].top);
     // Every step: each row is as it was (the last may have grown), or all moved up by one.
     const kept = (a, b) => a.every((row, i) => i >= b.length || (i === a.length - 1 && a.length < 4 ? b[i].startsWith(row) : b[i] === row || (i === a.length - 1 && b[i].startsWith(row))));
     const jumps = seen.slice(1).filter((s, i) => !kept(seen[i].rows, s.rows) && !kept(seen[i].rows.slice(1), s.rows));

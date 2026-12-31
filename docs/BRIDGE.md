@@ -253,8 +253,8 @@ before, and the main projector source is never changed by it (CLAUDE.md rule 2).
   so a window on half a display works with no setting. The "Traducere · <limbă>" projector source
   looks different (next point).
 - **The projector source** "Traducere · <limbă>" shows the speech as flowing
-  text (`public/captions.js`): four rows at one fixed size at the top of the screen, filled word by
-  word from the top down, then gliding up one row at a time. Words that arrive together are let in
+  text (`public/captions.js`): four rows at one fixed size, from a quarter of the screen down, filled
+  word by word from the top down, then gliding up one row at a time. Words that arrive together are let in
   one by one (over about 2 s); a row stays at least 1.2 s, 0.65 s while more than 20 words wait.
   Paragraphs run on into each other, because SV carries the last words of a long paragraph over into
   the next one. Translated lyrics (`entryId` starting with `song-`) keep the fitted lyrics look.

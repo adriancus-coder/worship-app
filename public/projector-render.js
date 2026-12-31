@@ -26,7 +26,7 @@
 // progress lighter and updated in place (no re-fade); re-flowed on resize like everything else.
 //
 // The live speech translation as the projector source (kind 'translation' without flow) shows as
-// flowing text: four steady rows from the top (public/captions.js). Translated lyrics keep the fitted look.
+// flowing text: four steady rows (public/captions.js). Translated lyrics keep the fitted look.
 //
 // The corner clock (frame.clock, public/clock.js) is its own layer over the text: HH:MM in
 // the church timezone, in the corner and at the size the frame says, ticking locally at

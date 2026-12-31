@@ -1597,10 +1597,10 @@ dialog.follow-options::backdrop { background: var(--overlay); opacity: var(--sho
 .projector-reference { font-size: 0.62em; font-weight: 700; opacity: 0.85; margin-bottom: 0.45em; letter-spacing: 0.02em; }
 .projector-heading { font-weight: 800; margin-bottom: 0.35em; }
 .projector-body { font-weight: 500; }
-/* The live speech translation as the projector source: four steady rows at the top of the
-   screen, from the start edge (public/captions.js sets the size and the height). A new word
+/* The live speech translation as the projector source: four steady rows in the
+   middle of the screen, from the start edge (public/captions.js sets the size and the place). A new word
    fades in; full, the text glides up by one row and the top row leaves with it. */
-.projector-text.projector-captions { flex: none; align-self: flex-start; overflow: hidden; text-align: start; line-height: 1.35; }
+.projector-text.projector-captions { flex: none; align-self: flex-start; box-sizing: border-box; overflow: hidden; text-align: start; line-height: 1.35; }
 .captions-glide { position: relative; }
 .caption-row { height: 1.35em; white-space: pre; }
 .caption-out { position: absolute; inset: -1.35em 0 auto; opacity: 0; }
