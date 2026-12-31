@@ -25,6 +25,9 @@
 // at the bottom and older text moving up and out; finished entries in full white, the one in
 // progress lighter and updated in place (no re-fade); re-flowed on resize like everything else.
 //
+// The live speech translation as the projector source (kind 'translation' without flow) shows as
+// subtitles: three steady rows (public/captions.js). Translated lyrics keep the fitted look.
+//
 // The corner clock (frame.clock, public/clock.js) is its own layer over the text: HH:MM in
 // the church timezone, in the corner and at the size the frame says, ticking locally at
 // every minute (no server traffic). Sized as in Sanctuary Voice on a full screen; a preview
@@ -97,6 +100,7 @@
     let clockTimer = null;
     // The flowing translation (a fixed screen): finished entries and the one in progress, by id.
     const flow = { lang: null, entries: [], partial: null, nodes: new Map() };
+    let captions = null; // the subtitles of the frame on the stage (public/captions.js)
 
     // --- the corner clock ---
 
@@ -202,6 +206,10 @@
       if (box.classList.contains('projector-flow')) {
         box.style.fontSize = `${Math.max(8, height * (FLOW_SIZE[box.dataset.size] || FLOW_SIZE.m)).toFixed(2)}px`;
         box.scrollTop = box.scrollHeight; // the newest text at the bottom, whatever the height
+        return;
+      }
+      if (box.classList.contains('projector-captions')) {
+        if (captions) captions.layout({ width, height, margin });
         return;
       }
       const maxW = width * (1 - 2 * margin / 100);
@@ -371,10 +379,16 @@
             if (flow.partial) { const node = flowEntryNode(flow.partial, true); flow.nodes.set(flow.partial.id, node); box.append(node); }
             break;
           }
-          // Bridge (SV -> worship): the translated lines, lighter while still in progress.
-          const block = linesBlock(frame.lines && frame.lines.length ? frame.lines : [' '], 'projector-lyrics projector-translation');
-          if (frame.partial) block.classList.add('is-partial');
-          box.append(block);
+          if (!window.CAPTIONS.isSong(frame)) {
+            // The speech: subtitles. More words come in through updateTranslationLines.
+            box.classList.add('projector-captions');
+            box.dir = 'auto';
+            captions = window.CAPTIONS.create(box);
+            captions.push(frame);
+            break;
+          }
+          // Translated lyrics (SV -> worship): the lines of the section, fitted like lyrics.
+          box.append(linesBlock(frame.lines && frame.lines.length ? frame.lines : [' '], 'projector-lyrics projector-translation'));
           break;
         }
         case 'verse':
@@ -451,6 +465,7 @@
       lines: f.kind === 'translation' ? undefined : f.lines,
       partial: undefined,
       entryId: undefined,
+      song: f.kind === 'translation' && !f.flow ? window.CAPTIONS.isSong(f) : undefined, // lyrics and speech look different
       textSize: f.kind === 'translation' ? undefined : f.textSize, // a flowing box changes its size in place
       video: f.kind === 'video' && videoPlaceholder ? f.video : undefined });
     const sameFrame = (a, b) => a && b && picture(a) === picture(b);
@@ -458,9 +473,9 @@
     // Update the translated lines in place, so a streaming translation does not re-fade.
     function updateTranslationLines(frame) {
       if (frame.flow) { updateFlow(frame); return; }
+      if (!window.CAPTIONS.isSong(frame)) { if (captions) captions.push(frame); return; }
       const block = stage.querySelector('.projector-translation');
       if (!block) return;
-      block.classList.toggle('is-partial', Boolean(frame.partial));
       block.replaceChildren(...(frame.lines && frame.lines.length ? frame.lines : [' ']).map((line) => el('div', 'projector-line', line || ' ')));
       fit();
     }

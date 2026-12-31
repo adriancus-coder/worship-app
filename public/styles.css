@@ -1597,8 +1597,13 @@ dialog.follow-options::backdrop { background: var(--overlay); opacity: var(--sho
 .projector-reference { font-size: 0.62em; font-weight: 700; opacity: 0.85; margin-bottom: 0.45em; letter-spacing: 0.02em; }
 .projector-heading { font-weight: 800; margin-bottom: 0.35em; }
 .projector-body { font-weight: 500; }
-/* Bridge translation (SV -> worship): the final text reads like lyrics; a partial is lighter. */
-.projector-translation.is-partial { opacity: 0.6; }
+/* The live speech translation as the projector source: subtitles, three steady rows from the
+   start edge (public/captions.js sets the size and the height); they move up one row at a time. */
+.projector-text.projector-captions { flex: none; overflow: hidden; text-align: start; line-height: 1.35; }
+.caption-row { height: 1.35em; white-space: nowrap; }
+.captions-rows.moving { animation: caption-up 250ms ease-out; }
+@keyframes caption-up { from { transform: translateY(1.35em); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .captions-rows.moving { animation: none; } }
 /* A screen fixed on the translation: flowing text, the newest at the bottom, older text moving
    up and out of the safe area (the box clips it); the entry in progress lighter. The size is
    set by projector-render.js from the frame's text size. */

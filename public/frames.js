@@ -155,7 +155,7 @@
     if (source === 'translation') {
       const lang = state.projector.translationLang || null;
       const lines = translation && Array.isArray(translation.lines) ? translation.lines : [];
-      return { kind: 'translation', lang, lines, partial: Boolean(translation && translation.partial), ...base, clock: clockFrame(state.clock || null, 'translation') };
+      return { kind: 'translation', lang, lines, partial: Boolean(translation && translation.partial), entryId: translation && translation.entryId ? translation.entryId : null, ...base, clock: clockFrame(state.clock || null, 'translation') };
     }
     if (source !== 'content') return { kind: 'black', ...base };
     // The projector follows the worship position until an operator takes it over (stage 6).
