@@ -97,7 +97,7 @@
       root.dataset.palette = palette;
       apply();
     },
-    get palette() { return root.dataset.palette || 'neutral'; },
+    get palette() { return root.dataset.palette || 'navy'; },
     get pref() { return prefOf(); },
     get current() { return root.dataset.theme; },
   };

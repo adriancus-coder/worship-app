@@ -7,37 +7,37 @@
   --font: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Colour tokens (dark theme, the default). Every colour in the app goes through these;
      [data-theme="light"] below redefines them. The projector tokens never change. */
-  --background: #1f1e22;
-  --surface: #2a282e;
-  --surface-2: #37343c;
-  --border: #4e4a55;
-  --text: #f3efe8;
-  --text-muted: #b5afbc;
-  --accent-fill: #dbb866;     /* the gold marker: the open song's key, what is on now, counts */
-  --on-accent: #1f1e22;       /* text on the marker */
-  --key-fill: #37343c;        /* a song's key in a list: quiet, so the gold stays for what is on now */
-  --on-key: #e6cf98;
+  --background: #15193a;
+  --surface: #222957;
+  --surface-2: #2c3368;
+  --border: #3d4370;
+  --text: #ffffff;
+  --text-muted: #a8aed5;
+  --accent-fill: #f5b83d;     /* the gold marker: the open song's key, what is on now, counts */
+  --on-accent: #15193a;       /* text on the marker */
+  --key-fill: #2f2d4b;        /* a song's key in a list: quiet, so the gold stays for what is on now */
+  --on-key: #f5b83d;
   --paper: #ffffff;           /* printing: the sheet */
   --ink: #000000;             /* printing: the text */
   --ink-rule: #999999;        /* printing: light lines */
-  --accent-text: #e6cf98;     /* accent-coloured text and links on the background */
-  --accent-line: #dbb866;
-  --action-fill: #efe9dd;
-  --on-action: #1f1e22;
-  --select-fill: #504b58;
+  --accent-text: #f5b83d;     /* accent-coloured text and links on the background */
+  --accent-line: #f5b83d;
+  --action-fill: #e6e8f7;
+  --on-action: #15193a;
+  --select-fill: #434a80;
   --on-select: #ffffff;
-  --accent-soft: #37343c;     /* the current item's background */
-  --focus: #dbb866;
-  --scrollbar-thumb: #55505d;
-  --scrollbar-thumb-hover: #7a7484;
+  --accent-soft: #2f2d4b;     /* the current item's background */
+  --focus: #f5b83d;
+  --scrollbar-thumb: #4a5184;
+  --scrollbar-thumb-hover: #6b72a6;
   --success: #8fd9a5;
   --warning: #f5c26b;
   --error: #ff9d8f;
-  --on-status: #1f1e22;       /* text on a success / warning / error fill (the team's answers) */
+  --on-status: #15193a;       /* text on a success / warning / error fill (the team's answers) */
   --maybe-fill: #f5c26b;      /* the "Poate" circle: a light yellow in both themes (warning text stays readable) */
-  --on-maybe: #1f1e22;
-  --chord: #e6cf98;
-  --worship: #7db8ff;         /* the team (worship) position */
+  --on-maybe: #15193a;
+  --chord: #f5b83d;
+  --worship: #8cc0ff;         /* the team (worship) position */
   --overlay: rgba(0, 0, 0, 0.6);
   --shadow: rgba(0, 0, 0, 0.5);
   --shadow-soft: rgba(0, 0, 0, 0.45);
@@ -46,22 +46,22 @@
   --on-live: #fff;
   --danger-fill: #b3261e;
   --on-danger: #fff;
-  --type-song: #b5afbc;
-  --type-verse: #b5afbc;
-  --type-video: #b5afbc;
-  --type-announcement: #b5afbc;
-  --type-sermon: #b5afbc;
-  --type-prayer: #b5afbc;
-  --type-other: #b5afbc;
+  --type-song: #a8aed5;
+  --type-verse: #a8aed5;
+  --type-video: #a8aed5;
+  --type-announcement: #a8aed5;
+  --type-sermon: #a8aed5;
+  --type-prayer: #a8aed5;
+  --type-other: #a8aed5;
   /* Home, "standard": a clean card, the keys as soft pills. */
-  --board: #1f1e22;
-  --board-groove: #2a282e;
-  --board-rule: #37343c;
-  --board-frame: #1f1e22;
-  --board-letter: #f3efe8;
-  --board-letter-muted: #b5afbc;
-  --plate: #dbb866;
-  --on-plate: #1f1e22;
+  --board: #15193a;
+  --board-groove: #222957;
+  --board-rule: #2c3368;
+  --board-frame: #15193a;
+  --board-letter: #ffffff;
+  --board-letter-muted: #a8aed5;
+  --plate: #f5b83d;
+  --on-plate: #15193a;
   /* The projector (/screen, previews): always black with white text, in every theme. */
   --projector-bg: #000;
   --projector-text: #fff;
@@ -77,7 +77,7 @@
   --ios-blue: #0a84ff;
   --ios-fill: #f2f2f7;
   --ios-text: #1c1c1e;
-  --selected-fill: #504b58;   /* the selected option where it is not the accent ("Aa") */
+  --selected-fill: #434a80;   /* the selected option where it is not the accent ("Aa") */
   --on-selected: #ffffff;
   --selection: color-mix(in srgb, var(--accent-fill) 35%, transparent); /* selected text */
   --radius: 12px;
@@ -87,16 +87,112 @@
 
 /* Light theme (THEME-TOKENS). Pairs checked for WCAG AA by scripts/check-contrast.js. */
 :root[data-theme="light"] {
+  --background: #f7f7fc;
+  --surface: #ecedf7;
+  --surface-2: #dfe1f0;
+  --border: #c8cbe2;
+  --text: #15193a;
+  --text-muted: #555b85;
+  --accent-fill: #f5b83d;
+  --on-accent: #15193a;
+  --key-fill: #dfe1f0;
+  --on-key: #3a4191;
+  --accent-text: #3a4191;
+  --accent-line: #222957;
+  --action-fill: #222957;
+  --on-action: #ffffff;
+  --select-fill: #d3d6ee;
+  --on-select: #15193a;
+  --accent-soft: #dfe1f0;
+  --focus: #222957;
+  --scrollbar-thumb: #b9bdd9;
+  --scrollbar-thumb-hover: #8a90b8;
+  --success: #1c6e35;
+  --warning: #7d5200;
+  --error: #b42318;
+  --on-status: #ffffff;
+  --maybe-fill: #f6d66e;
+  --on-maybe: #15193a;
+  --chord: #3a4191;
+  --worship: #1f5fa8;
+  --board: #f7f7fc;
+  --board-groove: #ecedf7;
+  --board-rule: #dfe1f0;
+  --board-frame: #f7f7fc;
+  --board-letter: #15193a;
+  --board-letter-muted: #555b85;
+  --plate: #f5b83d;
+  --on-plate: #15193a;
+  --overlay: rgba(21, 25, 58, 0.45);
+  --shadow: rgba(21, 25, 58, 0.2);
+  --shadow-soft: rgba(21, 25, 58, 0.14);
+  --live-dot: #c62828;
+  --type-song: #555b85;
+  --type-verse: #555b85;
+  --type-video: #555b85;
+  --type-announcement: #555b85;
+  --type-sermon: #555b85;
+  --type-prayer: #555b85;
+  --type-other: #555b85;
+  --selected-fill: #d3d6ee;
+  --on-selected: #15193a;
+  color-scheme: light;
+}
+
+/* The black shade ("Nuanță: Neagră", lib/theme.js PALETTES): the default until 31 December 2026. */
+:root[data-palette="black"]:not([data-theme="light"]) {
+  --background: #1f1e22;
+  --surface: #2a282e;
+  --border: #4e4a55;
+  --text: #f3efe8;
+  --worship: #7db8ff;
+  --surface-2: #37343c;
+  --text-muted: #b5afbc;
+  --accent-fill: #dbb866;
+  --on-accent: #1f1e22;
+  --accent-text: #e6cf98;
+  --accent-line: #dbb866;
+  --action-fill: #efe9dd;
+  --on-action: #1f1e22;
+  --select-fill: #504b58;
+  --on-select: #ffffff;
+  --accent-soft: #37343c;
+  --focus: #dbb866;
+  --scrollbar-thumb: #55505d;
+  --scrollbar-thumb-hover: #7a7484;
+  --chord: #e6cf98;
+  --board: #1f1e22;
+  --board-groove: #2a282e;
+  --board-rule: #37343c;
+  --board-frame: #1f1e22;
+  --key-fill: #37343c;
+  --on-key: #e6cf98;
+  --board-letter: #f3efe8;
+  --board-letter-muted: #b5afbc;
+  --plate: #dbb866;
+  --on-plate: #1f1e22;
+  --selected-fill: #504b58;
+  --on-selected: #ffffff;
+  --type-song: #b5afbc;
+  --type-verse: #b5afbc;
+  --type-video: #b5afbc;
+  --type-announcement: #b5afbc;
+  --type-sermon: #b5afbc;
+  --type-prayer: #b5afbc;
+  --type-other: #b5afbc;
+  --on-status: #1f1e22;
+  --on-maybe: #1f1e22;
+}
+:root[data-palette="black"][data-theme="light"] {
   --background: #f8f7f6;
   --surface: #eeecea;
-  --surface-2: #e2dfdc;
   --border: #cdc9c5;
   --text: #232126;
+  --worship: #1f5fa8;
+  --surface-2: #e2dfdc;
   --text-muted: #5c5861;
   --accent-fill: #e3c06e;
   --on-accent: #232126;
-  --key-fill: #e2dfdc;
-  --on-key: #6d5010;
   --accent-text: #6d5010;
   --accent-line: #6d5010;
   --action-fill: #2b292f;
@@ -107,26 +203,19 @@
   --focus: #6d5010;
   --scrollbar-thumb: #bfbab5;
   --scrollbar-thumb-hover: #96908a;
-  --success: #1c6e35;
-  --warning: #7d5200;
-  --error: #b42318;
-  --on-status: #ffffff;
-  --maybe-fill: #f6d66e;
-  --on-maybe: #232126;
   --chord: #6d5010;
-  --worship: #1f5fa8;
   --board: #f8f7f6;
   --board-groove: #eeecea;
   --board-rule: #e2dfdc;
   --board-frame: #f8f7f6;
+  --key-fill: #e2dfdc;
+  --on-key: #6d5010;
   --board-letter: #232126;
   --board-letter-muted: #5c5861;
   --plate: #e3c06e;
   --on-plate: #232126;
-  --overlay: rgba(35, 33, 38, 0.45);
-  --shadow: rgba(35, 33, 38, 0.2);
-  --shadow-soft: rgba(35, 33, 38, 0.14);
-  --live-dot: #c62828;
+  --selected-fill: #dcd8d3;
+  --on-selected: #232126;
   --type-song: #5c5861;
   --type-verse: #5c5861;
   --type-video: #5c5861;
@@ -134,9 +223,11 @@
   --type-sermon: #5c5861;
   --type-prayer: #5c5861;
   --type-other: #5c5861;
-  --selected-fill: #dcd8d3;
-  --on-selected: #232126;
-  color-scheme: light;
+  --on-status: #ffffff;
+  --on-maybe: #232126;
+  --overlay: rgba(35, 33, 38, 0.45);
+  --shadow: rgba(35, 33, 38, 0.2);
+  --shadow-soft: rgba(35, 33, 38, 0.14);
 }
 
 /* The warm shade ("Nuanță: Caldă", lib/theme.js PALETTES): the same tokens, a black towards brown

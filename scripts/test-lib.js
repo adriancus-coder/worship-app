@@ -1978,9 +1978,10 @@ test('theme: browser colours match the CSS tokens; migration 015', () => {
   assert.strictEqual(theme.BROWSER_COLORS.light, token(':root[data-theme="light"]'));
   assert.deepStrictEqual(['dark', 'light', 'auto'].map(theme.browserColor), [token(':root'), token(':root[data-theme="light"]'), token(':root')]);
   assert.deepStrictEqual(['dark', 'light', 'auto'].map(theme.statusBarStyle), ['black-translucent', 'default', 'default']);
-  // the warm shade
-  const warm = ['dark', 'light'].map((pref) => theme.browserColor(pref, 'warm'));
-  assert.deepStrictEqual(warm, [token(':root[data-palette="warm"]:not([data-theme="light"])'), token(':root[data-palette="warm"][data-theme="light"]')]);
+  // the other shades
+  for (const name of ['black', 'warm']) {
+    assert.deepStrictEqual(['dark', 'light'].map((pref) => theme.browserColor(pref, name)), [token(`:root[data-palette="${name}"]:not([data-theme="light"])`), token(`:root[data-palette="${name}"][data-theme="light"]`)]);
+  }
   assert.ok(theme.isPalette('warm') && !theme.isPalette('pink') && !theme.isPalette(null));
   assert.ok(theme.isTheme('auto') && !theme.isTheme('blue') && !theme.isTheme(null));
   const Database = require('better-sqlite3');
@@ -1998,7 +1999,7 @@ test('theme: browser colours match the CSS tokens; migration 015', () => {
   settings.set(1, 'theme_default', 'purple');
   assert.strictEqual(settings.themeDefault(1), 'dark', 'an invalid stored value falls back');
   assert.throws(() => mem.prepare("UPDATE users SET palette = 'pink'").run(), /CHECK/);
-  assert.strictEqual(settings.paletteDefault(1), 'neutral');
+  assert.strictEqual(settings.paletteDefault(1), 'navy');
   settings.set(1, 'palette_default', 'warm');
   assert.strictEqual(settings.paletteDefault(1), 'warm');
   mem.close();
@@ -3888,7 +3889,7 @@ test('ROLE-GUEST-05 migration 071: the guest role; existing users keep every col
   const rows = () => mem.prepare('SELECT * FROM users ORDER BY id').all();
   const was = rows();
   assert.strictEqual(runMigrations(mem)[0], '071_role_guest.sql'); // and those after it
-  assert.deepStrictEqual(rows(), was.map((u) => ({ ...u, palette: null })), 'no user changed, no column lost (palette: migration 073)');
+  assert.deepStrictEqual(rows(), was.map((u) => ({ ...u, palette: null })), 'no user changed, no column lost (palette: migrations 073, 074)');
   assert.strictEqual(mem.prepare('SELECT COUNT(*) FROM sessions').pluck().get(), 2, 'sessions survive');
   assert.strictEqual(mem.prepare('SELECT COUNT(*) FROM users_positions').pluck().get(), 1, 'positions survive');
   assert.deepStrictEqual(mem.pragma('foreign_key_check'), []);

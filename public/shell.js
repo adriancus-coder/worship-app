@@ -288,9 +288,9 @@
     }
   }
 
-  // Nuanță: Neutră · Caldă — the shade of the colours, applied and saved like the theme.
+  // Nuanță: Albastră · Neagră · Caldă — the shade of the colours, applied and saved like the theme.
   const paletteLabel = el('span', { class: 'shell-setting-label', id: 'shell-palette-label' });
-  const paletteButtons = ['neutral', 'warm'].map((value) => el('button', {
+  const paletteButtons = ['navy', 'black', 'warm'].map((value) => el('button', {
     type: 'button',
     'data-palette-choice': value,
     'aria-pressed': 'false',
@@ -306,7 +306,7 @@
   }));
   const paletteSwitch = el('div', { class: 'choice-group theme-switch', role: 'group', 'aria-labelledby': 'shell-palette-label' }, ...paletteButtons);
   function renderPalette() {
-    const palette = window.THEME ? window.THEME.palette : 'neutral';
+    const palette = window.THEME ? window.THEME.palette : 'navy';
     for (const button of paletteButtons) {
       button.textContent = t(`theme.palette.${button.dataset.paletteChoice}`);
       button.setAttribute('aria-pressed', String(button.dataset.paletteChoice === palette));

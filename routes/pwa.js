@@ -10,7 +10,7 @@ const SHORT_NAME_MAX = 12;
 
 // The web app manifest: installable from Chrome / Edge (and the icons for iOS "Add to Home
 // Screen"). Names from config, language from the request.
-function createPwaRouter({ config, logger, sendPage, themeOf = () => 'dark', paletteOf = () => 'neutral' }) {
+function createPwaRouter({ config, logger, sendPage, themeOf = () => 'dark', paletteOf = () => 'navy' }) {
   const router = express.Router();
   const build = buildInfo(config.BUILD_LABEL);
   const workerSource = fs.readFileSync(path.join(__dirname, '..', 'lib', 'service-worker.js'), 'utf8')
