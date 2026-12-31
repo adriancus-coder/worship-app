@@ -71,7 +71,8 @@ Actions and selection must never look alike (styles in `public/styles.css`, "UI 
   projector sources): options carry `aria-pressed` (or `role="tab"` + `aria-selected`) and
   sit in a visible container (`.choice-group` or one of the switch classes; a single toggle
   such as "Doar text" keeps its own border). The selected option gets the quiet
-  `--select-fill` + a check mark + bold (never the action or marker colour); the others are flat.
+  `--select-fill` + a check mark + bold (never the action or marker colour, except in the "Neagră"
+  shade, which keeps the app's old look: Adrian, 31 Dec 2026); the others are flat.
 - **The marker** (`--accent-fill`, gold): only the open song's key, what is on now and counts.
   A song's key in a list is quiet (`--key-fill` / `--on-key`).
 - **Chords are hidden** (Adrian, 29 Dec 2026): show words and the key only. The stored chords stay;
