@@ -251,7 +251,13 @@ before, and the main projector source is never changed by it (CLAUDE.md rule 2).
   margin, the newest text at the bottom and older text moving up and out; finished entries in full
   white, the one in progress lighter and updated in place without re-fading; re-flowed on resize,
   so a window on half a display works with no setting. The "Traducere · <limbă>" projector source
-  keeps its fitted rendering.
+  looks different (next point).
+- **The projector source** "Traducere · <limbă>" shows the speech as flowing
+  text (`public/captions.js`): four rows at one fixed size, from a quarter of the screen down, filled
+  word by word from the top down, then gliding up one row at a time. Words that arrive together are let in
+  one by one (over about 2 s); a row stays at least 1.2 s, 0.65 s while more than 20 words wait.
+  Paragraphs run on into each other, because SV carries the last words of a long paragraph over into
+  the next one. Translated lyrics (`entryId` starting with `song-`) keep the fitted lyrics look.
 - **Live language** (`public/translation-screens.js`, the console and the live page, the roles that
   manage screens): "Ecrane de traducere", shown only when the church has at least one fixed screen:
   per screen its name, whether it is online, and the bridge's languages as a selection control. One

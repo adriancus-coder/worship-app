@@ -899,10 +899,10 @@ test('projector frames: translation source (bridge SV -> worship)', () => {
     projector: { follows: 'worship', itemId: null, step: 0, source: 'translation', translationLang: 'en' } };
   // The live translated text is merged in from the bridge; the clock is hidden (like lyrics).
   assert.deepStrictEqual(projectorFrame(base, { items: [] }, new Map(), { translation: { lines: ['Holy', 'is the Lord'], partial: false } }),
-    { kind: 'translation', lang: 'en', lines: ['Holy', 'is the Lord'], partial: false, version: 4, eventId: 3, background: null, clock: null, safeMargin: 5, fitMin: 60 });
+    { kind: 'translation', lang: 'en', lines: ['Holy', 'is the Lord'], partial: false, entryId: null, version: 4, eventId: 3, background: null, clock: null, safeMargin: 5, fitMin: 60 });
   // A partial is flagged; nothing translated yet (or the bridge dropped) is an empty frame.
   assert.deepStrictEqual(projectorFrame(base, { items: [] }, new Map(), { translation: { lines: ['Holy'], partial: true } }).partial, true);
-  assert.deepStrictEqual(projectorFrame(base, { items: [] }, new Map(), {}), { kind: 'translation', lang: 'en', lines: [], partial: false, version: 4, eventId: 3, background: null, clock: null, safeMargin: 5, fitMin: 60 });
+  assert.deepStrictEqual(projectorFrame(base, { items: [] }, new Map(), {}), { kind: 'translation', lang: 'en', lines: [], partial: false, entryId: null, version: 4, eventId: 3, background: null, clock: null, safeMargin: 5, fitMin: 60 });
 });
 
 test('live store: translation projector source keeps the picked language', () => {
@@ -1846,6 +1846,45 @@ testAsync('pexels: disabled without a key; items, the HD file, the 10 minute cac
   assert.strictEqual(await px.search(1, { query: 'one more', kind: 'photos' }).then(() => 'ok', (e) => e.code), 'rate_limited', 'the 61st search of the hour (church 1)');
   assert.strictEqual(await px.search(2, { query: 'other church', kind: 'photos' }).then(() => 'ok', (e) => e.code), 'ok', 'another church is not limited');
   assert.strictEqual((await px.search(1, { query: 'sky', kind: 'photos' })).cached, true, 'cached queries still answer');
+});
+
+test('captions: the translated speech as steady rows: earlier rows never change as words arrive, a paragraph runs on into the next', () => {
+  const C = require('../public/captions.js');
+  const measure = (t) => t.length; // one unit a letter
+  const words = 'Vær vår beskytter, vær du den som våker over oss hver enkelt. Og hjelp oss, Herre, å forbli nær deg i året som kommer.'.split(' ');
+  let before = [];
+  for (let n = 1; n <= words.length; n++) {
+    const rows = C.wrapRows(words.slice(0, n).join(' '), measure, 30).map((r) => r.text);
+    assert.ok(rows.every((r) => r.length <= 30), 'inside the width');
+    assert.deepStrictEqual(rows.slice(0, Math.max(0, before.length - 1)), before.slice(0, -1), 'full rows stay as they were');
+    if (before.length) assert.ok(rows[before.length - 1].startsWith(before[before.length - 1]), 'the last row only grows');
+    before = rows;
+  }
+  const cut = C.wrapRows('神は愛です神は愛です', measure, 4);
+  assert.deepStrictEqual([cut.map((r) => r.text), cut.reduce((n, r) => n + r.length, 0)], [['神は愛で', 'す神は愛', 'です'], 10], 'text without spaces is cut between letters');
+
+  const s = C.createStream();
+  assert.strictEqual(s.push({ id: 'nb-1', lines: ['En to tre. Fire fem'], partial: true }), true);
+  assert.strictEqual(s.push({ id: 'nb-1', lines: ['En to tre.'], partial: false }), false, 'closed at the sentence end: the words carried over stay on');
+  assert.strictEqual(s.text, 'En to tre. Fire fem');
+  assert.strictEqual(s.push({ id: 'nb-1', lines: ['En to tre.'], partial: false }), false, 'the same frame again');
+  assert.strictEqual(s.push({ id: 'nb-1', lines: ['En to tre. Fire'], partial: true }), false, 'a late partial');
+  assert.strictEqual(s.push({ id: 'nb-2', lines: ['Fire fem seks'], partial: true }), true);
+  assert.strictEqual(s.text, 'En to tre. Fire fem seks', 'the words did not move');
+  assert.deepStrictEqual([s.end, s.waiting(), s.next()], [0, 6, 2], 'words are let in one by one');
+  s.end = s.text.length;
+  s.advance(11);
+  assert.strictEqual(s.visible(), 'Fire fem seks');
+  s.push({ id: 'nb-2', lines: ['Fire fem seks '.repeat(300)], partial: false });
+  assert.strictEqual(s.visible(), 'Fire fem seks', 'new words wait');
+  s.end = s.text.length;
+  s.advance(2800);
+  const seen = s.visible();
+  s.push({ id: 'nb-3', lines: ['slutt'], partial: true });
+  s.end = s.next();
+  assert.ok(s.text.length < 2000 && s.visible() === `${seen} slutt`, 'old text is dropped, what is shown is not');
+  assert.ok(C.holdFor(1) > C.holdFor(30) && C.wordDelay(1) > C.wordDelay(12) && C.wordDelay(500) >= 70, 'faster when a lot waits');
+  assert.deepStrictEqual([C.isSong({ entryId: 'song-abc-1' }), C.isSong({ entryId: 'nb-4' }), C.isSong({})], [true, false, false]);
 });
 
 test('lyrics-fit: no wrap first, then balanced rows with no tail under 3 words, the song\'s own breaks kept', () => {
