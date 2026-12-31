@@ -26,6 +26,9 @@
   --on-action: #15193a;
   --select-fill: #434a80;
   --on-select: #ffffff;
+  --current-fill: #434a80;
+  --on-current: #ffffff;
+  --on-menu: #ffffff;
   --accent-soft: #2f2d4b;     /* the current item's background */
   --focus: #f5b83d;
   --scrollbar-thumb: #4a5184;
@@ -103,6 +106,9 @@
   --on-action: #ffffff;
   --select-fill: #d3d6ee;
   --on-select: #15193a;
+  --current-fill: #d3d6ee;
+  --on-current: #15193a;
+  --on-menu: #15193a;
   --accent-soft: #dfe1f0;
   --focus: #222957;
   --scrollbar-thumb: #b9bdd9;
@@ -139,95 +145,105 @@
   color-scheme: light;
 }
 
-/* The black shade ("Nuanță: Neagră", lib/theme.js PALETTES): the default until 31 December 2026. */
+/* The black shade ("Nuanță: Neagră", lib/theme.js PALETTES): the values the app had until 29 December
+   2026 (a7491c4), as Adrian asked. Here buttons and the selected option are amber, like the marker. */
 :root[data-palette="black"]:not([data-theme="light"]) {
-  --background: #1f1e22;
-  --surface: #2a282e;
-  --border: #4e4a55;
+  --background: #141318;
+  --surface: #1e1c23;
+  --surface-2: #26232c;
+  --border: #34313c;
   --text: #f3efe8;
-  --worship: #7db8ff;
-  --surface-2: #37343c;
-  --text-muted: #b5afbc;
-  --accent-fill: #dbb866;
-  --on-accent: #1f1e22;
-  --accent-text: #e6cf98;
-  --accent-line: #dbb866;
-  --action-fill: #efe9dd;
-  --on-action: #1f1e22;
-  --select-fill: #504b58;
-  --on-select: #ffffff;
-  --accent-soft: #37343c;
-  --focus: #dbb866;
-  --scrollbar-thumb: #55505d;
-  --scrollbar-thumb-hover: #7a7484;
-  --chord: #e6cf98;
-  --board: #1f1e22;
-  --board-groove: #2a282e;
-  --board-rule: #37343c;
-  --board-frame: #1f1e22;
-  --key-fill: #37343c;
-  --on-key: #e6cf98;
+  --text-muted: #a9a3b3;
+  --accent-fill: #e8a33d;
+  --on-accent: #141318;
+  --key-fill: #3a2d18;
+  --on-key: #f5c26b;
+  --accent-text: #e8a33d;
+  --accent-line: #e8a33d;
+  --action-fill: #e8a33d;
+  --on-action: #141318;
+  --select-fill: #e8a33d;
+  --on-select: #141318;
+  --current-fill: #3a2d18;
+  --on-current: #f3efe8;
+  --on-menu: #e8a33d;
+  --accent-soft: #3a2d18;
+  --focus: #e8a33d;
+  --scrollbar-thumb: #4a4653;
+  --scrollbar-thumb-hover: #6b6676;
+  --success: #8fd19e;
+  --error: #ff8a7a;
+  --on-status: #141318;
+  --on-maybe: #141318;
+  --chord: #e8a33d;
+  --worship: #6cb4ff;
+  --live-dot: #e8a33d;
+  --type-song: #e8a33d;
+  --type-verse: #7cb7ff;
+  --type-video: #d19bff;
+  --type-announcement: #5fd3c4;
+  --type-sermon: #8fd19e;
+  --type-prayer: #f2a7c3;
+  --type-other: #b8b0c4;
+  --board: #141318;
+  --board-groove: #1e1c23;
+  --board-rule: #34313c;
+  --board-frame: #141318;
   --board-letter: #f3efe8;
-  --board-letter-muted: #b5afbc;
-  --plate: #dbb866;
-  --on-plate: #1f1e22;
-  --selected-fill: #504b58;
-  --on-selected: #ffffff;
-  --type-song: #b5afbc;
-  --type-verse: #b5afbc;
-  --type-video: #b5afbc;
-  --type-announcement: #b5afbc;
-  --type-sermon: #b5afbc;
-  --type-prayer: #b5afbc;
-  --type-other: #b5afbc;
-  --on-status: #1f1e22;
-  --on-maybe: #1f1e22;
+  --board-letter-muted: #a9a3b3;
+  --plate: #e8a33d;
+  --on-plate: #141318;
+  --selected-fill: #e8a33d;
+  --on-selected: #141318;
 }
 :root[data-palette="black"][data-theme="light"] {
-  --background: #f8f7f6;
-  --surface: #eeecea;
-  --border: #cdc9c5;
-  --text: #232126;
-  --worship: #1f5fa8;
-  --surface-2: #e2dfdc;
-  --text-muted: #5c5861;
-  --accent-fill: #e3c06e;
-  --on-accent: #232126;
-  --accent-text: #6d5010;
-  --accent-line: #6d5010;
-  --action-fill: #2b292f;
-  --on-action: #ffffff;
-  --select-fill: #dcd8d3;
-  --on-select: #232126;
-  --accent-soft: #e2dfdc;
-  --focus: #6d5010;
-  --scrollbar-thumb: #bfbab5;
-  --scrollbar-thumb-hover: #96908a;
-  --chord: #6d5010;
-  --board: #f8f7f6;
-  --board-groove: #eeecea;
-  --board-rule: #e2dfdc;
-  --board-frame: #f8f7f6;
-  --key-fill: #e2dfdc;
-  --on-key: #6d5010;
-  --board-letter: #232126;
-  --board-letter-muted: #5c5861;
-  --plate: #e3c06e;
-  --on-plate: #232126;
-  --selected-fill: #dcd8d3;
-  --on-selected: #232126;
-  --type-song: #5c5861;
-  --type-verse: #5c5861;
-  --type-video: #5c5861;
-  --type-announcement: #5c5861;
-  --type-sermon: #5c5861;
-  --type-prayer: #5c5861;
-  --type-other: #5c5861;
-  --on-status: #ffffff;
-  --on-maybe: #232126;
-  --overlay: rgba(35, 33, 38, 0.45);
-  --shadow: rgba(35, 33, 38, 0.2);
-  --shadow-soft: rgba(35, 33, 38, 0.14);
+  --background: #f7f5f1;
+  --surface: #ffffff;
+  --surface-2: #efebe4;
+  --border: #ddd6cb;
+  --text: #1b1a1f;
+  --text-muted: #5b5563;
+  --accent-fill: #e8a33d;
+  --on-accent: #1a1206;
+  --key-fill: #fbead0;
+  --on-key: #6e4100;
+  --accent-text: #8a5200;
+  --accent-line: #8a5200;
+  --action-fill: #e8a33d;
+  --on-action: #1a1206;
+  --select-fill: #e8a33d;
+  --on-select: #1a1206;
+  --current-fill: #fbead0;
+  --on-current: #1b1a1f;
+  --on-menu: #8a5200;
+  --accent-soft: #fbead0;
+  --focus: #8a5200;
+  --scrollbar-thumb: #c9c1b4;
+  --scrollbar-thumb-hover: #a79e90;
+  --success: #1f7a3a;
+  --warning: #8a5a00;
+  --on-maybe: #1a1206;
+  --chord: #8a5200;
+  --overlay: rgba(27, 26, 31, 0.45);
+  --shadow: rgba(27, 26, 31, 0.18);
+  --shadow-soft: rgba(27, 26, 31, 0.14);
+  --type-song: #8a5200;
+  --type-verse: #1f5fa8;
+  --type-video: #7a3fb0;
+  --type-announcement: #0f6b63;
+  --type-sermon: #1f7a3a;
+  --type-prayer: #a0305e;
+  --type-other: #5b5563;
+  --board: #f7f5f1;
+  --board-groove: #ffffff;
+  --board-rule: #e6e0d6;
+  --board-frame: #f7f5f1;
+  --board-letter: #1b1a1f;
+  --board-letter-muted: #5b5563;
+  --plate: #e8a33d;
+  --on-plate: #1a1206;
+  --selected-fill: #e8a33d;
+  --on-selected: #1a1206;
 }
 
 /* The warm shade ("Nuanță: Caldă", lib/theme.js PALETTES): the same tokens, a black towards brown
@@ -248,6 +264,9 @@
   --on-action: #23201c;
   --select-fill: #574e41;
   --on-select: #ffffff;
+  --current-fill: #574e41;
+  --on-current: #ffffff;
+  --on-menu: #ffffff;
   --accent-soft: #3d3831;
   --focus: #cfa351;
   --scrollbar-thumb: #5c5549;
@@ -291,6 +310,9 @@
   --on-action: #ffffff;
   --select-fill: #dfd7ca;
   --on-select: #26211b;
+  --current-fill: #dfd7ca;
+  --on-current: #26211b;
+  --on-menu: #26211b;
   --accent-soft: #e5dfd5;
   --focus: #74500c;
   --scrollbar-thumb: #c3baab;
@@ -1803,7 +1825,7 @@ body.has-shell { --shell-bottom: calc(64px + env(safe-area-inset-bottom)); paddi
 .shell-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .shell-icon-more { stroke-width: 3.5; }
 
-.shell-more.open { color: var(--text); background: var(--select-fill); }
+.shell-more.open { color: var(--text); background: var(--current-fill); }
 
 /* "Mai mult": a bottom sheet above the tab bar on phones, a panel by the rail from 900px. */
 .shell-backdrop { position: fixed; z-index: 45; inset: 0; background: var(--projector-text-shadow); opacity: 0; transition: opacity 200ms ease-out; }
@@ -3808,8 +3830,8 @@ dialog.whats-new[open] { display: flex; }
 .setlist-item .item-key + .item-title { margin-top: 0; }
 .setlist, .live-list, .op-list { gap: 2px; }
 .setlist-item.selected { background: transparent; border-color: var(--border); }
-.live-item.current, .op-item.on-projector { background: var(--select-fill); border: 1px solid var(--select-fill); }
-:is(.live-item.current, .op-item.on-projector) :is(.item-sub:not(.item-key), .type-badge) { color: var(--on-select); }
+.live-item.current, .op-item.on-projector { background: var(--current-fill); border: 1px solid var(--current-fill); }
+:is(.live-item.current, .op-item.on-projector) :is(.item-sub:not(.item-key), .type-badge) { color: var(--on-current); }
 .live-item .item-key.is-pickable { min-height: 34px; }
 .live-item .item-key-none, body.live-compact .live-item .item-key-none { min-width: 46px; padding: 0 4px; font-size: 0.6875rem; font-weight: 500; line-height: 1.1; white-space: normal; text-align: center; color: var(--text-muted); background: transparent; border: 1px dashed var(--border); }
 body.live-compact .live-item .item-text { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
@@ -3833,11 +3855,11 @@ button.title-button { justify-content: flex-start; }
 .current-title, .op-grid .op-item-title { font-size: 1.875rem; font-weight: 800; line-height: 1.1; }
 .current-head > .key-start { order: -1; }
 .step, .op-step { background: var(--surface); border-color: var(--surface); }
-.step.current, .op-step.projector { background: var(--select-fill); border-color: var(--accent-line); }
+.step.current, .op-step.projector { background: var(--current-fill); border-color: var(--accent-line); }
 .step-code, .op-step .step-code { display: none; }
 .step-label { font-size: 0.9375rem; font-weight: 700; color: var(--text); }
 .step-line { color: var(--text-muted); }
-:is(.step.current, .op-step.projector) .step-line { color: var(--on-select); }
+:is(.step.current, .op-step.projector) .step-line { color: var(--on-current); }
 .current-section { padding: 16px; background: var(--surface); border-color: var(--surface); }
 .current-section .lyrics { font-size: 1.75rem; line-height: 1.35; }
 .live-note { background: var(--surface); border-color: var(--surface); }
@@ -3962,9 +3984,9 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .now-answer { overflow-wrap: anywhere; }
 .home-weeks .week-plate { color: var(--text); }
 
-/* the menu: the current page's icon on the selection colour */
+/* the menu: the current page's icon on the current row's colour */
 .shell-item[aria-current="page"] { color: var(--text); font-weight: 700; }
-.shell-item[aria-current="page"] .shell-icon { box-sizing: content-box; padding: 2px 12px; background: var(--select-fill); border-radius: 999px; color: var(--on-select); }
+.shell-item[aria-current="page"] .shell-icon { box-sizing: content-box; padding: 2px 12px; background: var(--current-fill); border-radius: 999px; color: var(--on-menu); }
 .date-block { border-color: transparent; background: var(--surface); }
 .lyrics-field { font-size: 1.0625rem; line-height: 1.5; }
 

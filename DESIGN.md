@@ -19,12 +19,14 @@ key, what is on now and small counts. In a list the keys are gold letters on a q
 | `--key-fill` / `--on-key` | lavender / indigo | `#2f2d4b` / gold | a song's key in a list |
 | `--accent-fill` / `--on-accent` | gold / navy | gold `#f5b83d` / navy | the marker: the open song's key, what is on now, counts |
 | `--action-fill` / `--on-action` | navy / white | pale lavender / navy | the one primary action |
-| `--select-fill` / `--on-select` | lavender / navy | mid indigo / white | the selected option, the current row, the current page in the menu |
+| `--select-fill` / `--on-select` | lavender / navy | mid indigo / white | the selected option |
+| `--current-fill` / `--on-current` | lavender / navy | mid indigo / white | the current row, the section on now, the current page in the menu (`--on-menu`: its icon) |
 | `--accent-line` | navy | gold | the line round what is picked or dragged |
 | `--live-fill` | red | red | LIVE |
 
-Two more shades have the same tokens in both themes: "Neagră" (`[data-palette="black"]`, soft black and
-muted gold) and "Caldă" (`[data-palette="warm"]`, a black towards brown, honey yellow). Each person
+Two more shades have the same tokens in both themes: "Neagră" (`[data-palette="black"]`, the black
+`#141318` and bright amber `#e8a33d` the app had until 29 December 2026; there the primary action and the
+selected option are amber too, as Adrian asked) and "Caldă" (`[data-palette="warm"]`, a black towards brown, honey yellow). Each person
 picks one in "Mai mult" → Preferințe, like the theme; the owner sets the church default in Setări.
 A new or changed colour token goes into every shade.
 
