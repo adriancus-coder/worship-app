@@ -107,9 +107,14 @@ module.exports = {
     const op = await signIn('owner', { width: 1280 });
     await op.goto(`${app.url}/events/${E}/live`);
     await op.waitForSelector('#open-projector:not([hidden])');
+    // The button opens the church's existing screen, never a new one; here a second screen is
+    // chosen for it, so that two different screens are connected.
+    const second = (await app.api(app.cookies.owner, 'POST', '/api/screens', { name: 'Fereastra mea' })).body.screen;
+    await app.api(app.cookies.owner, 'PUT', '/api/screens/window', { screenId: second.id });
     const [popup] = await Promise.all([op.waitForEvent('popup'), op.click('#open-projector')]);
     await popup.waitForURL(/\/screen\/[a-z0-9]{12}$/, { timeout: 5000 });
     check(await popup.waitForSelector('#output:not([hidden])', { timeout: 6000 }).then(() => true, () => false), 'owner: "Deschide proiectorul" opens the window on its static link');
+    check(new URL(popup.url()).pathname === second.link, 'the window shows the chosen screen', popup.url());
     check(await lp.waitForFunction(() => /2/.test(document.getElementById('projector-screens').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'the live page\'s panel counts 2 screens');
     await popup.close();
     await op.context().close();
