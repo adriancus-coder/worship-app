@@ -416,10 +416,11 @@ function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
 
   // The setlist was saved: a live event clamps its position (new version); either way the
   // room gets the new snapshot, whose setlistKey tells clients to reload the setlist.
-  function setlistChanged(adminId, eventId, before) {
+  // moved (optional): old section ids -> new ones after a song's text was edited.
+  function setlistChanged(adminId, eventId, before, moved = null) {
     fire('onSetlistChanged', adminId, eventId);
     if (!io) return;
-    store.setlistChanged(adminId, eventId, before);
+    store.setlistChanged(adminId, eventId, before, moved);
     broadcast(adminId, eventId);
   }
 
@@ -430,8 +431,8 @@ function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
     return store.liveEventsWithSongId(adminId, songId).map((eventId) => ({ eventId, layout: store.layouts(adminId, eventId) }));
   }
 
-  function songChanged(adminId, before) {
-    for (const { eventId, layout } of before) setlistChanged(adminId, eventId, layout);
+  function songChanged(adminId, before, moved = null) {
+    for (const { eventId, layout } of before) setlistChanged(adminId, eventId, layout, moved);
   }
 
   // Status or details changed, or the event was deleted: sockets that may no longer see it

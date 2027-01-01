@@ -5,6 +5,7 @@ const { requirePerm, seesAllEvents } = require('../lib/roles');
 const { todayIn, nowTimeIn, nextServiceDate } = require('../lib/dates');
 const { createAdminSettings } = require('../lib/admin-settings');
 const { validateEventMeta, validateItems, createEventStore, SCHOOL_WHO, validateSongOptions } = require('../lib/events');
+const { movedIds } = require('../lib/section-match');
 const { validateSections } = require('../lib/songs');
 const { createAssignmentStore } = require('../lib/assignments');
 const { createSuggestStore } = require('../lib/suggest');
@@ -199,8 +200,9 @@ function createEventsRouter({ db, auth, logger, live, ai = null }) {
     if (!found) return;
     const itemId = /^\d{1,15}$/.test(req.params.itemId) ? Number(req.params.itemId) : null;
     const before = live.setlistBefore(req.adminId, found.event.id);
+    const was = itemId ? events.itemSections(req.adminId, found.event.id, itemId) : [];
     if (!itemId || !events.setItemLyrics(req.adminId, found.event.id, itemId, sections)) return res.status(404).json({ error: req.t('errors.songNotFound') });
-    live.setlistChanged(req.adminId, found.event.id, before);
+    live.setlistChanged(req.adminId, found.event.id, before, movedIds(was, events.itemSections(req.adminId, found.event.id, itemId)));
     logger.info(`Event #${found.event.id} item #${itemId}: lyrics ${sections ? 'edited for this event' : 'back to the library'} by user #${req.user.id} (admin #${req.adminId})`);
     res.json(events.itemLyrics(req.adminId, found.event.id, itemId));
   };
@@ -450,7 +452,7 @@ function createEventsRouter({ db, auth, logger, live, ai = null }) {
     const itemId = /^\d{1,15}$/.test(req.params.itemId) ? Number(req.params.itemId) : null;
     const item = itemId && events.get(req.adminId, found.event.id, { scope: 'all', t: req.t }).items.find((it) => it.id === itemId);
     if (!item || item.type !== 'song' || !item.songId) return res.status(404).json({ error: req.t('errors.itemNotFound') });
-    const song = events.findSong(req.adminId, item.songId);
+    const song = events.findSong(req.adminId, item.songId, itemId);
     const options = validateSongOptions(req.body || {}, 1, req.t, song);
     if (options.error) return res.status(400).json({ error: options.error });
     const before = live.setlistBefore(req.adminId, found.event.id);
@@ -495,7 +497,7 @@ function createEventsRouter({ db, auth, logger, live, ai = null }) {
     const found = load(req, res);
     if (!found) return;
     const { error, value } = validateItems((req.body || {}).items, req.t,
-      (songId) => events.findSong(req.adminId, songId), (mediaId) => events.findMedia(req.adminId, mediaId),
+      (songId, itemId) => events.findSong(req.adminId, songId, itemId), (mediaId) => events.findMedia(req.adminId, mediaId),
       (mediaId) => events.findBackground(req.adminId, mediaId));
     if (error) return res.status(400).json({ error });
     const before = live.setlistBefore(req.adminId, found.event.id);

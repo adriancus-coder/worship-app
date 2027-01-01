@@ -805,6 +805,74 @@ test('live: goto validation', () => {
   }
 });
 
+test('section match: a stanza split, joined, corrected, deleted; the stored order follows', () => {
+  const M = require('../lib/section-match');
+  const V = (content) => ({ type: 'verse', content });
+  const C = (content) => ({ type: 'chorus', content });
+  const old = [V('unu doi trei\n[G]patru cinci sase\nsapte opt noua\nzece unspe doispe'), C('aleluia slava Lui\naleluia amin'), V('alta strofa aici\ncu randuri noi')];
+  const split = [V('unu doi trei\npatru cinci sase'), V('sapte opt noua\nzece unspe doispe'), old[1], old[2]];
+  assert.deepStrictEqual(M.matchSections(old, split), [[0, 1], [2], [3]]);
+  assert.strictEqual(M.remapArrangement('V1 C V2 C', old, split), 'V1 V2 C V3 C', 'both parts each time, the later verse renumbered');
+  assert.strictEqual(M.remapArrangement('V1 V2 C V3 C', split, old), 'V1 C V2 C', 'and joined back');
+  // the chorus split too, one of its parts corrected
+  const both = [split[0], split[1], C('aleluia slava Lui'), C('aleluia, amin!'), V('alta strofa aici\ncu randuri corectate')];
+  assert.strictEqual(M.remapArrangement('V1 C V2 C', old, both), 'V1 V2 C1 C2 V3 C1 C2');
+  // the same chorus written out twice, one of them split or corrected
+  const twice = [old[1], old[0], old[1]];
+  assert.deepStrictEqual(M.matchSections(twice, [C('aleluia slava Lui'), C('aleluia amin'), old[0], old[1]]), [[0, 1], [2], [3]]);
+  assert.deepStrictEqual(M.matchSections(twice, [old[1], old[0], C('aleluia slava Lui'), C('aleluia amin')]), [[0], [1], [2, 3]]);
+  // a new tag repeating the chorus is not a piece of it; a deleted section leaves the order
+  assert.strictEqual(M.remapArrangement('V1 C V2 C', old, [...old, { type: 'tag', content: 'aleluia amin' }]), 'V1 C V2 C');
+  assert.strictEqual(M.remapArrangement('V1 C V2 C', old, [old[0], old[2]]), 'V1 V2');
+  assert.deepStrictEqual(M.matchSections(old, [old[0], C('cu totul altceva'), old[2]]), [[0], [1], [2]], 'written anew: the same type');
+});
+
+test('a stanza split during live: the projector stays on its words, the order is sung whole, in the event and in the library', () => {
+  const { mem, evs, live, eventId, items } = liveFixture();
+  const { createSongStore, validateSections } = require('../lib/songs');
+  const { movedIds } = require('../lib/section-match');
+  const songs = createSongStore(mem);
+  const tro = (k, v) => t(k, v, 'ro');
+  const clean = (list) => validateSections(list, tro).value;
+  const item = items[0].id;
+  const two = (a, b) => [{ type: 'verse', content: a }, ...(b ? [{ type: 'verse', content: b }] : [])];
+  const V = 'unu doi trei\npatru cinci sase';
+  const C = { type: 'chorus', content: 'aleluia slava' };
+  const song = songs.get(1, 1);
+  const save = (sections) => songs.update(1, 1, { title: song.title, titleNorm: 'sfant', author: null, songKey: 'G', themes: [], collection: 'main', sections: clean(sections) });
+  save([...two(V), C, ...two('alta strofa aici')]);
+  songs.setPresentation(1, 1, 'V1 C V2 C');
+  evs.setItemOptions(1, eventId, item, { transpose: 0, arrangement: null });
+  live.command(1, eventId, { type: 'event.start' }, undefined, 'owner', { userId: 1, online: [] });
+  const codes = () => evs.get(1, eventId).items[0].arrangementResolved.map((r) => r.code).join(' ');
+  const shown = () => { const pos = live.snapshot(1, eventId).worship; return [pos.step, evs.get(1, eventId).items[0].arrangementResolved[pos.step].firstLine]; };
+  const go = (step) => live.command(1, eventId, { type: 'worship.goto', itemId: item, step }, undefined, 'owner', { userId: 1, online: [] });
+  const own = (sections) => {
+    const before = live.layouts(1, eventId);
+    const was = evs.itemSections(1, eventId, item);
+    evs.setItemLyrics(1, eventId, item, sections && clean(sections));
+    live.setlistChanged(1, eventId, before, movedIds(was, evs.itemSections(1, eventId, item)));
+  };
+  const splitSong = [...two('unu doi trei', 'patru cinci sase'), C, ...two('alta strofa aici')];
+  // on the last chorus: an earlier verse split moves the step, not the words
+  go(3);
+  own(splitSong);
+  assert.strictEqual(codes(), 'V1 V2 C V3 C', 'this event only: both parts');
+  assert.deepStrictEqual(shown(), [4, 'aleluia slava'], 'still the last chorus');
+  assert.strictEqual(songs.get(1, 1).presentation, 'V1 C V2 C', 'the library is untouched');
+  assert.ok(evs.findSong(1, 1, item).sections.length === 4 && evs.findSong(1, 1).sections.length === 3, 'an order is checked against the item\'s own text');
+  own(null);
+  assert.deepStrictEqual([codes(), mem.prepare('SELECT arrangement FROM setlist_items WHERE id = ?').pluck().get(item), ...shown()], ['V1 C V2 C', null, 3, 'aleluia slava'], 'back to the library: the song\'s own order again');
+  // on the verse itself: its first part
+  go(0);
+  const before = live.layouts(1, eventId);
+  const was = songs.get(1, 1).sections;
+  save(splitSong);
+  live.setlistChanged(1, eventId, before, movedIds(was, songs.get(1, 1).sections));
+  assert.deepStrictEqual([songs.get(1, 1).presentation, codes(), ...shown()], ['V1 V2 C V3 C', 'V1 V2 C V3 C', 0, 'unu doi trei'], 'in the library: the song\'s order and every event follow');
+  mem.close();
+});
+
 test('live: clamp after setlist and song changes', () => {
   const L = require('../lib/live');
   const old = [{ id: 1, steps: 6 }, { id: 2, steps: 1 }, { id: 3, steps: 2 }, { id: 4, steps: 1 }];

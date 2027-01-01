@@ -22,11 +22,23 @@
     });
   }
 
-  // The step of the new arrangement showing the same section as `step` did (the nearest
-  // occurrence), or -1 when that section is no longer in it.
+  // The layout with its section ids renamed (moved: Map old id -> new id, null for a section
+  // that is gone), so a song whose text was edited keeps its place.
+  function renameSections(layout, moved) {
+    return layout.map((it) => (it.sections ? { ...it, sections: it.sections.map((id) => (moved.has(id) ? moved.get(id) : id)) } : it));
+  }
+
+  // The step of the new arrangement showing the same section as `step` did: the same time it
+  // is sung (the second chorus stays the second) when it is sung as often as before, else the
+  // nearest one; -1 when that section is no longer in it.
   function sameSectionStep(oldItem, newItem, step) {
     if (!oldItem || !oldItem.sections || !newItem.sections) return -1;
     const section = oldItem.sections[step];
+    if (section === undefined || section === null) return -1;
+    const places = (sections) => sections.flatMap((id, i) => (id === section ? [i] : []));
+    const was = places(oldItem.sections);
+    const now = places(newItem.sections);
+    if (was.length === now.length) return now[was.indexOf(step)];
     let best = -1;
     newItem.sections.forEach((id, i) => {
       if (id === section && (best < 0 || Math.abs(i - step) < Math.abs(best - step))) best = i;
@@ -99,7 +111,10 @@
     if (!pos || pos.itemId === null) return firstPosition(newLayout);
     const same = newLayout.find((it) => it.id === pos.itemId);
     if (same) {
-      const kept = sameSectionStep(oldLayout.find((it) => it.id === pos.itemId), same, pos.step);
+      const was = oldLayout.find((it) => it.id === pos.itemId);
+      let kept = sameSectionStep(was, same, pos.step);
+      // that section is gone: the next one that is still there
+      for (let step = pos.step + 1; kept < 0 && was && was.sections && step < was.sections.length; step++) kept = sameSectionStep(was, same, step);
       return { itemId: same.id, step: kept >= 0 ? kept : Math.min(Math.max(pos.step, 0), same.steps - 1) };
     }
     const old = indexOf(oldLayout, pos);
@@ -111,7 +126,7 @@
     return { itemId: newLayout[newLayout.length - 1].id, step: 0 };
   }
 
-  const POSITIONS = { NO_POSITION, layoutOf, firstPosition, samePosition, nextPosition, prevPosition, nextItemPosition, movePosition, gotoPosition, clampPosition };
+  const POSITIONS = { NO_POSITION, layoutOf, firstPosition, samePosition, nextPosition, prevPosition, nextItemPosition, movePosition, gotoPosition, clampPosition, renameSections };
 
   if (typeof module === 'object' && module.exports) module.exports = POSITIONS;
   else root.POSITIONS = POSITIONS;

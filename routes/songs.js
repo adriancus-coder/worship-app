@@ -7,6 +7,7 @@ const { requirePerm, can } = require('../lib/roles');
 const { LIMITS, KEYS, COLLECTIONS, SORT_MODES, DuplicateTitleError, validateSong, validateThemes, createSongStore } = require('../lib/songs');
 const { THEME_INDEX } = require('../lib/themes');
 const { parseArrangement } = require('../lib/sections');
+const { movedIds } = require('../lib/section-match');
 const { parseChoice, createBackgroundStore } = require('../lib/backgrounds');
 const { createMediaSigner, createMediaStore, sniffAudio, parseVideoUrl } = require('../lib/media');
 const { createMediaQuota } = require('../lib/platform');
@@ -373,13 +374,15 @@ function createSongsRouter({ db, auth, config, logger, live, storage }) {
     }
     const { error, value } = validateSong(req.body, req.t);
     if (error) return res.status(400).json({ error });
+    if (body.themes === undefined) value.themes = validateThemes(existing.themes, req.t).value; // not given: the song keeps them
     if (body.collection === undefined) value.collection = existing.collection; // not given: the song stays where it is
     else if (!mayWrite(req, value.collection)) return forbidden(req, res);
     try {
       const before = live.songBefore(req.adminId, id);
       if (!songs.update(req.adminId, id, value)) return notFound(req, res);
-      live.songChanged(req.adminId, before);
-      res.json({ song: songs.get(req.adminId, id) });
+      const song = songs.get(req.adminId, id);
+      live.songChanged(req.adminId, before, movedIds(existing.sections, song.sections));
+      res.json({ song });
     } catch (err) {
       if (err instanceof DuplicateTitleError) return duplicate(req, res, err);
       throw err;
