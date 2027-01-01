@@ -1591,13 +1591,18 @@
     return { done: t('setlist.pickProjectorDone') };
   }
 
-  function addSong(song) {
-    if (schoolMode()) return addSchoolSong(song);
-    state.items.push({
+  function newSongItem(song, { transpose = 0, teamNote = '' } = {}) {
+    return {
       key: nextKey++, type: 'song', songId: song.id, title: song.title, body: '', reference: '', url: '',
       durationMin: null, song: { id: song.id, title: song.title, key: song.song_key, sectionCount: song.section_count }, songDeleted: false,
-      transpose: 0, arrangementIsDefault: true, arrangementCodes: null, arrangementWarnings: [], teamNote: '', referenceUrl: '',
-    });
+      transpose, arrangementIsDefault: true, arrangementCodes: null, arrangementWarnings: [], teamNote, referenceUrl: '',
+    };
+  }
+
+  function addSong(song) {
+    if (schoolMode()) return addSchoolSong(song);
+    if (pickForPhoto) { pickForPhoto(song); return undefined; }
+    state.items.push(newSongItem(song));
     picked.ids.add(song.id);
     picked.count += 1;
     picked.last = state.items.length - 1;
@@ -1607,6 +1612,44 @@
     renderDetail();
     songSearch.clear();
   }
+
+  // "Din poză" (public/event-photo.js) looks a song up with the same picker: the chosen song
+  // goes back to its list instead of into the programme.
+  let pickForPhoto = null;
+  function pickSongForPhoto(query) {
+    return new Promise((resolve) => {
+      let chosen = null;
+      pickForPhoto = (song) => { chosen = song; songDialog.close(); };
+      picked.ids.clear();
+      picked.count = 0;
+      picked.last = -1;
+      renderPickedCount();
+      songSearch.reset(query);
+      songDialog.showModal();
+      songSearch.focus();
+      songDialog.addEventListener('close', () => { pickForPhoto = null; resolve(chosen); }, { once: true });
+    });
+  }
+
+  // The checked songs of the photo into the programme: at the end, or in place of its songs
+  // (the verses, prayers and the rest keep their places; more songs follow the last one).
+  function applyPhotoSongs(rows, replace) {
+    const added = rows.map((row) => newSongItem(row.song, row));
+    if (replace) {
+      const last = state.items.reduce((at, item, i) => (item.type === 'song' ? i : at), -1);
+      const queue = [...added];
+      state.items = state.items.flatMap((item, i) => {
+        if (item.type !== 'song') return [item];
+        return i === last ? queue.splice(0) : queue.splice(0, 1);
+      });
+    } else state.items.push(...added);
+    changed();
+    renderItems();
+    focusItem(state.items.indexOf(added[0]), null);
+    showAction(t(added.length === 1 ? 'songPhoto.doneOne' : 'songPhoto.done', { n: added.length }));
+  }
+
+  const songPhoto = window.EVENT_PHOTO.create({ songIds: currentSongIds, pickSong: pickSongForPhoto, apply: applyPhotoSongs });
 
   const songSearch = window.SONG_SEARCH.create($('song-search'), {
     mode: 'pick',
@@ -1620,7 +1663,7 @@
         label: t('setlist.pickAdd'), icon: 'plus', primary: true, done: picked.ids.has(song.id) ? t('setlist.pickAdded') : null,
         ariaLabel: t('setlist.pickAddLabel', { title: song.title }), run: addSong,
       },
-      schoolMode() ? null : {
+      schoolMode() || pickForPhoto ? null : {
         label: t('setlist.pickProjector'), icon: 'projector', done: pickedProjector.has(song.id) ? t('setlist.pickProjectorDone') : null,
         ariaLabel: t('setlist.pickProjectorLabel', { title: song.title }), run: addProjectorSong,
       },
@@ -1637,7 +1680,7 @@
           return { done: t('setlist.pickAdded') };
         },
       },
-      schoolMode() ? null : {
+      schoolMode() || pickForPhoto ? null : {
         label: t('setlist.pickImportProjector'), icon: 'projector', doneLabel: t('setlist.pickProjectorDone'),
         ariaLabel: t('setlist.pickProjectorLabel', { title: item.title }),
         run: async (songId) => {
@@ -1827,7 +1870,10 @@
     $('add-bar').hidden = !state.editing;
     if (!canEdit(state.me)) songSearch.setOnline(false); // the school's picker: the library only
     ideas.hidden = true; // until "Idei de cântări" in the "Altele" menu
-    if (state.editing) loadIdeaThemes().catch(() => {});
+    if (state.editing) {
+      loadIdeaThemes().catch(() => {});
+      api('/api/events/quick-defaults').then((res) => songPhoto.show(Boolean(res.ok && res.body.ai))).catch(() => {});
+    }
     applyEvent(eventRes.body, false);
     // ?tab=team (a notification about the team): that tab first, when the person has it
     const wantedTab = new URLSearchParams(window.location.search).get('tab');
