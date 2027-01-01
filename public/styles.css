@@ -1014,7 +1014,7 @@ body.is-dragging-list { user-select: none; -webkit-user-select: none; }
 .ideas-add { flex: none; }
 
 .add-bar { display: flex; flex-wrap: wrap; gap: 8px; }
-.add-bar > button, .add-bar > .menu { flex: 1 1 96px; min-width: 0; } /* "+ Cântare · Altele ▾" on one row, from 320 */
+.add-bar > button, .add-bar > .menu { flex: 1 1 96px; min-width: 0; } /* "+ Cântare · Din poză · Altele ▾" on one row, from 360 */
 .add-bar > button[data-add="song"] { flex-grow: 1.6; } /* the primary one is the wider */
 .add-bar > button, .add-bar > .menu > button { white-space: nowrap; }
 .add-bar > .menu > button { width: 100%; }
@@ -2810,6 +2810,7 @@ button, .button { gap: 0.5em; }
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
 }
+[data-icon="camera"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'/%3E%3C/svg%3E"); }
 [data-icon="sparkle"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z'/%3E%3C/svg%3E"); }
 [data-icon="play"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5v15l12-7.5z'/%3E%3C/svg%3E"); }
 [data-icon="edit"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'/%3E%3C/svg%3E"); }
@@ -3739,6 +3740,20 @@ dialog.plan-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .plan-photo-row .field-row > .field { flex: 1 1 120px; }
 .plan-photo-include { align-self: flex-start; min-height: var(--touch); padding: 8px 12px; }
 .plan-photo-existing { margin: 0; color: var(--warning); }
+/* "Din poză" in the event editor (public/event-photo.js): the song list read from a photo */
+dialog.photo-dialog { width: min(560px, calc(100vw - 24px)); }
+.photo-dialog .muted:empty, .photo-dialog .message:empty { display: none; }
+.photo-row p { margin: 0; }
+.photo-row .photo-written { font-weight: 700; }
+.photo-row.off > .photo-found { opacity: 1; }
+.photo-found > .plan-photo-include { flex: 0 1 auto; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.photo-row .photo-warn { color: var(--warning); }
+.photo-found { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.photo-dialog > .form-actions { position: sticky; bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px 12px; background: var(--background); }
+.photo-found > .photo-search { flex: none; }
+.photo-dialog #photo-add { flex: 1 1 100%; }
+.photo-mode { display: flex; margin: 0 0 10px; }
+.photo-mode > button { flex: 1 1 auto; }
 
 /* --- The invitations pop-up (public/answer-popup.js) ---------------------------------------- */
 dialog.answer-popup { display: none; flex-direction: column; gap: 10px; }
