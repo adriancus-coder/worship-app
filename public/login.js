@@ -5,6 +5,10 @@
   const message = document.getElementById('message');
   const button = form.querySelector('button[type="submit"]');
   const { t } = window.I18N;
+  // What this server offers (lib/sign-in-features.js), sent with the page itself: nothing to
+  // wait for, so a sign-in that is off never shows, not even for a moment.
+  const features = JSON.parse(document.documentElement.dataset.features || '{}');
+  const local = features.localSignIn !== false;
 
   // Messages from a dictionary key re-translate on a language switch;
   // server messages are cleared because they are in the previous language.
@@ -116,7 +120,7 @@
     try { passkeyDone(await window.PASSKEYS.login()); } catch (err) { passkeyFailed(err); } finally { passkeyButton.disabled = false; }
   }
   (async () => {
-    if (!window.PASSKEYS || !window.PASSKEYS.supported()) return;
+    if (!local || !window.PASSKEYS || !window.PASSKEYS.supported()) return;
     const [platform, autofill] = await Promise.all([window.PASSKEYS.platformAvailable(), window.PASSKEYS.conditionalAvailable()]);
     if (platform || autofill) {
       passkeyRow.hidden = false;
@@ -132,12 +136,10 @@
   // First when the server has it; ?account=<notice> is why the last try did not end signed
   // in. Today's sign-in stays below, as the secondary way, while LOCAL_SIGNIN is on.
   const NOTICES = ['unreachable', 'failed', 'expired', 'cancelled'];
-  function showAccount(features) {
+  function showAccount() {
     if (!features.accountSignIn) return;
     const params = new URLSearchParams(window.location.search);
     document.getElementById('account-row').hidden = false;
-    const local = features.localSignIn !== false;
-    document.getElementById('local-signin').hidden = !local;
     document.getElementById('account-or').hidden = !local;
     // one primary action: the church account; the rest become secondary
     if (local) {
@@ -154,12 +156,11 @@
     }
   }
 
-  fetch('/api/auth/features', { cache: 'no-store' }).then((res) => (res.ok ? res.json() : {})).then((features) => {
-    showAccount(features);
-    if (!features.emailEnabled) return;
-    document.getElementById('forgot-row').hidden = false;
-    if (new URLSearchParams(window.location.search).get('forgot') === '1') showForgot(true);
-  }).catch(() => {});
+  document.getElementById('local-signin').hidden = !local;
+  showAccount();
+  document.getElementById('forgot-row').hidden = !features.emailEnabled;
+  if (features.emailEnabled && new URLSearchParams(window.location.search).get('forgot') === '1') showForgot(true);
+  else if (local) form.elements.email.focus();
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

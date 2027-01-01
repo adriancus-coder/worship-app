@@ -506,6 +506,10 @@ async function main() {
     const features = await api(q, 'GET', '/api/auth/features');
     assert.strictEqual(features.body.localSignIn, false);
     assert.strictEqual(features.body.emailEnabled, false);
+    // the page carries the settings and ships the old sign-in hidden: it never flashes
+    const page = await (await fetch(`${q.base}/login`)).text();
+    assert.deepStrictEqual(JSON.parse(/<html[^>]* data-features="([^"]*)"/.exec(page)[1].replaceAll('&quot;', '"')), features.body);
+    assert.match(page, /<div id="local-signin" hidden>/);
     assert.strictEqual((await passwordLogin(q, 'ana@x.ro')).body.code, 'localSignInOff');
     assert.strictEqual((await api(q, 'POST', '/api/auth/passkey/login/options', null, {})).status, 403);
     assert.strictEqual((await api(q, 'POST', '/api/auth/forgot', null, { email: 'ana@x.ro' })).status, 403);
