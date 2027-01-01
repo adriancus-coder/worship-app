@@ -542,14 +542,22 @@ async function main() {
     const bad = io(`${base()}/screens`, { transports: ['websocket'], auth: { key: 'zzzzzzzzzzzz' }, reconnection: false });
     sockets.push(bad);
     assert.strictEqual((await next(bad, 'connect_error')).message, 'unauthorized');
-    // "Deschide ecranul proiectorului": the same screen every time, by its window name
+    // "Deschide ecranul proiectorului": the same screen every time, renamed or not, chosen on /screens
+    const before = (await api('GET', '/api/screens', owner)).body;
     const first = await api('POST', '/api/screens/auto-claim', operator, { name: 'Fereastra de proiecție' });
-    const second = await api('POST', '/api/screens/auto-claim', owner, { name: 'Fereastra de proiecție' });
+    const second = await api('POST', '/api/screens/auto-claim', owner, { name: 'Projection window' });
     assert.deepStrictEqual([first.status, second.status, first.body.screen.id === second.body.screen.id, first.body.url], [201, 201, true, `/screen/${first.body.screen.linkKey}`]);
-    assert.strictEqual((await api('GET', '/api/screens', owner)).body.screens.filter((s) => s.name === 'Fereastra de proiecție').length, 1, 'one row, not one per click');
+    assert.strictEqual(first.body.screen.id, before.windowScreenId, 'the list says which one it opens');
+    assert.strictEqual((await api('PUT', '/api/screens/window', operator, { screenId: id })).body.windowScreenId, id);
+    assert.strictEqual((await api('PUT', '/api/screens/window', leader, { screenId: id })).status, 403);
+    assert.strictEqual((await api('PUT', '/api/screens/window', owner, { screenId: 999999 })).status, 404);
+    assert.strictEqual((await api('PUT', `/api/screens/${id}`, owner, { name: 'Balcon nou' })).status, 200);
+    assert.strictEqual((await api('POST', '/api/screens/auto-claim', owner, { name: 'Fereastra de proiecție' })).body.screen.id, id, 'the chosen one, after a rename too');
+    assert.strictEqual((await api('GET', '/api/screens', owner)).body.screens.length, before.screens.length, 'no screen created');
     // revoked: the socket drops, the key opens nothing any more
     const closed = next(linked, 'disconnect');
     assert.strictEqual((await api('DELETE', `/api/screens/${id}`, owner)).status, 200);
+    assert.ok(![id, null].includes((await api('GET', '/api/screens', owner)).body.windowScreenId), 'revoked: the button falls back to another screen');
     assert.strictEqual(await closed, 'io server disconnect');
     const gone = io(`${base()}/screens`, { transports: ['websocket'], auth: { key: linkKey }, reconnection: false });
     sockets.push(gone);

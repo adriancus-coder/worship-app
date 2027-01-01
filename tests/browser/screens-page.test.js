@@ -70,8 +70,8 @@ module.exports = {
       await row.locator('button[aria-expanded]').click();
       await row.locator('.screen-address').waitFor();
       const rowLink = await row.locator('.screen-address input').inputValue();
-      const rowMail = decodeURIComponent(await row.locator('.screen-address a.button').getAttribute('href'));
-      check(/\/screen\/[a-z0-9]{12}$/.test(rowLink) && rowLink !== created && /(fără cod|without a code)/i.test(await row.locator('.screen-address .hint').textContent()) && rowMail.includes(rowLink) && /Proiector sală/.test(rowMail), `${tag} the row's "Linkul ecranului" box: its own link, the hint, a mailto with the link`);
+      const rowMail = decodeURIComponent(await row.locator('.screen-address a[href^="mailto:"]').getAttribute('href'));
+      check(/\/screen\/[a-z0-9]{12}$/.test(rowLink) && rowLink !== created && /(fără cod|without a code)/i.test(await row.locator('.screen-address .hint').first().textContent()) && rowMail.includes(rowLink) && /Proiector sală/.test(rowMail), `${tag} the row's "Linkul ecranului" box: its own link, the hint, a mailto with the link`);
       await row.locator('.screen-address .address-box button').click();
       await wait(200);
       check(/(copiată|copied)/i.test(await row.locator('.screen-address .message').textContent()), `${tag} the row's copy confirms`);
@@ -88,5 +88,26 @@ module.exports = {
       await sp2.context().close();
       await p.context().close();
     }
+
+    // "Deschide ecranul proiectorului" opens the screen chosen on /screens, in either language,
+    // after a rename too, and makes no new one.
+    const list = async () => (await app.api(app.cookies.owner, 'GET', '/api/screens')).body;
+    const before = await list();
+    const hall = before.screens.find((s) => s.name === 'Balcon ro');
+    const sc = await signIn('owner', { width: 1024, lang: 'ro' });
+    await sc.goto(`${app.url}/screens`);
+    await sc.waitForSelector('#window-screen-field:not([hidden])');
+    await sc.selectOption('#window-screen', String(hall.id));
+    await sc.waitForFunction(() => /Balcon ro/.test(document.getElementById('window-screen-message').textContent));
+    await app.api(app.cookies.owner, 'PUT', `/api/screens/${hall.id}`, { name: 'Sala mare' });
+    for (const lang of ['ro', 'en']) {
+      const op = await signIn('operator', { width: 1280, lang });
+      await op.goto(`${app.url}/events/${app.seed.eventId}/operator`);
+      const [win] = await Promise.all([op.waitForEvent('popup'), op.click('#open-projector')]);
+      await win.waitForURL(`**${hall.link}`, { timeout: 6000 }).catch(() => {});
+      check(new URL(win.url()).pathname === hall.link, `[${lang}] the button opens the chosen screen`, win.url());
+      await op.context().close();
+    }
+    check((await list()).screens.length === before.screens.length, 'no new screen was created');
   },
 };
