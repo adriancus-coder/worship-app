@@ -19,8 +19,9 @@
 
   // container: the panel host. sourcesContainer: where the "Traducere · <limbă>" buttons go (live
   // pages only; omitted on the event page, which has no projector). sendCommand(type, payload):
-  // sends a live command (projector.source), on live pages only.
-  function create(container, { api, eventId, sendCommand, sourcesContainer = null } = {}) {
+  // sends a live command (projector.source), on live pages only. onStatus(connected): told on
+  // every change of the connection.
+  function create(container, { api, eventId, sendCommand, sourcesContainer = null, onStatus = () => {} } = {}) {
     let status = null; // last GET /api/events/:id/bridge
     let snap = null; // last live snapshot (for the active translation source)
     let busy = false;
@@ -153,6 +154,7 @@
     function render() {
       const body = status && status.connected ? connectedState() : (paired() ? pairedForm() : connectForm());
       container.replaceChildren(el('h3', { class: 'bridge-heading', text: t('bridge.heading') }), body, msg);
+      if (status) onStatus(Boolean(status.connected));
       renderSources();
     }
 

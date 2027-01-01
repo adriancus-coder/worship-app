@@ -717,19 +717,17 @@ async function main() {
     const snap = await memberAt(frame.version);
     assert.deepStrictEqual([snap.projector.source, snap.video.state], ['black', 'ended']);
     version = snap.version;
-    // A local file on the projector PC: prepare, then the screen reports the chosen name.
-    await send(lead.socket, { type: 'video.prepare', local: true });
-    frame = await frameWhere(screen, (f) => f.version === version);
-    assert.deepStrictEqual(frame.video.media, { type: 'local', name: null });
-    assert.strictEqual((await send(lead.socket, { type: 'video.play' })).code, 'videoLocalNotChosen');
-    screen.emit('screen:video-local', { name: 'anunturi.mp4' });
-    frame = await frameWhere(screen, (f) => f.video && f.video.media.name === 'anunturi.mp4');
-    version = frame.version;
     await send(lead.socket, { type: 'video.play' });
     assert.strictEqual((await frameWhere(screen, (f) => f.version === version)).kind, 'video');
     await send(lead.socket, { type: 'video.stop' });
     frame = await frameWhere(screen, (f) => f.version === version);
     assert.deepStrictEqual([frame.kind, frame.video.state], ['black', 'prepared']);
+    // "Scoate video-ul": nothing prepared any more; a file from the projector PC is refused.
+    await send(lead.socket, { type: 'video.clear' });
+    frame = await frameWhere(screen, (f) => f.version === version);
+    assert.ok(!frame.video, 'cleared: no video on the frame');
+    assert.strictEqual((await send(lead.socket, { type: 'video.play' })).code, 'videoNotPrepared');
+    assert.strictEqual((await send(lead.socket, { type: 'video.prepare', local: true })).code, 'badCommand');
     await send(lead.socket, { type: 'projector.source', source: 'content' });
     await frameWhere(screen, (f) => f.version === version);
     watchers.close();

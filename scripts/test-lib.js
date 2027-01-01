@@ -1360,7 +1360,7 @@ test('live store: "Pe ce ecrane" (migration 040): null = every screen; chosen id
 test('live store: projector preparation before the start (migration 043): clock, background, screens, video while planned; the start keeps them; nothing else; not on a template', () => {
   const { mem, live, eventId } = liveFixture();
   const { PREPARE_COMMANDS } = require('../lib/live');
-  assert.deepStrictEqual(PREPARE_COMMANDS, ['clock.set', 'key.set', 'chords.set', 'background.set', 'projector.screens', 'video.prepare', 'video.volume']);
+  assert.deepStrictEqual(PREPARE_COMMANDS, ['clock.set', 'key.set', 'chords.set', 'background.set', 'projector.screens', 'video.prepare', 'video.clear', 'video.volume']);
   const screens = require('../lib/screens').createScreenStore(mem);
   const a = screens.create(1, 1, 'Sală').id;
   screens.create(1, 1, 'Hol');

@@ -1,63 +1,78 @@
 'use strict';
 
-// "Setări proiector" on the live page and the operator console: the projector panel's
-// one-time choices (background, clock, key, chords, video) fold under one
-// row, so during the service only what is used every minute stays in view (the preview and
-// Cântare / Logo / Negru). The row says what is on ("Ceas ↘ · Acorduri").
-// Open / closed is kept on the device. A video that is prepared or started opens the row
-// once (its Play / Stop must stay reachable); the keys K, G, C work either way.
+// "Setări proiector" on the live page and the operator console: what is chosen once, or rarely,
+// for the projector (screens, background, clock, key, video, translation) stays behind the "⋯"
+// next to "Proiector", so during the service the column has only the preview, Cântare / Logo /
+// Negru and, while a video is prepared, its bar (public/video-panel.js). Each tool is a row
+// that says its state and opens in place. Always closed when the page opens; the keys K, G, C
+// work either way. The screens left out of the projection are said under the preview too.
 //
-//   const settings = PROJECTOR_SETTINGS.mount(details, { t, el });
-//   settings.update(snap);     // the live snapshot (clock, songKey, chords, video)
-//   settings.render();         // after a language change
+//   const settings = PROJECTOR_SETTINGS.mount(panel, { button, note, t, el });
+//   settings.update(snap);      // the live snapshot (clock, songKey, chords, video, screens)
+//   settings.setScreens(list);  // the church's screens [{ id, … }]
+//   settings.setTranslation(on) // the bridge: connected or not
+//   settings.close();
+//   settings.render();          // after a language change
+// panel: [data-tool="<name>"] <details> with the controls; the rows' titles are made here.
 
 (function () {
-  const STORE_KEY = 'wa_projector_settings';
-  const ARROWS = { 'top-left': '↖', 'top-right': '↗', 'bottom-left': '↙', 'bottom-right': '↘' };
-  const VIDEO_ON = ['prepared', 'playing', 'paused'];
+  const VIDEO_ON = ['prepared', 'playing', 'paused', 'ended'];
 
-  function mount(details, { t, el }) {
+  function mount(panel, { button, note, t, el }) {
     let snap = null;
-    let videoSeq = null; // the video already opened for
-    const title = el('span', { class: 'projector-settings-title' });
-    const state = el('span', { class: 'projector-settings-state' });
-    const summary = el('summary', { class: 'projector-settings-row' }, title, state);
-    details.prepend(summary);
-    details.classList.add('projector-settings');
-    try { details.open = localStorage.getItem(STORE_KEY) === 'open'; } catch (err) { details.open = false; }
-    details.addEventListener('toggle', () => {
-      try { localStorage.setItem(STORE_KEY, details.open ? 'open' : 'closed'); } catch (err) { /* this page only */ }
+    let screens = [];
+    let translation = null; // null: not known (no right to it)
+    const rows = [...panel.querySelectorAll('details[data-tool]')].map((details) => {
+      const title = el('span', { class: 'projector-tool-title' });
+      const state = el('span', { class: 'projector-tool-state' });
+      details.prepend(el('summary', { class: 'projector-tool-row' }, title, state));
+      return { name: details.dataset.tool, title, state };
     });
 
-    function parts() {
-      if (!snap) return [];
-      const list = [];
-      if (snap.clock && snap.clock.show) list.push(`${t('live.projector.clock')} ${ARROWS[snap.clock.position] || ''}`.trim());
-      if (snap.songKey && snap.songKey.show) list.push(`${t('live.projector.key')} ${ARROWS[snap.songKey.position] || ''}`.trim());
-      if (window.CHORDS.SHOWN && snap.chords && snap.chords.show) list.push(t('live.projector.chords'));
-      if (snap.video && VIDEO_ON.includes(snap.video.state)) list.push(t('video.heading'));
-      return list;
-    }
+    const corner = (x) => (x && x.show ? t(`live.projector.corners.${x.position}`) : t('live.projector.tools.off'));
+    const chosen = () => (snap && Array.isArray(snap.screens) ? screens.filter((s) => snap.screens.includes(s.id)).length : screens.length);
+    const stateOf = {
+      screens: () => {
+        if (screens.length < 2) return '';
+        const n = chosen();
+        return n === screens.length ? t('live.projector.tools.allScreens', { n }) : t('live.projector.tools.someScreens', { n, total: screens.length });
+      },
+      clock: () => (snap ? corner(snap.clock) : ''),
+      key: () => (snap ? corner(snap.songKey) : ''),
+      video: () => (snap && snap.video && VIDEO_ON.includes(snap.video.state) ? t('live.projector.tools.videoReady') : ''),
+      translation: () => (translation === null ? '' : t(translation ? 'live.projector.tools.connected' : 'live.projector.tools.notConnected')),
+    };
 
     function render() {
-      title.textContent = t('live.projector.settings');
-      const on = parts();
-      state.textContent = on.length ? on.join(' · ') : t('live.projector.settingsHint');
-      state.classList.toggle('is-on', on.length > 0);
-      summary.setAttribute('aria-label', `${t('live.projector.settings')}: ${state.textContent}`);
+      const label = t('live.projector.settings');
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      for (const row of rows) {
+        row.title.textContent = t(`live.projector.tools.${row.name}`);
+        row.state.textContent = stateOf[row.name]();
+      }
+      const some = Boolean(snap) && ['live', 'planned'].includes(snap.status) && screens.length > 1 && chosen() < screens.length;
+      note.hidden = !some;
+      note.textContent = some ? t('live.projector.tools.someNote', { n: chosen(), total: screens.length }) : '';
     }
 
+    function toggle(open) {
+      panel.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+    }
+
+    button.addEventListener('click', () => toggle(panel.hidden));
+    toggle(false);
     render();
-    document.addEventListener('i18n:change', render);
     return {
-      update(next) {
-        snap = next || null;
-        const video = snap && snap.video;
-        if (video && VIDEO_ON.includes(video.state) && video.seq !== videoSeq) {
-          videoSeq = video.seq;
-          if (!details.open) details.open = true; // the toggle event keeps it on the device
-        }
-        render();
+      update(next) { snap = next || null; render(); },
+      setScreens(list) { screens = list || []; render(); },
+      setTranslation(on) { translation = Boolean(on); render(); },
+      close() {
+        if (panel.hidden) return;
+        const inside = panel.contains(document.activeElement);
+        toggle(false);
+        if (inside) button.focus();
       },
       render,
     };
