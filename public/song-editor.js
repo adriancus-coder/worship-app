@@ -15,6 +15,10 @@
 //     editor.isDirty()          // changed since setSong / reset
 //     editor.reset({ title })   // empty, optionally a prefilled title
 //     editor.focusTitle(); editor.onChange(cb); editor.fields (title, author, key)
+//     editor.showSection(i)     // scrolls to a section (the one on the projector)
+//
+// "Împarte în două" on a section: its lines become buttons, the one tapped starts the second
+// part; both parts keep the type (a label gets "(2)"), the note stays on the first.
 
 (function () {
   const { el } = window.PAGE;
@@ -29,7 +33,7 @@
     const ids = { title: `${p}-title`, author: `${p}-author`, key: `${p}-key`, sections: `${p}-sections-editor`, addSection: `${p}-add-section`, preview: `${p}-preview`, ...(options.ids || {}) };
     const sectionPrefix = options.sectionPrefix || `${p}-section`;
     const h = `h${options.headingLevel || 2}`;
-    const state = { sections: [emptySection()], base: '' };
+    const state = { sections: [emptySection()], base: '', splitting: null }; // splitting: the section whose lines are offered
     const listeners = [];
     const changed = () => { for (const cb of listeners) cb(); };
 
@@ -150,7 +154,46 @@
         fieldset.querySelector('[data-action="up"]').setAttribute('aria-label', t('editor.moveUp', { label: names[i] }));
         fieldset.querySelector('[data-action="down"]').setAttribute('aria-label', t('editor.moveDown', { label: names[i] }));
         fieldset.querySelector('[data-action="remove"]').setAttribute('aria-label', t('editor.removeSection', { label: names[i] }));
+        const split = fieldset.querySelector('[data-action="split"]');
+        split.setAttribute('aria-label', t('editor.splitLabel', { label: names[i] }));
+        split.disabled = !splitLines(state.sections[i].content).starts.length;
       });
+    }
+
+    // The lines of a section and the ones a second part can start with (words, not the first).
+    function splitLines(content) {
+      const lines = chordsOverLyricsToInline(content || '').split('\n');
+      const sung = lines.map((line, i) => (stripChords(line).trim() ? i : -1)).filter((i) => i >= 0);
+      return { lines, sung, starts: sung.slice(1) };
+    }
+
+    function splitAt(index, line) {
+      const section = state.sections[index];
+      const { lines } = splitLines(section.content);
+      let cut = line;
+      while (cut > 0 && lines[cut - 1].trim() && !stripChords(lines[cut - 1]).trim()) cut -= 1; // its chord line comes along
+      const tidy = (part) => part.join('\n').replace(/^(?:[ \t]*\n)+|\s+$/g, '');
+      const label = (section.label || '').trim();
+      state.sections.splice(index, 1,
+        { ...section, content: tidy(lines.slice(0, cut)) },
+        { type: section.type, label: label ? `${label.slice(0, 56)} (2)` : '', content: tidy(lines.slice(cut)), note: '' });
+      state.splitting = null;
+      renderSections();
+      changed();
+      const second = sectionsBox.querySelector(`#${sectionPrefix}-${index + 1}-content`);
+      second.focus({ preventScroll: true });
+      sectionsBox.children[index].scrollIntoView({ block: 'start' });
+    }
+
+    // "Cu ce rând începe partea a doua?": one button per line, in place of the text field.
+    function splitPicker(section, index) {
+      const { lines, sung, starts } = splitLines(section.content);
+      const cancel = () => { state.splitting = null; renderSections(); focusTool('split', index); };
+      return el('div', { class: 'split-picker', role: 'group', 'aria-labelledby': `${sectionPrefix}-${index}-split-ask`, onkeydown: (event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); } } },
+        el('p', { class: 'split-ask', id: `${sectionPrefix}-${index}-split-ask`, text: t('editor.splitAsk') }),
+        el('p', { class: 'split-first', text: stripChords(lines[sung[0]]) }),
+        ...starts.map((i) => el('button', { type: 'button', class: 'secondary split-line', 'data-line': i, text: stripChords(lines[i]), onclick: () => splitAt(index, i) })),
+        el('button', { type: 'button', class: 'secondary split-cancel', 'data-icon': 'close', text: t('editor.splitCancel'), onclick: cancel }));
     }
 
     function toolButton(action, index, symbol, disabled) {
@@ -177,7 +220,7 @@
         const content = el('textarea', {
           id: `${id}-content`, class: SHOWN ? 'mono' : 'lyrics-field', rows: rowsFor(words), spellcheck: 'false', autocapitalize: 'sentences',
           'aria-describedby': `${id}-content-hint`, value: words,
-          oninput: (event) => { section.content = SHOWN ? event.target.value : keepChords(source, event.target.value); changed(); },
+          oninput: (event) => { section.content = SHOWN ? event.target.value : keepChords(source, event.target.value); refreshLabels(); changed(); },
           // Pasted "chord line above lyric line" text becomes inline ChordPro; a label-only
           // first line ("Refren:") that the section type already says is dropped.
           onblur: (event) => {
@@ -198,12 +241,13 @@
               type: 'text', id: `${id}-label`, maxlength: '60', value: section.label || '',
               oninput: (event) => { section.label = event.target.value; refreshLabels(); changed(); },
             }))),
-          field(`${id}-content`, t('editor.contentLabel'), content, t('editor.contentHint')),
+          state.splitting === section ? splitPicker(section, i) : field(`${id}-content`, t('editor.contentLabel'), content, t('editor.contentHint')),
           field(`${id}-note`, t('editor.noteLabel'), el('input', {
             type: 'text', id: `${id}-note`, maxlength: '300', value: section.note || '',
             oninput: (event) => { section.note = event.target.value; changed(); },
           })),
           el('div', { class: 'section-tools' },
+            el('button', { type: 'button', class: 'secondary section-split', 'data-action': 'split', 'data-index': i, 'data-icon': 'split', text: t('editor.split'), hidden: state.splitting === section, onclick: () => onTool('split', i) }),
             toolButton('up', i, '↑', i === 0),
             toolButton('down', i, '↓', i === count - 1),
             toolButton('remove', i, '✕', count === 1)));
@@ -219,6 +263,12 @@
 
     function onTool(action, index) {
       const list = state.sections;
+      if (action === 'split') {
+        state.splitting = list[index];
+        renderSections();
+        sectionsBox.querySelector('.split-line').focus();
+        return;
+      }
       if (action === 'up' && index > 0) {
         [list[index - 1], list[index]] = [list[index], list[index - 1]];
         renderSections();
@@ -299,6 +349,7 @@
 
     function setSong(song) {
       const s = song || {};
+      state.splitting = null;
       state.sections = s.sections && s.sections.length
         ? s.sections.map((x) => ({ type: x.type || 'verse', label: x.label || '', content: x.content || '', note: x.note || '' }))
         : [emptySection()];
@@ -333,6 +384,7 @@
       markClean: () => { state.base = snapshot(); },
       reset(prefill = {}) { setSong({ title: prefill.title || '' }); },
       focusTitle: () => titleInput.focus(),
+      showSection: (index) => { const box = sectionsBox.children[index]; if (box) box.scrollIntoView({ block: 'start' }); },
       onChange: (cb) => listeners.push(cb),
       render,
       fields: { title: titleInput, author: authorInput, key: keySelect, themes: themesInput },

@@ -31,12 +31,25 @@
     selected: -1,
     saving: false,
     lastSaveError: null,
-    songCache: new Map(), // songId -> song with sections (or 'loading' / 'error')
+    songCache: new Map(), // songCacheKey(item) -> song with sections (or 'loading' / 'error')
     media: null, // the media library (videos), loaded for editors
   };
   let nextKey = 1;
 
   // --- helpers ----------------------------------------------------------------
+
+  // A song edited for this event only (during the service) is shown, ordered and arranged by
+  // its own text, not the library's.
+  const songCacheKey = (item) => (item.lyricsEdited ? `item:${item.id}` : item.songId);
+  async function loadSong(item) {
+    const res = await api(`/api/songs/${item.songId}`);
+    if (!res.ok) return 'error';
+    const song = res.body.song;
+    if (!item.lyricsEdited) return song;
+    const own = await api(`/api/events/${state.event.id}/items/${item.id}/${canEdit(state.me) ? 'lyrics' : 'song'}`);
+    if (!own.ok) return 'error';
+    return { ...song, sections: canEdit(state.me) ? own.body.sections : own.body.song.sections };
+  }
 
   // Custom arrangement to save, or null for the default. Codes that no longer resolve
   // (the song was edited) are dropped so the save is not rejected.
@@ -825,7 +838,8 @@
     // key-only PUT: sections untouched). No key yet: "Tonul original: [selector] · Setează"
     // replaces "Fără transpunere"; with a key: "Original: Sol · Schimbă" above the −/+ row.
     const keySaved = (saved) => {
-      state.songCache.set(item.songId, saved);
+      if (item.lyricsEdited) state.songCache.delete(songCacheKey(item));
+      else state.songCache.set(item.songId, saved);
       item.song = { ...(item.song || {}), key: saved.song_key };
       optionChangedNoDirty(item);
     };
@@ -870,12 +884,13 @@
   // marks the editor dirty; saving stays with "Salvează".
   function openArrange(item) {
     window.ARRANGE_SHEET.openForItem(item, {
+      eventId: state.event.id,
       onApply: ({ codes, transpose, isDefault }) => {
         item.transpose = transpose;
         item.arrangementCodes = codes;
         item.arrangementIsDefault = isDefault;
         item.arrangementWarnings = [];
-        state.songCache.delete(item.songId); // the sheet may have set the song's original key
+        state.songCache.delete(songCacheKey(item)); // the sheet may have set the song's original key
         optionChanged(item);
       },
     });
@@ -952,13 +967,14 @@
       if (state.editing) parts.push(durationField(item));
       return parts;
     }
-    const cached = state.songCache.get(item.songId);
+    const cacheKey = songCacheKey(item);
+    const cached = state.songCache.get(cacheKey);
     if (!cached) {
-      state.songCache.set(item.songId, 'loading');
-      api(`/api/songs/${item.songId}`).then((res) => {
-        state.songCache.set(item.songId, res.ok ? res.body.song : 'error');
+      state.songCache.set(cacheKey, 'loading');
+      loadSong(item).then((song) => {
+        state.songCache.set(cacheKey, song);
         if (state.items[state.selected] === item) renderDetail();
-      }).catch(() => state.songCache.set(item.songId, 'error'));
+      }).catch(() => state.songCache.set(cacheKey, 'error'));
     }
     if (!cached || cached === 'loading') return [el('p', { class: 'muted', text: t('events.loading') })];
     if (cached === 'error') return [el('p', { class: 'message error', text: t('common.networkError') })];
@@ -1140,7 +1156,7 @@
   // The item's own background; "Implicit (…)" names what applies without one (the song's
   // default, else the church default for the type).
   function backgroundField(item) {
-    const song = item.type === 'song' ? state.songCache.get(item.songId) : null;
+    const song = item.type === 'song' ? state.songCache.get(songCacheKey(item)) : null;
     const songChoice = song && typeof song === 'object' ? song.background || null : null;
     const picker = window.BG_PICKER.field({
       id: 'it-background', label: t('background.itemLabel'), value: item.background || null, inherit: '…',

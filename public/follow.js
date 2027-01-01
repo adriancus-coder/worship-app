@@ -150,7 +150,7 @@
   $('whole-song').addEventListener('click', () => {
     const item = state.snap && state.items.find((it) => it.id === shownPosition().itemId);
     options.close();
-    if (item) window.ARRANGE_SHEET.openForItem(item, { readOnly: true, chords: false });
+    if (item) window.ARRANGE_SHEET.openForItem(item, { readOnly: true, chords: false, eventId });
   });
 
   async function renderSlide() {

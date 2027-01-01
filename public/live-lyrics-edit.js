@@ -13,7 +13,7 @@
 // are asked about before the sheet closes.
 //
 //   const sheet = LIVE_LYRICS_EDIT.create({ api, t, el, eventId, canLibrary, onSaved })
-//   sheet.open(item)   // a song item of the event (item.id, item.transpose)
+//   sheet.open(item, step)   // a song item of the event; step: where it is sung now (scrolled to)
 
 (function () {
   function create({ api, t, el, eventId, canLibrary = () => false, onSaved = () => {} }) {
@@ -111,7 +111,9 @@
       say('');
       setBusy(true);
       try {
-        const payload = editor.payload(); // the title, author and key as the song has them
+        // the title, author and key as the song has them; its themes and its library are not
+        // edited here: left out, the server keeps them
+        const { themes, collection, ...payload } = editor.payload();
         const res = await api(`/api/songs/${state.lyrics.songId}`, { method: 'PUT', body: payload });
         if (!res.ok) return say(res.body.error || t('common.networkError'), 'error');
         // the item's own lyrics would hide the library's: they go
@@ -155,7 +157,7 @@
       if (dialog && dialog.open) dialog.close();
     }
 
-    async function open(item) {
+    async function open(item, step = null) {
       if (!dialog) build();
       if (dialog.open && editor.isDirty() && state.item && state.item.id !== item.id) return; // another song while editing: keep what is typed
       state.item = item;
@@ -170,6 +172,9 @@
       renderTexts();
       if (!dialog.open) dialog.show(); // non-modal: the page stays usable
       parts.heading.focus();
+      // the section on screen first: the one to correct is usually that one
+      const now = step === null ? null : (item.arrangementResolved || [])[step];
+      if (now) editor.showSection(window.SECTIONS.sectionCodes(res.body.sections).indexOf(now.code));
     }
 
     document.addEventListener('i18n:change', () => { if (dialog) renderTexts(); });

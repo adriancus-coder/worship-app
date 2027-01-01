@@ -255,7 +255,7 @@
 
   function arrange(item, goTo = null) {
     window.ARRANGE_SHEET.openForItem(item, {
-      goTo,
+      goTo, eventId, editLyrics: () => lyricsSheet.open(item),
       onApply: async (result) => {
         const out = await window.ARRANGE_SHEET.saveToEvent(state.event.id, item.id, result);
         if (out.error) return message('op-message', out.error, 'error');
@@ -290,6 +290,7 @@
     }
     const titleText = item ? itemTitle(item) : t(live() ? 'setlist.empty' : 'operator.notLiveShort');
     state.currentItem = item || null; // for "✎ Versuri"
+    state.currentStep = pos.step;
     $('op-edit-lyrics').hidden = !(item && item.type === 'song' && item.songId && enabled);
     if (item) $('op-edit-lyrics').setAttribute('aria-label', t('lyricsEdit.buttonLabel', { title: titleText }));
     $('op-lyrics-edited').hidden = !(item && item.lyricsEdited);
@@ -438,7 +439,7 @@
     canLibrary: () => Boolean(state.me && window.PAGE.can(state.me, 'library')),
     onSaved: (text) => message('op-message', text, 'success'),
   });
-  $('op-edit-lyrics').addEventListener('click', () => { if (state.currentItem) lyricsSheet.open(state.currentItem); });
+  $('op-edit-lyrics').addEventListener('click', () => { if (state.currentItem) lyricsSheet.open(state.currentItem, state.currentStep); });
   const backgroundButton = window.BG_PICKER.liveButton($('bg-live'), { send });
   // The corner clock (clock.set: show / corner / size; key K toggles it).
   const clockPanel = window.CLOCK_PANEL.create($('clock-panel'), { t, el, onChange: (patch) => send('clock.set', patch) });

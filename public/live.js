@@ -519,7 +519,7 @@
       // "✎ Versuri": the song's text edited now (public/live-lyrics-edit.js); a pill while the
       // item carries its own text
       item.lyricsEdited ? el('span', { class: 'pill pill-edited', text: t('lyricsEdit.editedPill') }) : null,
-      arrangeable(item) ? el('button', { type: 'button', class: 'secondary edit-lyrics', id: 'edit-lyrics', 'data-icon': 'edit', 'aria-label': t('lyricsEdit.buttonLabel', { title: itemTitle(item) }), text: t('lyricsEdit.button'), onclick: () => lyricsSheet.open(item) }) : null);
+      arrangeable(item) ? el('button', { type: 'button', class: 'secondary edit-lyrics', id: 'edit-lyrics', 'data-icon': 'edit', 'aria-label': t('lyricsEdit.buttonLabel', { title: itemTitle(item) }), text: t('lyricsEdit.button'), onclick: () => lyricsSheet.open(item, viewPos() ? viewPos().step : null) }) : null);
 
     if (item.type !== 'song' || !item.songId) {
       box.replaceChildren(head, ...(item.type === 'song' ? [el('p', { class: 'muted', text: t('setlist.songDeletedHint') })] : textOf(item)));
@@ -647,7 +647,7 @@
 
   function arrange(item, goTo = null) {
     window.ARRANGE_SHEET.openForItem(item, {
-      goTo,
+      goTo, eventId, editLyrics: () => lyricsSheet.open(item),
       onApply: async (result) => {
         const out = await window.ARRANGE_SHEET.saveToEvent(state.event.id, item.id, result);
         if (out.error) return showMessage(out.error, true);

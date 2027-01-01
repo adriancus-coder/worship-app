@@ -5,7 +5,8 @@
 // text and the "Versuri modificate pentru acest eveniment" pill, the projector frame changes,
 // the library does not; then "Salvează în bibliotecă" changes the library song and the pill
 // goes; the operator console (EN 1024) has the same button and "Revino la textul din
-// bibliotecă" after an event-only save; unsaved changes are asked about on close.
+// bibliotecă" after an event-only save; unsaved changes are asked about on close; "Împarte în
+// două" keeps the position on the same words.
 
 const { layoutAudit, wait } = require('./harness');
 
@@ -83,5 +84,46 @@ module.exports = {
     await wait(200);
     check(/pentru totdeauna/.test(await itemSection()), '"Back to the library text": the library text again');
     await op.context().close();
+
+    const l2 = await signIn('leader', { width: 375, lang: 'ro' });
+    await l2.goto(`${app.url}/events/${E}/live?view=full`);
+    await l2.waitForSelector('#edit-lyrics');
+    // "Împarte în două": the second line starts the second part; in the library, the themes stay
+    await app.api(app.cookies.owner, 'PUT', `/api/songs/${songs.G}/themes`, { themes: ['Botez'] });
+    await app.command({ type: 'worship.goto', itemId: items[0], step: 1 });
+    await l2.waitForFunction(() => document.querySelector('.step-grid [aria-current]') && document.querySelectorAll('.step-grid li')[1].querySelector('[aria-current]'));
+    const before = await app.state();
+    const words = async () => { const s = await app.state(); const it = s.items.find((x) => x.id === s.worship.itemId); return { step: s.worship.step, line: it.arrangementResolved[s.worship.step].firstLine, codes: it.arrangementResolved.map((r) => r.code).join(' ') }; };
+    const was = await words();
+    await l2.click('#edit-lyrics');
+    await l2.waitForSelector('dialog.lyrics-sheet[open]');
+    await l2.waitForFunction(() => document.getElementById('ly-section-0-content').value.includes('totdeauna'));
+    await l2.click('.lyrics-sheet [data-action="split"][data-index="0"]');
+    const picker = await l2.evaluate(() => [...document.querySelectorAll('.split-line')].map((b) => b.textContent));
+    check(picker.length === 2 && /lumina mea/.test(picker[0]), 'the lines the second part can start with', picker);
+    const b = await layoutAudit(l2, 'dialog.lyrics-sheet');
+    check(!b.overflow && !b.small.length, 'the line picker 375: no overflow, targets >= 44 px', b);
+    if (process.env.SHOT_DIR) await l2.screenshot({ path: `${process.env.SHOT_DIR}/split-picker.png` });
+    await l2.click('.split-line');
+    check(await l2.evaluate(() => document.querySelectorAll('.lyrics-sheet .section-editor').length) === 3, 'two verses and the chorus');
+    if (process.env.SHOT_DIR) await l2.screenshot({ path: `${process.env.SHOT_DIR}/split-done.png` });
+    await l2.click('#lyrics-save-library');
+    await l2.waitForSelector('dialog.lyrics-sheet', { state: 'hidden' });
+    await l2.waitForFunction((n) => document.querySelectorAll('.step-grid li').length > n, was.codes.split(' ').length);
+    const now = await words();
+    check((await app.state()).version > before.version && now.line === was.line && now.step === was.step + 1, 'the position stays on the same words', { was, now });
+    const saved = (await app.api(app.cookies.owner, 'GET', `/api/songs/${songs.G}`)).body.song;
+    check(saved.sections.length === 3 && saved.themes.join() === 'Botez', 'the library has the split verse and keeps the themes', saved);
+    // any song of the list: "Aranjează" -> "Editează versurile"
+    await l2.click('.item-arrange');
+    await l2.waitForSelector('#arrange-lyrics');
+    const c = await layoutAudit(l2, 'dialog.arrange-sheet');
+    check(!c.overflow && !c.small.length, 'the arrange sheet with the lyrics button: no overflow', c);
+    if (process.env.SHOT_DIR) await l2.screenshot({ path: `${process.env.SHOT_DIR}/arrange.png` });
+    await l2.click('#arrange-lyrics');
+    await l2.waitForSelector('dialog.lyrics-sheet[open]');
+    await l2.click('#lyrics-cancel');
+    await l2.waitForSelector('dialog.lyrics-sheet', { state: 'hidden' });
+    await l2.context().close();
   },
 };

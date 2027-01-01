@@ -101,9 +101,10 @@
 
   // canSetKey: the "Original: <key> · Schimbă" row changes the library song's key.
   // goTo: the live pages' "Mergi la cântare" (tapping a song there opens this sheet).
+  // editLyrics: the live pages' "Editează versurile" (the sheet closes, the lyrics open).
   // transposable: false (the song page's "Cum se cântă") leaves out the key row; kicker: the
   // small line over the title (a text key).
-  function open({ title, song, codes, defaultCodes, transpose = 0, readOnly = false, canSetKey = false, goTo = null, onApply, transposable = true, kicker = null, chords = true }) {
+  function open({ title, song, codes, defaultCodes, transpose = 0, readOnly = false, canSetKey = false, goTo = null, editLyrics = null, onApply, transposable = true, kicker = null, chords = true }) {
     const { el } = window.PAGE;
     const { t } = window.I18N;
     const labels = SECTIONS.sectionLabels(song.sections, t);
@@ -151,6 +152,7 @@
         el('div', { class: 'form-actions' }, readOnly
           ? el('button', { type: 'button', class: 'secondary', id: 'arrange-cancel', onclick: close }, t('arrange.close'))
           : [
+            editLyrics ? el('button', { type: 'button', class: 'secondary', id: 'arrange-lyrics', 'data-icon': 'edit', onclick: () => { close(); editLyrics(); } }, t('lyricsEdit.fromArrange')) : null,
             goTo ? el('button', { type: 'button', class: 'secondary', id: 'arrange-goto', 'data-icon': 'jump', onclick: () => { close(); goTo(); } }, t('arrange.goTo')) : null,
             el('button', { type: 'button', class: 'secondary', id: 'arrange-cancel', onclick: close }, t('arrange.cancel')), apply])));
 
@@ -399,18 +401,26 @@
 
   // Opens the sheet for a song item of an event (its song from the library; codes and key
   // from the item). readOnly: the team's view. Resolves false when the song cannot load.
-  async function openForItem(item, { readOnly = false, chords = true, goTo = null, onApply } = {}) {
+  // eventId (the live pages): an item with its own text is arranged by that text's sections.
+  async function openForItem(item, { readOnly = false, chords = true, goTo = null, editLyrics = null, eventId = null, onApply } = {}) {
     const { api, canEdit } = window.PAGE;
     if (!item || item.type !== 'song' || !item.songId) return false;
     const [res, me] = await Promise.all([api(`/api/songs/${item.songId}`).catch(() => null), readOnly ? null : api('/api/auth/me').catch(() => null)]);
     if (!res || !res.ok) return false;
     const song = res.body.song;
+    let transpose = item.transpose || 0;
+    if (eventId && item.lyricsEdited) {
+      const own = await api(`/api/events/${eventId}/items/${item.id}/${readOnly ? 'song' : 'lyrics'}`).catch(() => null);
+      if (!own || !own.ok) return false;
+      song.sections = readOnly ? own.body.song.sections : own.body.sections;
+      if (readOnly) { song.song_key = own.body.song.key; transpose = 0; } // already in the event's key
+    }
     const defaults = SECTIONS.defaultArrangement(song);
     const codes = Array.isArray(item.arrangementCodes) ? item.arrangementCodes
       : (item.arrangementResolved || []).map((r) => r.code);
     open({
-      title: item.title || song.title, song, codes: codes.length ? codes : defaults, defaultCodes: defaults, transpose: item.transpose || 0,
-      readOnly, chords, goTo, onApply, canSetKey: Boolean(me && me.ok && canEdit(me.body)),
+      title: item.title || song.title, song, codes: codes.length ? codes : defaults, defaultCodes: defaults, transpose,
+      readOnly, chords, goTo, editLyrics, onApply, canSetKey: Boolean(me && me.ok && canEdit(me.body)),
     });
     return true;
   }
