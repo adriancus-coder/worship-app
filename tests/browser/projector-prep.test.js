@@ -59,7 +59,7 @@ module.exports = {
     // the video: prepare the clip; play stays off
     await op.waitForSelector('#video-panel .video-row button');
     await op.click('#video-panel .video-row button');
-    await op.waitForFunction(() => /se încarcă pe proiector la pornire/.test(document.getElementById('video-status-text').textContent), null, { timeout: 4000 });
+    await op.waitForFunction(() => /se încarcă pe proiector la pornire/.test((document.getElementById('video-status-text') || {}).textContent), null, { timeout: 4000 });
     check(await op.isDisabled('#video-toggle'), 'video prepared before the start: "Pregătit: se încarcă … la pornire", play still off');
     await wait(300);
     let st = await app.state();

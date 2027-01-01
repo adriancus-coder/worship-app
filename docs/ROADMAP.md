@@ -212,7 +212,8 @@ never implement a later stage early. Mockups: claude.ai design canvas
     (survives a reconnect / reload); closing with text asks first. (Before this, operator additions were proposals the
   leader accepted or refused; migration 014 turned pending ones into projector-only items.)
 - **Video:** from the app library (uploaded, size-limited), URL (direct mp4 preferred;
-  YouTube/Vimeo allowed), or a file picked once on the projector PC (e.g. USB stick).
+  YouTube/Vimeo allowed). (A file picked on the projector PC, e.g. a USB stick, was removed on
+  1 January 2027: Adrian, never used.)
   Selecting only *prepares* it; it plays only on "Pornește pe proiector".
 
 ## Projector screen

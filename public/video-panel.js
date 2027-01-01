@@ -1,19 +1,21 @@
 'use strict';
 
-// Video controls for the projector (the leader live page now; the operator console in
-// stage 6). Tabs Bibliotecă / URL / Stick USB to prepare a video, the prepared video's
-// status and progress, "De la început", volume, and one big "Pornește pe proiector" /
-// "Pauză" button. Preparing never changes what the projector shows.
+// Video controls for the projector (the live page and the operator console). The panel, behind
+// "⋯" (public/projector-settings.js), has Bibliotecă / URL to prepare a video; the bar, in view
+// only while a video is prepared, plays it: title, status and progress, "Pornește" / "Pauză",
+// "De la început", "Oprește" (or, when it is not playing, "Scoate video-ul") and the volume.
+// Preparing never changes what the projector shows.
 //
-//   const panel = VIDEO_PANEL.create(container, { send, api, t, el, canAddUrl });
+//   const panel = VIDEO_PANEL.create(container, { bar, send, api, t, el, canAddUrl, onPrepared });
 //   panel.setSetlist(items); panel.update(liveSnapshot); panel.status(videoStatus);
 //   panel.setScreens(count); panel.setLocked(locked);
-// canAddUrl: false hides the URL tab (it adds to the media library: owner / leader only).
+// canAddUrl: false leaves only the library (a URL adds to the media library: owner / leader).
 // setLocked(true) disables every control (the operator console while worship has the projector).
-// send(type, extra) sends a live command; api(url, options) is PAGE.api.
+// send(type, extra) sends a live command; api(url, options) is PAGE.api; onPrepared(): a video
+// was prepared from this panel.
 
 (function () {
-  const TABS = ['library', 'url', 'usb'];
+  const TABS = ['library', 'url'];
 
   function time(seconds) {
     if (!Number.isFinite(seconds)) return '–:––';
@@ -21,7 +23,7 @@
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  function create(container, { send, api, t, el, canAddUrl = true }) {
+  function create(container, { bar, send, api, t, el, canAddUrl = true, onPrepared = () => {} }) {
     const tabNames = canAddUrl ? TABS : TABS.filter((tab) => tab !== 'url');
     const state = { tab: 'library', media: [], items: [], snap: null, statuses: new Map(), status: null, screens: 0, message: '', locked: false };
 
@@ -33,8 +35,10 @@
       return all.find((s) => s.error === 'autoplay') || all.find((s) => s.error === 'load')
         || all.reduce((a, b) => (b.position > a.position ? b : a));
     }
-    const root = el('section', { class: 'video-panel', 'aria-labelledby': 'video-heading' });
+    const root = el('section', { class: 'video-panel', 'aria-label': t('video.heading') });
     container.replaceChildren(root);
+    bar.classList.add('video-bar');
+    bar.setAttribute('role', 'group');
 
     async function loadMedia() {
       const res = await api('/api/media');
@@ -44,7 +48,6 @@
 
     function preparedTitle(video) {
       if (!video || video.state === 'none') return '';
-      if (video.local) return video.localName || t('video.localWaitingName');
       if (video.mediaId) {
         const found = state.media.find((m) => m.id === video.mediaId);
         return found ? found.title : t('video.untitled');
@@ -61,12 +64,16 @@
       if (!state.screens) return t('video.noScreens');
       if (status && status.error === 'autoplay' && video.state === 'playing') return t('video.autoplayBlocked');
       if (status && status.error === 'load') return t('video.loadError');
-      if (video.local && !video.localName) return t('video.localWaiting');
       return t(`video.state.${video.state}`);
     }
 
+    async function prepare(extra) {
+      const reply = await send('video.prepare', extra);
+      if (reply && reply.ok) onPrepared();
+    }
+
     function prepareButton(label, extra) {
-      return el('button', { type: 'button', class: 'secondary', 'data-icon': 'import', text: t('video.prepare'), 'aria-label': t('video.prepareLabel', { title: label }), onclick: () => send('video.prepare', extra) });
+      return el('button', { type: 'button', class: 'secondary', 'data-icon': 'import', text: t('video.prepare'), 'aria-label': t('video.prepareLabel', { title: label }), onclick: () => prepare(extra) });
     }
 
     function tabPanel() {
@@ -82,33 +89,28 @@
         ];
         return rows.length ? el('ul', { class: 'video-list' }, rows) : el('p', { class: 'muted', text: t('video.libraryEmpty') });
       }
-      if (state.tab === 'url') {
-        const title = el('input', { type: 'text', id: 'video-url-title', maxlength: '120', placeholder: t('media.titleLabel') });
-        const url = el('input', { type: 'url', id: 'video-url', maxlength: '500', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://…' });
-        const form = el('form', {
-          class: 'video-url-form',
-          novalidate: true,
-          onsubmit: async (event) => {
-            event.preventDefault();
-            const res = await api('/api/media/url', { method: 'POST', body: { title: title.value || url.value, url: url.value } });
-            if (!res.ok) {
-              state.message = res.body.error || t('common.networkError');
-              render();
-              return;
-            }
-            state.media = [...state.media, res.body.media];
-            state.message = '';
-            send('video.prepare', { mediaId: res.body.media.id });
-          },
+      const title = el('input', { type: 'text', id: 'video-url-title', maxlength: '120', placeholder: t('media.titleLabel') });
+      const url = el('input', { type: 'url', id: 'video-url', maxlength: '500', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://…' });
+      const form = el('form', {
+        class: 'video-url-form',
+        novalidate: true,
+        onsubmit: async (event) => {
+          event.preventDefault();
+          const res = await api('/api/media/url', { method: 'POST', body: { title: title.value || url.value, url: url.value } });
+          if (!res.ok) {
+            state.message = res.body.error || t('common.networkError');
+            render();
+            return;
+          }
+          state.media = [...state.media, res.body.media];
+          state.message = '';
+          prepare({ mediaId: res.body.media.id });
         },
-        el('label', { for: 'video-url', class: 'sr-only', text: t('media.urlLabel') }), url,
-        el('label', { for: 'video-url-title', class: 'sr-only', text: t('media.titleLabel') }), title,
-        el('button', { type: 'submit', class: 'secondary', 'data-icon': 'import', text: t('video.prepare') }));
-        return el('div', null, el('p', { class: 'hint', text: t('media.urlHint') }), form);
-      }
-      return el('div', null,
-        el('p', { class: 'hint', text: t('video.usbHint') }),
-        el('button', { type: 'button', class: 'secondary', 'data-icon': 'import', text: t('video.usbPrepare'), onclick: () => send('video.prepare', { local: true }) }));
+      },
+      el('label', { for: 'video-url', class: 'sr-only', text: t('media.urlLabel') }), url,
+      el('label', { for: 'video-url-title', class: 'sr-only', text: t('media.titleLabel') }), title,
+      el('button', { type: 'submit', class: 'secondary', 'data-icon': 'import', text: t('video.prepare') }));
+      return el('div', null, el('p', { class: 'hint', text: t('media.urlHint') }), form);
     }
 
     // Progress and status text only (status reports arrive every second; the rest of the
@@ -116,33 +118,36 @@
     function refreshStatus() {
       const snap = state.snap;
       const video = snap ? snap.video : null;
-      const text = root.querySelector('#video-status-text');
+      const text = bar.querySelector('#video-status-text');
       if (text) text.textContent = statusText(video, Boolean(snap) && snap.status === 'live', Boolean(snap) && snap.status === 'planned');
-      const bar = root.querySelector('.video-progress progress');
-      const label = root.querySelector('.video-time');
-      if (!bar || !label || !video) return;
+      const progress = bar.querySelector('progress');
+      const label = bar.querySelector('.video-time');
+      if (!progress || !label || !video) return;
       const playing = video.state === 'playing' && snap.projector.source === 'video';
       const position = playing && state.status ? state.status.position : video.position;
       const duration = state.status ? state.status.duration : null;
-      bar.max = String(duration || 1);
-      bar.value = String(Math.min(position || 0, duration || 1));
+      progress.max = String(duration || 1);
+      progress.value = String(Math.min(position || 0, duration || 1));
       label.textContent = `${time(position)} / ${time(duration)}`;
     }
 
+    // Keeps the keyboard focus on a control that is drawn again.
+    function redraw(host, nodes) {
+      const focusedId = host.contains(document.activeElement) ? document.activeElement.id : null;
+      host.replaceChildren(...nodes.filter(Boolean)); // a null would be inserted as the text "null"
+      if (state.locked) {
+        for (const control of host.querySelectorAll('button:not([role="tab"]), input, select')) control.disabled = true;
+      }
+      const again = focusedId && host.querySelector(`#${focusedId}`);
+      if (again && !again.disabled) again.focus();
+    }
+
     function render() {
-      const focusedId = root.contains(document.activeElement) ? document.activeElement.id : null;
       const snap = state.snap;
       const live = Boolean(snap) && snap.status === 'live';
       // planned: a video can be chosen (and its volume set) before the start; it plays only live
       const planned = Boolean(snap) && snap.status === 'planned';
-      const video = snap ? snap.video : null;
-      const loaded = video && video.state !== 'none';
-      const playing = loaded && video.state === 'playing' && snap.projector.source === 'video';
-      const status = state.status;
-      const position = playing && status ? status.position : (video ? video.position : 0);
-      const duration = status ? status.duration : null;
-
-      const tabs = el('div', { class: 'video-tabs', role: 'tablist', 'aria-label': t('video.tabsLabel') },
+      const tabs = tabNames.length < 2 ? null : el('div', { class: 'video-tabs', role: 'tablist', 'aria-label': t('video.tabsLabel') },
         tabNames.map((tab) => el('button', {
           type: 'button',
           role: 'tab',
@@ -156,44 +161,59 @@
             render();
           },
         })));
-
-      root.replaceChildren(...[
-        el('h3', { id: 'video-heading', text: t('video.heading') }),
+      root.setAttribute('aria-label', t('video.heading'));
+      redraw(root, [
         tabs,
-        el('div', { id: 'video-tab-panel', role: 'tabpanel', 'aria-labelledby': `video-tab-${state.tab}`, class: 'video-tab-panel' }, live || planned ? tabPanel() : el('p', { class: 'muted', text: t('video.notLive') })),
+        el('div', { id: 'video-tab-panel', class: 'video-tab-panel', ...(tabs ? { role: 'tabpanel', 'aria-labelledby': `video-tab-${state.tab}` } : {}) }, live || planned ? tabPanel() : el('p', { class: 'muted', text: t('video.notLive') })),
         state.message ? el('p', { class: 'message error', role: 'alert', text: state.message }) : null,
-        el('div', { class: `video-status${loaded ? ' loaded' : ''}` },
-          loaded ? el('p', { class: 'video-status-title', text: preparedTitle(video) }) : null,
-          el('p', { class: 'video-status-text', id: 'video-status-text', role: 'status', 'aria-live': 'polite', text: statusText(video, live, planned) }),
-          loaded ? el('div', { class: 'video-progress' },
-            el('progress', { max: String(duration || 1), value: String(Math.min(position || 0, duration || 1)), 'aria-label': t('video.progress') }),
-            el('span', { class: 'video-time', text: `${time(position)} / ${time(duration)}` })) : null),
-        el('button', {
-          type: 'button',
-          id: 'video-toggle',
-          class: `video-toggle${playing ? ' playing' : ''}`,
-          'data-icon': playing ? 'pause' : 'play',
-          disabled: !live || !loaded || (video.local && !video.localName),
-          text: playing ? t('video.pause') : t('video.play'),
-          onclick: () => send(playing ? 'video.pause' : 'video.play'),
-        }),
+      ]);
+      renderBar(live, planned);
+    }
+
+    function renderBar(live, planned) {
+      const snap = state.snap;
+      const video = snap ? snap.video : null;
+      const loaded = Boolean(video) && video.state !== 'none' && (live || planned);
+      bar.hidden = !loaded;
+      if (!loaded) {
+        bar.replaceChildren();
+        return;
+      }
+      const playing = video.state === 'playing' && snap.projector.source === 'video';
+      const status = state.status;
+      const position = playing && status ? status.position : video.position;
+      const duration = status ? status.duration : null;
+      const running = video.state === 'playing' || video.state === 'paused';
+      const tool = (id, icon, label, command) => el('button', { type: 'button', class: 'secondary video-tool', id, 'data-icon': icon, 'aria-label': label, title: label, onclick: () => send(command) });
+      const restart = tool('video-restart', 'restart', t('video.restart'), 'video.restart');
+      restart.disabled = !live;
+      bar.setAttribute('aria-label', t('video.heading'));
+      redraw(bar, [
+        el('p', { class: 'video-status-title', text: preparedTitle(video) }),
+        el('p', { class: 'video-status-text', id: 'video-status-text', role: 'status', 'aria-live': 'polite', text: statusText(video, live, planned) }),
+        live ? el('div', { class: 'video-progress' },
+          el('progress', { max: String(duration || 1), value: String(Math.min(position || 0, duration || 1)), 'aria-label': t('video.progress') }),
+          el('span', { class: 'video-time', text: `${time(position)} / ${time(duration)}` })) : null,
         el('div', { class: 'video-tools' },
-          el('button', { type: 'button', class: 'secondary', id: 'video-restart', 'data-icon': 'restart', disabled: !live || !loaded, text: t('video.restart'), onclick: () => send('video.restart') }),
-          el('button', { type: 'button', class: 'secondary', id: 'video-stop', 'data-icon': 'stop', disabled: !live || !loaded, text: t('video.stop'), onclick: () => send('video.stop') }),
+          el('button', {
+            type: 'button',
+            id: 'video-toggle',
+            class: 'secondary video-toggle',
+            'data-icon': playing ? 'pause' : 'play',
+            'aria-label': playing ? t('video.pause') : t('video.play'),
+            disabled: !live,
+            text: playing ? t('video.pause') : t('video.playShort'),
+            onclick: () => send(playing ? 'video.pause' : 'video.play'),
+          }),
+          restart,
+          running ? tool('video-stop', 'stop', t('video.stop'), 'video.stop') : tool('video-clear', 'close', t('video.clear'), 'video.clear'),
           el('label', { class: 'video-volume' },
-            el('span', { text: t('video.volume') }),
+            el('span', { class: 'sr-only', text: t('video.volume') }),
             el('input', {
-              type: 'range', id: 'video-volume', min: '0', max: '1', step: '0.05', value: String(video ? video.volume : 1), disabled: !live && !planned,
+              type: 'range', id: 'video-volume', min: '0', max: '1', step: '0.05', value: String(video.volume), title: t('video.volume'),
               onchange: (event) => send('video.volume', { volume: Number(event.target.value) }),
             }))),
-      ].filter(Boolean)); // a null would be inserted as the text "null"
-      if (state.locked) {
-        for (const control of root.querySelectorAll('button:not([role="tab"]), input, select')) control.disabled = true;
-      }
-      if (focusedId) {
-        const again = root.querySelector(`#${focusedId}`);
-        if (again && !again.disabled) again.focus();
-      }
+      ]);
     }
 
     loadMedia().catch(() => {});

@@ -58,6 +58,10 @@ The same on every page: Acasă opens with the songs; Biblioteca and Media with t
 forms behind "Adaugă"); live and the console have one row on top. An explanation is behind the
 "i" by its heading (`data-info-tip`), not a paragraph. Never say twice what a button says.
 
+The projector column (the console, live) has the preview, the sources and, while a video is
+prepared, its bar; everything chosen rarely (screens, background, clock, key, video, translation)
+is a row behind the "⋯" next to "Proiector" (`public/projector-settings.js`).
+
 Phone first. On phones, live and the console put the strip and the words (or the list) first;
 who has the projector, the screens and "Încheie evenimentul" come after them.
 

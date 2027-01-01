@@ -361,8 +361,8 @@
     const video = live() ? state.snap.video : null;
     for (const button of document.querySelectorAll('[data-source]')) {
       button.setAttribute('aria-pressed', String(live() && button.dataset.source === source));
-      // Video plays the prepared video (it is chosen in the video panel below).
-      const noVideo = button.dataset.source === 'video' && !(video && video.state !== 'none' && !(video.local && !video.localName));
+      // Video plays the prepared video (it is chosen behind the "⋯").
+      const noVideo = button.dataset.source === 'video' && !(video && video.state !== 'none');
       button.disabled = !enabled || noVideo;
     }
   }
@@ -419,6 +419,8 @@
   const preview = window.PROJECTOR_RENDER.create($('projector-preview'), { videoPlaceholder: true, guide: true });
   const videoPanel = window.VIDEO_PANEL.create($('video-panel'), {
     send, api, t, el,
+    bar: $('video-bar'),
+    onPrepared: () => projectorSettings.close(), // its bar is in view
     canAddUrl: false, // adding to the media library: owner / leader, on /media
   });
   window.PROJECTOR_WINDOW.setup({ button: $('open-projector'), hint: $('projector-permission'), message: $('projector-message'), api, t });
@@ -426,7 +428,7 @@
   const screenPicker = window.SCREEN_PICKER.create($('screen-picker'), { send, t, el });
   // "Ecrane de traducere": the screens fixed on the translation, their language picked live.
   const translationScreens = window.TRANSLATION_SCREENS.create($('translation-screens'), { t, el, api, canManage: () => Boolean(state.me && window.PAGE.can(state.me, 'screens')) });
-  const projectorSettings = window.PROJECTOR_SETTINGS.mount($('projector-settings'), { t, el });
+  const projectorSettings = window.PROJECTOR_SETTINGS.mount($('projector-settings'), { button: $('projector-settings-button'), note: $('projector-note'), t, el });
   const modes = window.LIVE_MODES.controls($('mode-controls'), { send, t, el, positionLabel });
   window.SHELL.me.then((me) => { if (me) modes.setMe(me.user); state.me = me; translationScreens.refresh(); }); // the handover flow depends on who this page is
   // "✎ Versuri": the song on screen edited now, for this event or for the library (the
@@ -461,7 +463,7 @@
   window.PROPOSALS_UI.roles($('proposals'), { eventId, live: () => Boolean(state.snap && state.snap.status === 'live'), position: 'afterCurrent', onCount: (n) => { $('op-add-count').textContent = n ? String(n) : ''; } });
   // The bridge to Sanctuary Voice (stage 8): connect a code, the two switches, revoke,
   // and the "Traducere · <limbă>" projector sources. Additive; hidden features until connected.
-  const bridgePanel = window.BRIDGE_PANEL.create($('bridge-panel'), { api, eventId, sendCommand: send, sourcesContainer: $('op-translation-sources') });
+  const bridgePanel = window.BRIDGE_PANEL.create($('bridge-panel'), { api, eventId, sendCommand: send, sourcesContainer: $('op-translation-sources'), onStatus: (on) => projectorSettings.setTranslation(on) });
   bridgePanel.load();
 
   // A song proposal while live: the toast's actions decide it through the API (routes/proposals.js).
@@ -484,6 +486,7 @@
       state.logoUrl = reply.logoUrl || null;
       videoPanel.setScreens(reply.screens);
       screenPicker.setScreens(reply.screenList || []);
+      projectorSettings.setScreens(reply.screenList || []);
       translationScreens.set(reply.screenList || [], reply.translation);
       if (reply.videoStatus && reply.videoStatus.length) videoPanel.status(reply.videoStatus);
       if (state.event && state.snap) render();
@@ -663,7 +666,7 @@
     state.client.socket.on('projector:screens', ({ count, screens, translation }) => {
       state.screens = count;
       videoPanel.setScreens(count);
-      if (screens) { screenPicker.setScreens(screens); translationScreens.set(screens, translation); }
+      if (screens) { screenPicker.setScreens(screens); projectorSettings.setScreens(screens); translationScreens.set(screens, translation); }
       if (state.event) renderHead();
     });
     state.client.socket.on('projector:video-status', (status) => videoPanel.status(status));

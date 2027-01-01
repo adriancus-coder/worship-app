@@ -2,8 +2,8 @@
 
 // Video on the projector: prepare from the library (the screen keeps showing lyrics), play
 // (the screen plays within a second, the leader panel shows the time), pause, restart,
-// volume, the end (the screen goes black, never back to lyrics on its own), stop; a file
-// chosen on the projector PC; a YouTube link prepared as an iframe; a projector whose
+// volume, the end (the screen goes black, never back to lyrics on its own), stop, removed
+// again; a YouTube link prepared as an iframe; a projector whose
 // browser needs a click before sound says so on the leader panel.
 
 const fs = require('fs');
@@ -43,10 +43,13 @@ module.exports = {
       return { text: document.querySelector('#output .projector-stage').innerText, visible: document.getElementById('video-layer').classList.contains('visible'),
         video: v ? { paused: v.paused, t: v.currentTime, volume: v.volume, src: v.src.slice(0, 5) } : null, iframe: f ? f.src : null };
     });
+    // Preparing closes the "⋯" (the bar is in view then): open it for the next one.
+    const openTools = async () => { if (await lp.isHidden('#projector-settings')) await lp.click('#projector-settings-button'); };
     const status = () => lp.textContent('#video-status-text');
 
     await lp.click('#video-panel .video-row:has-text("Clip anunț") button');
     await lp.waitForTimeout(800);
+    check(await lp.isHidden('#projector-settings') && await lp.isVisible('#video-toggle'), 'prepared: the "⋯" closes, the bar is in view');
     let s = await screen();
     check(!s.visible && /Ne ridici/.test(s.text), 'prepared: the screen still shows the lyrics', s);
     const t0 = Date.now();
@@ -69,33 +72,32 @@ module.exports = {
     s = await screen();
     check(ended && s.text === '', 'the end: the screen goes black, not back to the lyrics', s.text);
     check(await lp.$eval('[data-source="black"]', (b) => b.getAttribute('aria-pressed') === 'true'), 'the leader sees "Ecran negru" selected');
+    await lp.click('#video-toggle'); // once more, and stopped while it plays
     await lp.click('#video-stop');
+    await lp.waitForSelector('#video-clear');
 
-    // A file chosen on the projector PC
-    await lp.click('#video-tab-usb');
-    await lp.click('#video-panel button:has-text("Pregătește un fișier")');
-    await sp.waitForSelector('.local-picker:not([hidden])', { timeout: 4000 });
-    await sp.setInputFiles('.local-picker input[type=file]', path.join(FIXTURES, 'clip.webm'));
-    const chosen = await lp.waitForFunction(() => /clip\.webm/.test((document.querySelector('.video-status-title') || {}).textContent || ''), null, { timeout: 4000 }).then(() => true, () => false);
-    check(chosen, 'a file chosen on the projector PC shows on the leader panel');
-    await lp.click('#video-toggle');
-    check(await sp.waitForFunction(() => { const v = document.querySelector('#video-layer video'); return v && !v.paused && v.src.startsWith('blob:'); }, null, { timeout: 5000 }).then(() => true, () => false), 'it plays from the local file');
-    await lp.click('#video-stop');
-    await lp.waitForTimeout(400);
+    // Not playing: "Scoate video-ul" takes the bar away and unloads the screen
+    check(await lp.isVisible('#video-clear') && await lp.isHidden('#video-stop'), 'stopped: "Scoate video-ul" instead of "Oprește"');
+    await lp.click('#video-clear');
+    await lp.waitForSelector('#video-bar', { state: 'hidden' });
+    check((await screen()).video === null, 'removed: no bar, nothing loaded on the screen');
+    check(await lp.$$eval('.video-tab', (l) => l.map((b) => b.id).join(' ')) === 'video-tab-library video-tab-url', 'no "Stick USB" tab');
 
     // YouTube: an iframe (no network needed to check it is prepared)
-    await lp.click('#video-tab-library');
+    await openTools();
     await lp.click('#video-panel .video-row:has-text("Clip YouTube") button');
     await lp.waitForTimeout(800);
     check(/youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/.test((await screen()).iframe || ''), 'a YouTube link is prepared as a youtube-nocookie iframe', (await screen()).iframe);
     await lp.click('[data-source="content"]');
     check(csp.length === 0, 'no Content Security Policy violations on the screen', csp);
-    const a = await layoutAudit(lp, '#video-panel');
+    await openTools();
+    const a = await layoutAudit(lp, '.projector-panel');
     check(!a.overflow && !a.small.length, 'video panel: no overflow, targets >= 44 px', a);
 
     // A projector that needs a click before playing sound
     await sp.close();
     await lp.waitForTimeout(500);
+    await openTools();
     await lp.click('#video-panel .video-row:has-text("Clip anunț") button');
     const strict = await pairScreen(app, browser, 'Proiector 2', () => {
       const play = HTMLMediaElement.prototype.play;
