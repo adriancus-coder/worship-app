@@ -49,11 +49,15 @@ session and are not touched by any of this.
 - **The browser that comes back without our cookie** (LOGIN-FIRST-TRY). On iPhone / iPad the
   app on the home screen opens cont.* in a Safari view with its own cookies, and
   `/auth/callback` arrives there. `/login` in that app starts with `/auth/login?app=1`; the
-  server then finishes the sign-in, gives the Safari view no session and shows a 6-digit code
-  (`/auth/app-code#…`, 10 minutes, 5 tries). The app sends the typed code with its own
-  pending cookie (`POST /auth/app-code`) and gets the session. The code is typed on purpose:
-  a mere "Continue" would let someone start a sign-in, send the link to another person and
-  receive that person's session. In every other case (cookie expired after an hour, server
+  server then finishes the sign-in, gives the Safari view no session and shows "close this
+  window" (`/auth/app-done`). The app keeps asking with its own pending cookie
+  (`POST /auth/app-claim`) and gets the session once. There is no code to type (Adrian's
+  choice). Because someone could send the address of a sign-in they started to another
+  person, the app's sign-in always asks the person to sign in anew (`prompt=login`, and the
+  ID token's `auth_time` is checked, since the address can be edited): a link opened while
+  signed in gives nothing away. A person who follows such a link AND signs in on the account
+  page would still give that other device their session; the last page offers to sign out,
+  which ends it. In every other case (cookie expired after an hour, server
   restarted meanwhile) the callback starts the sign-in once more by itself
   (`/auth/login?again=1`), which asks nothing because the account session exists; a second
   miss says that the browser keeps no cookies.

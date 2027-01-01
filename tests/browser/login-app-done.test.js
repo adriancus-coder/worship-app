@@ -2,14 +2,14 @@
 
 // LOGIN-FIRST-TRY, in a page: the app on an iPhone's home screen (navigator.standalone) and the
 // Safari view are two browser contexts, so they share no cookies, as on iOS. The sign-in ends
-// in the view with a code; typed in the app, it signs the app in. Also the notices on /login.
+// in the view, and the app, which waits, goes on by itself. Also the notices on /login.
 // SHOTS=<dir> keeps screenshots.
 
 const path = require('path');
 const { freePort, startTestProvider } = require('../support/account-provider');
 
 module.exports = {
-  name: 'login-app-code',
+  name: 'login-app-done',
   timeout: 120000,
   app: { env: {} },
   async run({ app, browser, check, errors }) {
@@ -40,7 +40,7 @@ module.exports = {
       const home = await open(true);
       const view = await open(false);
       await home.goto(`${app.url}/login`);
-      check(await home.locator('#app-code-form').isHidden(), 'no code field before it is needed');
+      check(await home.locator('#app-waiting').isHidden(), 'nothing extra before it is needed');
       // iOS: the tap leaves the app's page where it is and the address opens in the view
       let to = null;
       await home.route('**/auth/login?app=1', async (route) => {
@@ -48,23 +48,21 @@ module.exports = {
         await route.fulfill({ status: 204 });
       });
       await home.click('#account-button');
-      await home.waitForSelector('#app-code-form:not([hidden])');
+      await home.waitForSelector('#app-waiting:not([hidden])');
+      await shot(home, '2-aplicatia-asteapta');
       await view.goto(to);
-      check(new URL(view.url()).pathname === '/auth/app-code', 'the view ends on the code page', view.url());
-      const code = await view.locator('#code').textContent();
-      check(/^\d{3} \d{3}$/.test(code), 'the code is shown in two groups', code);
-      await shot(view, '1-cod-in-fereastra');
-      await home.fill('#app-code-form input', '12');
-      await home.click('#app-code-form button');
-      await home.waitForFunction(() => document.getElementById('app-code-message').textContent !== '');
-      check((await home.locator('#app-code-message').textContent()).startsWith('Codul nu este corect'), 'a wrong code says so');
-      await home.reload(); // iOS started the app again
-      await home.waitForSelector('#app-code-form:not([hidden])');
-      await home.fill('#app-code-form input', code);
-      await shot(home, '2-cod-in-aplicatie');
-      await home.click('#app-code-form button');
+      check(new URL(view.url()).pathname === '/auth/app-done', 'the view says to close it', view.url());
+      await shot(view, '1-inchide-fereastra');
       await home.waitForURL(`${app.url}/app`);
-      check(true, 'the typed code signs the app in');
+      check(true, 'the app goes on by itself');
+      // iOS started the app again while the view was open: the sign-in is taken at the start
+      const again = await open(true);
+      await again.goto(`${app.url}/login`);
+      to = (await again.context().request.get(`${app.url}/auth/login?app=1`, { maxRedirects: 0 })).headers().location;
+      await view.goto(to);
+      await again.reload();
+      await again.waitForURL(`${app.url}/app`);
+      check(true, 'also after the app was started again');
 
       const plain = await open(false);
       for (const [notice, minutes] of [['expired', false], ['failed', false], ['cancelled', false], ['unreachable', true]]) {
