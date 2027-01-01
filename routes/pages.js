@@ -2,11 +2,12 @@
 
 const express = require('express');
 const { can } = require('../lib/roles');
+const { signInFeatures } = require('../lib/sign-in-features');
 const { isGuest, guestPageHidden } = require('../lib/guest');
 
 // Library, media and screens pages: owner and leader.
 
-function createPagesRouter({ db, auth, sendPage }) {
+function createPagesRouter({ db, auth, config, email, sendPage }) {
   const router = express.Router();
   const selectAnyAdmin = db.prepare('SELECT 1 FROM admins LIMIT 1');
   const hasAdmin = () => selectAnyAdmin.get() !== undefined;
@@ -25,7 +26,7 @@ function createPagesRouter({ db, auth, sendPage }) {
   router.get('/login', noStore, (req, res) => {
     if (!hasAdmin()) return res.redirect('/setup');
     if (auth.getSession(req)) return res.redirect('/app');
-    sendPage(req, res, 'login');
+    sendPage(req, res, 'login', { features: signInFeatures({ config, email }) });
   });
 
 

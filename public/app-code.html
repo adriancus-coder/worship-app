@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="{{LANG}}" data-app-name="{{APP_NAME}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15193a">
+  <title data-i18n="account.appCode.pageTitle">{{APP_NAME}}</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- The sign-in of the app on an iPhone's home screen ended in this Safari view
+       (routes/account.js): the code to type in the app. It comes after "#" in the address. -->
+  <header class="topbar">
+    <div class="lang-switch" role="group" aria-label="Limbă / Language">
+      <button type="button" data-lang="ro" lang="ro" aria-pressed="false">RO</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+  <main>
+    <h1 data-i18n="account.appCode.heading"></h1>
+    <div id="with-code" hidden>
+      <p data-i18n="account.appCode.intro"></p>
+      <p class="app-code" id="code"></p>
+      <p class="muted" data-i18n="account.appCode.once"></p>
+    </div>
+    <p id="no-code" role="alert" hidden data-i18n="account.appCode.missing"></p>
+    <div class="no-access-actions">
+      <a class="button secondary" href="/auth/login" data-icon="login" data-i18n="account.appCode.stay"></a>
+    </div>
+  </main>
+  <script src="/i18n.js"></script>
+  <script src="/app-code.js"></script>
+</body>
+</html>

@@ -13,6 +13,9 @@ const { AccountUnreachableError } = require('../lib/account/sso');
 //
 //   GET  /auth/login               -> the account service (code flow with PKCE)
 //   GET  /auth/callback            <- back from it: the person signs in here
+//   GET  /auth/app-code            the code page: type it in the installed app (see below)
+//   GET  /auth/app-code/waiting    does this browser wait for such a code?
+//   POST /auth/app-code            <- the installed app: the code typed, the person signs in
 //   GET  /auth/no-access           the "no access" page (no app, no verified email, church
 //                                  not listed or unknown here, deactivated)
 //   GET  /auth/switch              -> sign out at the account service, to use another account
@@ -23,9 +26,24 @@ const { AccountUnreachableError } = require('../lib/account/sso');
 // ACCOUNT_ISSUER / ACCOUNT_CLIENT_ID / ACCOUNT_CLIENT_SECRET are unset. A technical failure
 // goes back to /login?account=<notice>, where the page says what happened and offers
 // today's sign-in while LOCAL_SIGNIN is on.
+//
+// The browser that comes back may not be the one that left (LOGIN-FIRST-TRY). On iPhone and
+// iPad the installed app opens cont.* in a Safari view with its own cookies, and the callback
+// arrives there without our cookie. Then:
+//   - started in the installed app (/auth/login?app=1): the sign-in is finished here, no
+//     session is given to the Safari view, and the page shows a one-time code. The app takes
+//     the session with that code AND its own cookie. The code is typed, not just confirmed,
+//     so that nobody can start a sign-in, send the link to someone and get their session.
+//   - otherwise (cookie expired, server restarted): the sign-in starts once more by itself.
+//     The account session exists by now, so nothing is asked. A second miss (the state
+//     carries AGAIN) means this browser keeps no cookies: "expired", never a loop.
 
 const PENDING_COOKIE = 'wa_account_login';
-const PENDING_TTL_MS = 10 * 60 * 1000;
+// As long as the account service keeps a started sign-in open (its Interaction ttl).
+const PENDING_TTL_MS = 60 * 60 * 1000;
+const AGAIN = 'again.';
+const CODE_TTL_MS = 10 * 60 * 1000;
+const CODE_TRIES = 5;
 const PENDING_MAX = 2000;
 const PENDING_ID_RE = /^[0-9a-f]{48}$/;
 const NOTICES = new Set(['unreachable', 'failed', 'expired', 'cancelled']);
@@ -55,12 +73,26 @@ function createAccountRouter({ db, auth, config, logger, live, sso, sessions, me
     pending.set(id, { value, expires: now + PENDING_TTL_MS });
     return id;
   }
-  function takePending(req) {
+  function pendingEntry(req) {
     const id = parseCookies(req.headers.cookie)[PENDING_COOKIE];
     if (!id || !PENDING_ID_RE.test(id)) return null;
     const entry = pending.get(id);
-    pending.delete(id);
-    return entry && entry.expires > Date.now() ? entry.value : null;
+    return entry && entry.expires > Date.now() ? { id, entry } : null;
+  }
+  // Only the sign-in this answer belongs to: the browser may hold the cookie of another one.
+  function takePending(req) {
+    const found = pendingEntry(req);
+    if (!found || found.entry.code || found.entry.value.state !== req.query.state) return null;
+    pending.delete(found.id);
+    return found.entry.value;
+  }
+  // A sign-in started in an installed app, whose answer arrived in another browser.
+  function appPending(state) {
+    if (typeof state !== 'string') return null;
+    for (const entry of pending.values()) {
+      if (entry.value.app && !entry.taken && entry.expires > Date.now() && entry.value.state === state) return entry;
+    }
+    return null;
   }
   const cookieOptions = () => ({ httpOnly: true, sameSite: 'lax', secure: config.IS_PRODUCTION, path: '/auth' });
 
@@ -74,7 +106,10 @@ function createAccountRouter({ db, auth, config, logger, live, sso, sessions, me
 
   router.get('/auth/login', noStore, asyncRoute(async (req, res) => {
     try {
-      const { url, pending: value } = await sso.start({ redirectUri: `${baseUrl(req)}/auth/callback`, next: safeNext(req.query.next) });
+      const { url, pending: value } = await sso.start({
+        redirectUri: `${baseUrl(req)}/auth/callback`, next: safeNext(req.query.next), mark: req.query.again === '1' ? AGAIN : '',
+      });
+      value.app = req.query.app === '1';
       res.cookie(PENDING_COOKIE, keepPending(value), { ...cookieOptions(), maxAge: PENDING_TTL_MS });
       res.redirect(url);
     } catch (err) {
@@ -83,25 +118,20 @@ function createAccountRouter({ db, auth, config, logger, live, sso, sessions, me
     }
   }));
 
-  router.get('/auth/callback', noStore, asyncRoute(async (req, res) => {
-    const value = takePending(req);
-    res.clearCookie(PENDING_COOKIE, cookieOptions());
-    if (!value) return toLogin(res, 'expired');
-    if (typeof req.query.error === 'string') return toLogin(res, 'cancelled');
-    let identity;
+  // The code exchange -> the identity, or null when it failed (the answer is sent then).
+  async function exchange(req, res, value) {
     try {
-      identity = await sso.finish(new URL(req.originalUrl, value.redirectUri), value);
+      return await sso.finish(new URL(req.originalUrl, value.redirectUri), value);
     } catch (err) {
       // Never the query or the tokens in the log: only what kind of failure it was.
       logger.warn(`Account sign-in: the code exchange failed (${err instanceof AccountUnreachableError ? 'account service unreachable' : err.name})`);
-      return toLogin(res, err instanceof AccountUnreachableError ? 'unreachable' : 'failed');
+      toLogin(res, err instanceof AccountUnreachableError ? 'unreachable' : 'failed');
+      return null;
     }
-    const outcome = members.memberFor(identity);
-    if (!outcome.ok) {
-      logger.info(`Account sign-in refused: ${outcome.reason}`);
-      return toNoAccess(res, outcome.reason);
-    }
-    const user = outcome.user;
+  }
+
+  // This browser is signed in as user from now on.
+  function enter(req, res, user, identity) {
     const previous = auth.getSessionId(req);
     if (previous) { auth.deleteSession(previous); live.closeSession(previous); }
     // Stays signed in on this device (as "Ține-mă minte"); the background refresh ends it
@@ -115,8 +145,72 @@ function createAccountRouter({ db, auth, config, logger, live, sso, sessions, me
     setLangCookie(res, locale, config);
     setThemeCookie(res, user.theme || settings.themeDefault(user.admin_id), config);
     logger.info(`User #${user.id} logged in with the church account (admin #${user.admin_id})`);
-    res.redirect(value.next);
+    return locale;
+  }
+
+  router.get('/auth/callback', noStore, asyncRoute(async (req, res) => {
+    const value = takePending(req);
+    if (value) res.clearCookie(PENDING_COOKIE, cookieOptions());
+    if (typeof req.query.error === 'string') return toLogin(res, 'cancelled');
+    const entry = value ? null : appPending(req.query.state);
+    if (!value && !entry) {
+      const second = typeof req.query.state === 'string' && req.query.state.startsWith(AGAIN);
+      logger.info(`Account sign-in came back to a browser that did not start it (${second ? 'again: given up' : 'starting once more'})`);
+      return second ? toLogin(res, 'expired') : res.redirect('/auth/login?again=1');
+    }
+    if (entry) entry.taken = true; // the answer is used once
+    const identity = await exchange(req, res, value || entry.value);
+    if (!identity) return undefined;
+    const outcome = members.memberFor(identity);
+    if (!outcome.ok) {
+      logger.info(`Account sign-in refused: ${outcome.reason}`);
+      return toNoAccess(res, outcome.reason);
+    }
+    if (value) {
+      enter(req, res, outcome.user, identity);
+      return res.redirect(value.next);
+    }
+    entry.identity = identity;
+    entry.code = String(crypto.randomInt(1e6)).padStart(6, '0');
+    entry.tries = 0;
+    entry.expires = Date.now() + CODE_TTL_MS;
+    logger.info('Account sign-in: finished outside the installed app, which now waits for the code');
+    // After "#": the code never reaches a server or its logs.
+    return res.redirect(`/auth/app-code#${entry.code}`);
   }));
+
+  router.get('/auth/app-code', noStore, (req, res) => {
+    sendPage(req, res, 'app-code');
+  });
+
+  router.get('/auth/app-code/waiting', noStore, (req, res) => {
+    const found = pendingEntry(req);
+    res.json({ waiting: Boolean(found && found.entry.code) });
+  });
+
+  router.post('/auth/app-code', noStore, (req, res) => {
+    const refuse = (key) => res.status(400).json({ code: key, error: req.t(`errors.${key}`) });
+    const typed = String((req.body && req.body.code) || '').replace(/\D/g, '');
+    const found = pendingEntry(req);
+    if (!found || !found.entry.code) return refuse('appCodeGone');
+    const { id, entry } = found;
+    if (typed !== entry.code) {
+      entry.tries += 1;
+      if (entry.tries < CODE_TRIES) return refuse('appCodeWrong');
+      pending.delete(id);
+      return refuse('appCodeGone');
+    }
+    pending.delete(id);
+    res.clearCookie(PENDING_COOKIE, cookieOptions());
+    // Read again: the access may have changed since the code was shown.
+    const outcome = members.memberFor(entry.identity);
+    if (!outcome.ok) {
+      logger.info(`Account sign-in refused: ${outcome.reason}`);
+      return res.json({ redirect: `/auth/no-access?reason=${outcome.reason}` });
+    }
+    const locale = enter(req, res, outcome.user, entry.identity);
+    return res.json({ redirect: entry.value.next, locale });
+  });
 
   // The person has no access with this account: the page says why, with a way to sign in
   // with another account (/auth/switch) and today's sign-in while it is on.
