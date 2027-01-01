@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const { buildInfo } = require('../lib/pwa');
+const { buildInfo, ICONS } = require('../lib/pwa');
 const { browserColor } = require('../lib/theme');
 
 const SHORT_NAME_MAX = 12;
@@ -36,11 +36,7 @@ function createPwaRouter({ config, logger, sendPage, themeOf = () => 'dark', pal
       // The splash and title bar of the installed app: the user's theme ('auto' -> dark).
       background_color: browserColor(themeOf(req), paletteOf(req)),
       theme_color: browserColor(themeOf(req), paletteOf(req)),
-      icons: [
-        { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: '/icons/icon-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-      ],
+      icons: ICONS,
     }));
   });
 

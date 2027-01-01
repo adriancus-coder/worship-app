@@ -554,6 +554,11 @@ async function main() {
     assert.strictEqual((await api('PUT', `/api/screens/${id}`, owner, { name: 'Balcon nou' })).status, 200);
     assert.strictEqual((await api('POST', '/api/screens/auto-claim', owner, { name: 'Fereastra de proiecție' })).body.screen.id, id, 'the chosen one, after a rename too');
     assert.strictEqual((await api('GET', '/api/screens', owner)).body.screens.length, before.screens.length, 'no screen created');
+    // installable as its own app: the page's manifest opens this screen
+    assert.ok((await (await fetch(`${base()}/screen/${linkKey}`)).text()).includes(`href="/screen/${linkKey}/manifest.webmanifest"`));
+    const manifest = await (await fetch(`${base()}/screen/${linkKey}/manifest.webmanifest`)).json();
+    assert.deepStrictEqual([manifest.id, manifest.start_url, manifest.name], [link, link, 'Balcon nou']);
+    assert.strictEqual((await fetch(`${base()}/screen/zzzzzzzzzzzz/manifest.webmanifest`)).status, 404);
     // revoked: the socket drops, the key opens nothing any more
     const closed = next(linked, 'disconnect');
     assert.strictEqual((await api('DELETE', `/api/screens/${id}`, owner)).status, 200);

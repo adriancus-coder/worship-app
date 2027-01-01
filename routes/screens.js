@@ -4,6 +4,7 @@ const express = require('express');
 const { requirePerm } = require('../lib/roles');
 const { createFailureLimiter, createRequestLimiter } = require('../lib/rate-limit');
 const { validateScreenName, validateDisplay, createScreenStore } = require('../lib/screens');
+const { screenManifest } = require('../lib/pwa');
 const { parseSafeMargin, createAdminSettings } = require('../lib/admin-settings');
 
 const TEN_MINUTES = 10 * 60 * 1000;
@@ -42,6 +43,14 @@ function createScreensRouter({ db, auth, config, logger, screensHub }) {
   }
 
   // --- the screen itself ------------------------------------------------------------
+
+  // The screen's own web app manifest: installed from its static link, it is an app of its own
+  // (named after the screen) that always opens this same screen, apart from the main app.
+  router.get('/screen/:key([a-z0-9]{12})/manifest.webmanifest', noStore, (req, res) => {
+    const screen = screens.findByKey(req.params.key);
+    if (!screen) return res.status(404).json({ error: req.t('errors.screenUnknown') });
+    res.type('application/manifest+json').send(JSON.stringify(screenManifest(screen, req.lang)));
+  });
 
   router.use('/api/screen', noStore);
 

@@ -90,7 +90,7 @@ module.exports = {
     }
 
     // "Deschide ecranul proiectorului" opens the screen chosen on /screens, in either language,
-    // after a rename too, and makes no new one.
+    // after a rename too, and makes no new one; its page is installable as an app of its own.
     const list = async () => (await app.api(app.cookies.owner, 'GET', '/api/screens')).body;
     const before = await list();
     const hall = before.screens.find((s) => s.name === 'Balcon ro');
@@ -106,6 +106,14 @@ module.exports = {
       const [win] = await Promise.all([op.waitForEvent('popup'), op.click('#open-projector')]);
       await win.waitForURL(`**${hall.link}`, { timeout: 6000 }).catch(() => {});
       check(new URL(win.url()).pathname === hall.link, `[${lang}] the button opens the chosen screen`, win.url());
+      if (lang === 'ro') {
+        const cdp = await win.context().newCDPSession(win);
+        const found = await cdp.send('Page.getAppManifest');
+        const parsed = JSON.parse(found.data || '{}');
+        const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
+        check(!found.errors.length && parsed.start_url === hall.link && parsed.name === 'Sala mare', 'the screen has its own app manifest, opening this screen', found);
+        check(installabilityErrors.every((e) => e.errorId === 'in-incognito'), 'the browser finds it installable', installabilityErrors);
+      }
       await op.context().close();
     }
     check((await list()).screens.length === before.screens.length, 'no new screen was created');

@@ -201,7 +201,9 @@
       el('div', { class: 'address-box' }, input,
         el('button', { type: 'button', class: 'secondary', 'data-icon': 'copy', text: t('screens.copy'), 'aria-label': t('screens.copyLabel', { name: screen.name }),
           onclick: async () => { message.textContent = (await copyText(url, input)) ? t('screens.copied') : t('screens.copyFailed'); } })),
+      el('span', { class: 'hint', text: t('screens.installHint') }),
       el('div', { class: 'form-actions address-actions' },
+        el('a', { class: 'button secondary', 'data-icon': 'projector', text: t('screens.openLink'), href: screen.link, target: '_blank', rel: 'noopener' }),
         el('a', { class: 'button secondary', 'data-icon': 'mail', text: t('screens.email'), href: `mailto:?subject=${encodeURIComponent(t('screens.linkEmailSubject', { appName, name: screen.name }))}&body=${encodeURIComponent(body)}` }),
         typeof navigator.share === 'function'
           ? el('button', { type: 'button', class: 'secondary', 'data-icon': 'share', text: t('screens.share'), onclick: () => navigator.share({ title: screen.name, text: body }).catch(() => {}) })
