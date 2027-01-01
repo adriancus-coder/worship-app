@@ -2481,6 +2481,10 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .account-row { display: flex; flex-direction: column; gap: 8px; margin: 0 0 20px; }
 .account-row > a.button { width: 100%; justify-content: center; text-align: center; }
 .account-row .hint { margin: 0; }
+/* the code that brings a sign-in from the Safari view into the installed app (iPhone / iPad) */
+.app-code-form { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; }
+.app-code-form .message:empty { display: none; }
+.app-code { margin: 16px 0; font-size: 2.75rem; font-weight: 700; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--accent-text); }
 .account-or { margin: 8px 0 0; text-align: center; font-size: 0.875rem; }
 .no-access-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
 .no-access-actions > .button { width: 100%; justify-content: center; text-align: center; }

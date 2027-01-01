@@ -6,6 +6,7 @@ const { hashPassword } = require('../lib/auth');
 const { MIN_PASSWORD_LENGTH, validateName, validateEmail } = require('../lib/team');
 const { createRequestLimiter } = require('../lib/rate-limit');
 const { isLang, setLangCookie } = require('../lib/i18n');
+const { signInFeatures } = require('../lib/sign-in-features');
 
 const FORGOT_LIMIT = { maxRequests: 5, windowMs: 60 * 60 * 1000 }; // per email and per IP
 
@@ -32,11 +33,9 @@ function createInvitesRouter({ db, auth, config, logger, live, email, invites })
     next();
   };
 
-  // What the login page needs to know: whether "Ai uitat parola?" can do anything, whether
-  // "Intră cu contul bisericii" is offered (docs/ACCOUNT.md) and whether today's sign-in
-  // (password, passkey) is still on next to it.
+  // The login page's settings (lib/sign-in-features.js).
   router.get('/api/auth/features', noStore, (req, res) => {
-    res.json({ emailEnabled: email.enabled && config.LOCAL_SIGNIN, accountSignIn: Boolean(config.ACCOUNT), localSignIn: config.LOCAL_SIGNIN });
+    res.json(signInFeatures({ config, email }));
   });
 
   // "Ai uitat parola?": the same answer whether the account exists or not.

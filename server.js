@@ -233,7 +233,7 @@ app.use(createScreensRouter({ db, auth, config, logger, screensHub }));
 app.use(createSettingsRouter({ bridge, db, auth, config, logger, screensHub, live, storage, email, pexels, ai }));
 app.use(createMediaRouter({ db, auth, config, logger, live, storage, pexels }));
 app.use(createBackupRouter({ db, auth, config, logger, storage }));
-app.use(createPagesRouter({ db, auth, sendPage }));
+app.use(createPagesRouter({ db, auth, config, email, sendPage }));
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: req.t('errors.notFound') });
