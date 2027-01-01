@@ -683,8 +683,8 @@
   // The small preview renders exactly the frame the screens get (same render module).
   const preview = window.PROJECTOR_RENDER.create($('projector-preview'), { videoPlaceholder: true, guide: true });
   // Video controls (a module the operator console will reuse in stage 6).
-  const videoPanel = window.VIDEO_PANEL.create($('video-panel'), { send, api, t, el });
-  const projectorSettings = window.PROJECTOR_SETTINGS.mount($('projector-settings'), { t, el });
+  const videoPanel = window.VIDEO_PANEL.create($('video-panel'), { send, api, t, el, bar: $('video-bar'), onPrepared: () => projectorSettings.close() });
+  const projectorSettings = window.PROJECTOR_SETTINGS.mount($('projector-settings'), { button: $('projector-settings-button'), note: $('projector-note'), t, el });
   const projector = { screens: 0, logoUrl: null, frame: null, safeMargin: null };
   // "Pe ce ecrane": which screens show the projection (hidden with fewer than two screens).
   const screenPicker = window.SCREEN_PICKER.create($('screen-picker'), { send, t, el });
@@ -805,6 +805,7 @@
       projector.screens = reply.screens;
       videoPanel.setScreens(reply.screens);
       screenPicker.setScreens(reply.screenList || []);
+      projectorSettings.setScreens(reply.screenList || []);
       translationScreens.set(reply.screenList || [], reply.translation);
       if (reply.videoStatus && reply.videoStatus.length) videoPanel.status(reply.videoStatus);
       renderProjector();
@@ -830,7 +831,7 @@
     // the operator console, plus the "Traducere · <limbă>" projector sources, for the owner
     // and the 'screens' right only (a leader / presenter has no translation).
     if (me && window.PAGE.can(me, 'screens')) {
-      bridgePanel = window.BRIDGE_PANEL.create($('bridge-panel'), { api, eventId, sendCommand: send, sourcesContainer: $('live-translation-sources') });
+      bridgePanel = window.BRIDGE_PANEL.create($('bridge-panel'), { api, eventId, sendCommand: send, sourcesContainer: $('live-translation-sources'), onStatus: (on) => projectorSettings.setTranslation(on) });
       bridgePanel.load();
       if (state.snap) bridgePanel.update(state.snap);
     } else {
@@ -1197,7 +1198,7 @@
     state.client.socket.on('projector:screens', ({ count, screens, translation }) => {
       projector.screens = count;
       videoPanel.setScreens(count);
-      if (screens) { screenPicker.setScreens(screens); translationScreens.set(screens, translation); }
+      if (screens) { screenPicker.setScreens(screens); projectorSettings.setScreens(screens); translationScreens.set(screens, translation); }
       renderProjector();
     });
     state.client.socket.on('projector:video-status', (status) => videoPanel.status(status));

@@ -15,7 +15,7 @@ const SESSION_SWEEP_MS = 30 * 1000;
 const COMMANDS = ['event.start', 'event.end', 'event.withdraw', 'worship.next', 'worship.prev', 'worship.goto', 'worship.endItem',
   'projector.request', 'projector.handover', 'projector.take', 'team.mode', 'background.set',
   'projector.next', 'projector.prev', 'projector.goto', 'projector.syncToWorship', 'projector.source', 'projector.screens',
-  'video.prepare', 'video.play', 'video.pause', 'video.restart', 'video.stop', 'video.volume',
+  'video.prepare', 'video.play', 'video.pause', 'video.restart', 'video.stop', 'video.clear', 'video.volume',
   'clock.set', 'key.set', 'chords.set', 'handover.accept', 'handover.refuse', 'handover.cancel', 'operator.addItem', 'operator.removeItem', 'operator.shareItem', 'item.mark'];
 // Roles that may send commands at all; the store decides the rest (lib/live.js permission).
 const COMMAND_ROLES = EVENT_ROLES;
@@ -237,7 +237,7 @@ function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
     reply(ack, { ok: true, version: result.version, ...pending });
   }
 
-  // Video events from the screens: the end of a video, a local file chosen on the PC.
+  // Video events from the screens: the end of a video.
   screensHub.setVideoHandler((adminId, cmd) => {
     const eventId = store.liveEventId(adminId);
     if (!eventId) return;

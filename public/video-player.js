@@ -5,46 +5,20 @@
 //   upload / file   <video> full screen, object-fit contain (black bars)
 //   youtube         borderless iframe (youtube-nocookie.com), controlled with postMessage
 //   vimeo           borderless iframe (player.vimeo.com), controlled with postMessage
-//   local           a file picked on this PC ("Alege fișierul video"); it never leaves the PC
 // Playback is reported with onStatus({ state, position, duration, error, seq }) at most once
 // a second (and on every state change). No vendor script is loaded.
 
 (function () {
   const REPORT_MS = 1000;
 
-  function create(layer, { onStatus = () => {}, onLocalChosen = () => {}, t = (k) => k } = {}) {
+  function create(layer, { onStatus = () => {} } = {}) {
     let current = null; // { key, type, el, media, seq }
     let wanted = null; // the last frame.video
     let visible = false;
     let blocked = false; // autoplay with sound refused: waits for a click on this page
     let lastReport = 0;
     let lastState = null;
-    let localUrl = null;
-    let localName = null;
     const info = { position: 0, duration: null, state: 'loading' };
-
-    const picker = document.createElement('div');
-    picker.className = 'local-picker';
-    picker.hidden = true;
-    const pickButton = document.createElement('button');
-    pickButton.type = 'button';
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'video/*';
-    input.hidden = true;
-    picker.append(pickButton, input);
-    document.body.append(picker);
-    pickButton.addEventListener('click', () => input.click());
-    input.addEventListener('change', () => {
-      const file = input.files[0];
-      if (!file) return;
-      if (localUrl) URL.revokeObjectURL(localUrl);
-      localUrl = URL.createObjectURL(file);
-      localName = file.name;
-      picker.hidden = true;
-      onLocalChosen(file.name);
-      if (wanted) apply(wanted, visible);
-    });
 
     function report(state, extra = {}, force = false) {
       const now = Date.now();
@@ -57,7 +31,6 @@
 
     function mediaKey(media) {
       if (!media) return null;
-      if (media.type === 'local') return `local:${media.name || ''}`;
       return media.type === 'youtube' || media.type === 'vimeo' ? `${media.type}:${media.id}` : `${media.type}:${media.src}`;
     }
 
@@ -160,11 +133,7 @@
 
     function load(media, seq) {
       unload();
-      let player;
-      if (media.type === 'youtube' || media.type === 'vimeo') player = iframeElement(media.type, media.id);
-      else if (media.type === 'local') player = localUrl ? videoElement(localUrl) : null;
-      else player = videoElement(media.src);
-      if (!player) return;
+      const player = media.type === 'youtube' || media.type === 'vimeo' ? iframeElement(media.type, media.id) : videoElement(media.src);
       info.position = 0;
       info.duration = null;
       current = { key: mediaKey(media), type: media.type, media, seq, ...player };
@@ -181,35 +150,17 @@
 
     // --- following the frames -----------------------------------------------------------
 
-    function showPicker(show) {
-      pickButton.textContent = t('screen.localPick');
-      picker.hidden = !show;
-    }
-
     // video: frame.video (or null); show: the frame is a 'video' frame.
     function apply(video, show) {
       wanted = video;
       visible = show;
       if (!video) {
         unload();
-        showPicker(false);
         return;
       }
       const media = video.media;
-      if (media.type === 'local') {
-        // The file is picked here, on the projector PC (a click is required by the browser).
-        const needsPick = !localUrl || (media.name && media.name !== localName);
-        showPicker(needsPick);
-        if (needsPick) {
-          unload();
-          return;
-        }
-      } else {
-        showPicker(false);
-      }
-      const key = mediaKey(media.type === 'local' ? { type: 'local', name: localName } : media);
-      if (!current || current.key !== key) load(media.type === 'local' ? { type: 'local', name: localName } : media, video.seq);
-      if (!current) return;
+      const key = mediaKey(media);
+      if (!current || current.key !== key) load(media, video.seq);
       if (current.seq !== video.seq) {
         current.seq = video.seq;
         current.seek(video.position || 0);

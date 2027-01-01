@@ -1573,23 +1573,27 @@ dialog.follow-options::backdrop { background: var(--overlay); opacity: var(--sho
 .projector-seg { display: inline-block; vertical-align: bottom; white-space: pre; text-align: left; }
 .projector-chord { display: block; min-height: 1.1em; font-size: 0.6em; line-height: 1.1; font-weight: 700; color: var(--projector-chord); }
 .projector-syl { display: block; }
-/* The Gama panel and the Acorduri toggle share one cell of the projector panel */
-.projector-extras { display: flex; flex-direction: column; gap: 8px; }
-/* "Setări proiector" (public/projector-settings.js): one row (the title, what is on, a chevron)
-   over the folded one-time choices; open, the choices stack with the panel's own rhythm. */
-.projector-settings { align-self: stretch; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.projector-settings-row { display: flex; align-items: center; gap: 8px; min-height: var(--touch); padding: 6px 0; cursor: pointer; list-style: none; }
-.projector-settings-row::-webkit-details-marker { display: none; }
-.projector-settings-row::after { content: ""; flex: none; width: 1.25em; height: 1.25em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; color: var(--text-muted); transition: transform 0.15s ease-out; }
-.projector-settings[open] > .projector-settings-row::after { transform: rotate(180deg); }
-.projector-settings-row:hover::after, .projector-settings-row:focus-visible::after { color: var(--text); }
-.projector-settings-row:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius); }
-.projector-settings-title { flex: none; font-weight: 700; }
-.projector-settings-state { flex: 1 1 auto; min-width: 0; font-size: 0.875rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.projector-settings-state.is-on { color: var(--accent-text); font-weight: 600; }
-.projector-settings > :not(summary) { margin-top: 10px; }
-.projector-settings > :last-child:not(summary) { margin-bottom: 12px; }
-.projector-settings .video-panel { border-top: 0; padding-top: 0; }
+/* "Setări proiector" (public/projector-settings.js): behind the "⋯" next to "Proiector", one
+   row per tool (its title, its state, a chevron); a tool opens in place under its row. */
+.projector-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#projector-settings-button { width: 48px; padding: 0; }
+.projector-settings { padding: 4px 14px; border: 1px solid var(--border); border-radius: var(--radius); }
+.projector-settings[hidden] { display: none; }
+.projector-settings > .projector-tool + .projector-tool, .projector-settings > .bg-live-row, .bg-live-row + .projector-tool { border-top: 1px solid var(--border); }
+.projector-tool:not(:has(> :not(summary):not([hidden]):not(:empty))) { display: none; } /* nothing to choose in it */
+.projector-tool-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 0; cursor: pointer; list-style: none; }
+.projector-tool-row::-webkit-details-marker { display: none; }
+.projector-tool-row::after { content: ""; flex: none; width: 1.25em; height: 1.25em; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; color: var(--text-muted); transition: transform 0.15s ease-out; }
+.projector-tool[open] > .projector-tool-row::after { transform: rotate(180deg); }
+.projector-tool-row:hover::after, .projector-tool-row:focus-visible::after { color: var(--text); }
+.projector-tool-row:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius); }
+.projector-tool-title { flex: 1 1 auto; font-weight: 700; }
+.projector-tool-state { min-width: 0; font-size: 0.875rem; color: var(--text-muted); text-align: right; }
+.projector-tool > :not(summary) { margin-top: 4px; margin-bottom: 12px; }
+.projector-settings .video-panel, .projector-settings .bridge-panel { border-top: 0; padding-top: 0; }
+.projector-settings .bridge-heading { display: none; } /* the row says it */
+.projector-settings .bg-live { min-height: 48px; padding-inline: 0; background: none; }
+.projector-note { margin: 0; }
 .chords-toggle { min-height: var(--touch); padding: 8px 14px; align-self: flex-start; }
 .fit-row { display: block; white-space: nowrap; }
 .fit-probe { position: absolute; visibility: hidden; white-space: nowrap; pointer-events: none; }
@@ -1763,14 +1767,11 @@ body.screen-body.cursor-hidden, body.screen-body.cursor-hidden * { cursor: none;
 .video-layer { position: fixed; inset: 0; background: var(--projector-bg); opacity: 0; pointer-events: none; }
 .video-layer.visible { opacity: 1; }
 .projector-video { width: 100%; height: 100%; object-fit: contain; border: 0; background: var(--projector-bg); display: block; }
-.local-picker { position: fixed; right: 2vw; bottom: 2vh; z-index: 10; }
-.local-picker button { min-height: 44px; padding: 8px 16px; font-size: 1rem; }
 .projector-video-placeholder .projector-title { font-weight: 600; }
 
 /* --- live: video panel ------------------------------------------------------------------------ */
 
 .video-panel { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
-.video-panel h3 { margin: 0; font-size: 1rem; }
 .video-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .video-tab { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; padding: 8px 10px; font-weight: 600; color: var(--text-muted); background: transparent; border: 1px solid var(--border); }
 .video-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
@@ -1779,20 +1780,18 @@ body.screen-body.cursor-hidden, body.screen-body.cursor-hidden * { cursor: none;
 .video-row-title { font-weight: 600; overflow-wrap: anywhere; }
 .video-row-meta { font-size: 0.8125rem; color: var(--text-muted); }
 .video-url-form { display: flex; flex-direction: column; gap: 8px; margin: 0; }
-.video-status { display: flex; flex-direction: column; gap: 4px; padding: 10px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); }
-.video-status.loaded { border-color: var(--accent-line); }
-.video-status p { margin: 0; }
 .video-status-title { font-weight: 700; overflow-wrap: anywhere; }
 .video-status-text { font-size: 0.875rem; color: var(--text-muted); }
 .video-progress { display: flex; align-items: center; gap: 8px; }
 .video-progress progress { flex: 1; height: 10px; accent-color: var(--action-fill); }
 .video-time { font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: var(--text-muted); }
-.video-toggle { min-height: 56px; font-size: 1.0625rem; }
-.video-toggle.playing { color: var(--text); background: var(--surface); border: 2px solid var(--accent-line); }
+.video-bar { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.video-bar[hidden] { display: none; }
+.video-bar p { margin: 0; }
 .video-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.video-tools > button { flex: 1 1 auto; }
-.video-volume { flex-direction: row; align-items: center; gap: 8px; flex: 1 1 100%; min-height: 44px; font-weight: 500; }
-.video-volume input { flex: 1; accent-color: var(--action-fill); min-height: 44px; }
+.video-tool { width: 48px; padding: 0; }
+.video-volume { flex-direction: row; align-items: center; gap: 8px; flex: 1 1 80px; min-height: 44px; }
+.video-volume input { flex: 1 1 0; width: 0; min-width: 0; accent-color: var(--action-fill); min-height: 44px; }
 
 /* --- App shell (public/shell.js): bottom tab bar on phones, left rail from 900px --------- */
 body.has-shell { --shell-bottom: calc(64px + env(safe-area-inset-bottom)); padding-bottom: var(--shell-bottom); }
@@ -2251,8 +2250,10 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .op-center, .op-setlist { min-width: 0; }
 @media (min-width: 900px) {
   .op-grid { grid-template-columns: minmax(260px, 1fr) minmax(0, 1.4fr); }
-  .op-right { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .op-right > .projector-settings { grid-column: 1 / -1; } /* the folded row spans the two columns */
+  /* under the other two columns: it covers the sticky Program while the page scrolls */
+  .op-right { position: relative; z-index: 1; background: var(--background); grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .op-right > :is(.projector-head, .projector-settings) { grid-column: 1 / -1; }
+  .op-right > :is(.projector-head, .projector-settings, .video-bar) { align-self: stretch; }
   .op-keys { display: block; }
 }
 @media (min-width: 1280px) {

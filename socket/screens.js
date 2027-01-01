@@ -50,7 +50,6 @@ function createScreensHub({ db, logger, config }) {
   // How the prepared video is played, for the frame (null when nothing is prepared).
   function videoMedia(adminId, video, items) {
     if (!video || video.state === 'none') return null;
-    if (video.local) return { type: 'local', name: video.localName };
     if (video.mediaId) {
       const row = selectMedia.get(video.mediaId, adminId);
       return row ? playable(row, (id) => signer.url(adminId, id)) : null;
@@ -267,7 +266,7 @@ function createScreensHub({ db, logger, config }) {
   }
 
   // Playback reported by a screen (at most once a second): relayed to the watchers, kept in
-  // memory only. "ended" and a chosen local file become live state changes.
+  // memory only. "ended" becomes a live state change.
   function onScreenVideoStatus(socket, payload) {
     const { adminId, screenId } = socket.data;
     if (!payload || typeof payload !== 'object' || !VIDEO_STATES.includes(payload.state)) return;
@@ -289,11 +288,6 @@ function createScreensHub({ db, logger, config }) {
     videoStatus.get(adminId).set(screenId, status);
     mainIo.to(watchersRoom(adminId)).emit('projector:video-status', status);
     if (status.state === 'ended') onVideoEvent(adminId, { type: 'video.ended' });
-  }
-
-  function onScreenVideoLocal(socket, payload) {
-    const name = payload && typeof payload.name === 'string' ? payload.name.trim() : '';
-    if (name) onVideoEvent(socket.data.adminId, { type: 'video.localChosen', name });
   }
 
   // The live hub applies video events coming from screens.
@@ -378,7 +372,6 @@ function createScreensHub({ db, logger, config }) {
       socket.emit('projector:frame', frameForSocket(adminId, frameFor(adminId), targetsFor(adminId), socket));
       sendCount(adminId);
       socket.on('screen:video-status', (payload) => onScreenVideoStatus(socket, payload));
-      socket.on('screen:video-local', (payload) => onScreenVideoLocal(socket, payload));
       socket.on('disconnect', () => {
         patterns.delete(screenId);
         if (videoStatus.has(adminId)) videoStatus.get(adminId).delete(screenId);

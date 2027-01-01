@@ -277,9 +277,7 @@
     if (!state.view) state.view = window.PROJECTOR_RENDER.create($('output'), { resolveLogo });
     if (!state.player) {
       state.player = window.VIDEO_PLAYER.create($('video-layer'), {
-        t,
         onStatus: (status) => { if (state.socket) state.socket.emit('screen:video-status', status); },
-        onLocalChosen: (name) => { if (state.socket) state.socket.emit('screen:video-local', { name }); },
       });
     }
     if (!window.io) {

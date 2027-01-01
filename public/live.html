@@ -106,36 +106,37 @@
           </div>
           <p id="split-keys-hint" class="hint split-keys-hint" hidden data-i18n="live.modes.splitKeysHint" data-dismiss="live-split-keys-hint"></p>
           <section class="projector-panel" aria-labelledby="projector-heading">
-            <h2 id="projector-heading" data-i18n="live.projector.heading"></h2>
+            <div class="projector-head">
+              <h2 id="projector-heading" data-i18n="live.projector.heading"></h2>
+              <button type="button" class="secondary" id="projector-settings-button" data-icon="more" aria-expanded="false" aria-controls="projector-settings"></button>
+            </div>
+            <!-- "Setări proiector" (public/projector-settings.js): the rare choices, behind the "⋯". -->
+            <div id="projector-settings" class="projector-settings" hidden>
+              <p id="prep-hint" class="hint prep-hint" hidden data-i18n="live.projector.prepHint"></p>
+              <details class="projector-tool" data-tool="screens"><div id="screen-picker" hidden></div></details>
+              <div id="bg-live" class="bg-live-row"></div>
+              <details class="projector-tool" data-tool="clock"><div id="clock-panel"></div></details>
+              <details class="projector-tool" data-tool="key"><div id="key-panel"></div><div id="chords-panel" class="chords-panel"></div></details>
+              <details class="projector-tool" data-tool="video"><div id="video-panel"></div></details>
+              <details class="projector-tool" data-tool="translation"><div id="translation-screens" hidden></div><div id="bridge-panel" class="bridge-panel"></div></details>
+              <p class="hint" data-i18n="live.projector.keysHint" data-dismiss="projector-keys-hint"></p>
+            </div>
             <div id="projector-preview" class="projector-preview" role="img" data-i18n-aria-label="live.projector.previewLabel"></div>
             <p id="projector-screens" class="projector-screens"></p>
-            <p id="prep-hint" class="hint prep-hint" hidden data-i18n="live.projector.prepHint"></p>
-            <div id="screen-picker" hidden></div>
-          <div id="translation-screens" hidden></div>
+            <p id="projector-note" class="hint projector-note" role="status" hidden></p>
             <div class="source-buttons" role="group" data-i18n-aria-label="live.projector.sourceLabel">
               <button type="button" class="secondary" data-source="content" aria-pressed="false" data-i18n="live.projector.content"></button>
               <button type="button" class="secondary" data-source="logo" aria-pressed="false" data-i18n="live.projector.logo"></button>
               <button type="button" class="secondary" data-source="black" aria-pressed="false" data-i18n="live.projector.black"></button>
             </div>
             <div id="live-translation-sources" class="source-buttons" role="group" data-i18n-aria-label="bridge.sourceHeading" hidden></div>
-            <!-- "Setări proiector" (public/projector-settings.js): the one-time choices fold under
-                 one row that says what is on; open / closed is kept on the device. -->
-            <details id="projector-settings">
-              <div id="bg-live" class="bg-live-row"></div>
-              <div id="clock-panel"></div>
-              <div class="projector-extras">
-                <div id="key-panel"></div>
-                <div id="chords-panel" class="chords-panel"></div>
-              </div>
-              <p class="hint" data-i18n="live.projector.keysHint" data-dismiss="projector-keys-hint"></p>
-              <div id="video-panel"></div>
-            </details>
+            <!-- the prepared video: play / pause, stop (public/video-panel.js) -->
+            <div id="video-bar" hidden></div>
             <button type="button" class="secondary" id="open-projector" data-icon="projector" data-i18n="live.projector.open"></button>
             <p class="hint" id="projector-permission" data-i18n="live.projector.permissionHint" data-dismiss="projector-permission"></p>
             <p id="projector-message" class="message" role="status" aria-live="polite"></p>
             <p class="hint"><a class="emergency-link" href="/help/emergency" target="_blank" rel="noopener" data-i18n="live.emergency.prepare"></a></p>
           </section>
-          <div id="bridge-panel" class="bridge-panel"></div>
           <h2 id="info-heading" data-i18n="live.infoHeading"></h2>
           <div id="info"></div>
         </aside>
