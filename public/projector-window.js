@@ -1,8 +1,8 @@
 'use strict';
 
 // "Deschide ecranul proiectorului" (the leader's live page, the operator console): opens the
-// static link of the screen named after this window ("Fereastra de proiecție", one per
-// church, reused). With the Window Management API (Chrome / Edge, one-time permission) it
+// static link of the church's window screen, the same one every time (chosen on /screens; the
+// server creates one, "Fereastra de proiecție", only when the church has none). With the Window Management API (Chrome / Edge, one-time permission) it
 // opens fullscreen on a display other than this one; otherwise as a normal window the user
 // drags to the projector (+ F11).
 //

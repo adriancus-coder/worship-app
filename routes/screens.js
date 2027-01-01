@@ -4,6 +4,7 @@ const express = require('express');
 const { requirePerm } = require('../lib/roles');
 const { createFailureLimiter, createRequestLimiter } = require('../lib/rate-limit');
 const { validateScreenName, validateDisplay, createScreenStore } = require('../lib/screens');
+const { screenManifest } = require('../lib/pwa');
 const { parseSafeMargin, createAdminSettings } = require('../lib/admin-settings');
 
 const TEN_MINUTES = 10 * 60 * 1000;
@@ -43,6 +44,14 @@ function createScreensRouter({ db, auth, config, logger, screensHub }) {
 
   // --- the screen itself ------------------------------------------------------------
 
+  // The screen's own web app manifest: installed from its static link, it is an app of its own
+  // (named after the screen) that always opens this same screen, apart from the main app.
+  router.get('/screen/:key([a-z0-9]{12})/manifest.webmanifest', noStore, (req, res) => {
+    const screen = screens.findByKey(req.params.key);
+    if (!screen) return res.status(404).json({ error: req.t('errors.screenUnknown') });
+    res.type('application/manifest+json').send(JSON.stringify(screenManifest(screen, req.lang)));
+  });
+
   router.use('/api/screen', noStore);
 
   router.post('/api/screen/pairings', (req, res) => {
@@ -76,11 +85,12 @@ function createScreensRouter({ db, auth, config, logger, screensHub }) {
   router.use('/api/screens', auth.requireUser, canManage, noStore);
 
   // "Deschide ecranul proiectorului" (the live page, the console): the window opens the
-  // static link of the screen named after it (one per name, reused across clicks).
+  // static link of the church's window screen, the same one every time (lib/screens.js
+  // windowScreen); `name` is only for the first screen of a church that has none.
   router.post('/api/screens/auto-claim', (req, res) => {
     const name = validateScreenName((req.body || {}).name, req.t);
     if (name.error) return res.status(400).json({ error: name.error });
-    const screen = screens.findOrCreate(req.adminId, req.user.id, name.value);
+    const screen = screens.openWindowScreen(req.adminId, req.user.id, name.value);
     screensHub.listChanged(req.adminId);
     res.status(201).json({ url: screen.link, screen });
   });
@@ -117,7 +127,7 @@ function createScreensRouter({ db, auth, config, logger, screensHub }) {
     const online = screensHub.onlineIds(req.adminId);
     // baseUrl: the address of the projector page ("adresa proiectorului"), null -> the page's origin.
     // translation: the bridge's target languages for "Ce arată acest ecran" (empty: no bridge yet).
-    res.json({ screens: screens.list(req.adminId).map((s) => ({ ...s, online: online.has(s.id), testPattern: screensHub.showsPattern(s.id) })), baseUrl: config.PUBLIC_BASE_URL, safeMargin: settings.safeMargin(req.adminId), translation: screensHub.translationInfo(req.adminId) });
+    res.json({ screens: screens.list(req.adminId).map((s) => ({ ...s, online: online.has(s.id), testPattern: screensHub.showsPattern(s.id) })), baseUrl: config.PUBLIC_BASE_URL, safeMargin: settings.safeMargin(req.adminId), windowScreenId: (screens.windowScreen(req.adminId) || {}).id || null, translation: screensHub.translationInfo(req.adminId) });
   });
 
   // "Ce arată acest ecran" { source: '' | 'translation', lang?, textSize?: 's' | 'm' | 'l' }:
@@ -132,6 +142,15 @@ function createScreensRouter({ db, auth, config, logger, screensHub }) {
     screensHub.displayChanged(req.adminId, id);
     logger.info(`Screen #${id} shows ${display.value.source === 'translation' ? `the translation in ${display.value.lang} (${display.value.textSize})` : 'the projector'} (user #${req.user.id}, admin #${req.adminId})`);
     res.json({ screen: { ...screens.get(req.adminId, id), online: screensHub.onlineIds(req.adminId).has(id) }, translation: screensHub.translationInfo(req.adminId) });
+  });
+
+  // Which screen "Deschide ecranul proiectorului" opens { screenId }.
+  router.put('/api/screens/window', (req, res) => {
+    const id = (req.body || {}).screenId;
+    if (!Number.isInteger(id) || !screens.get(req.adminId, id)) return res.status(404).json({ error: req.t('errors.screenNotFound') });
+    screens.setWindowScreen(req.adminId, id);
+    logger.info(`Screen #${id} opens from the projector button (user #${req.user.id}, admin #${req.adminId})`);
+    res.json({ windowScreenId: id });
   });
 
   router.put('/api/screens/:id', (req, res) => {

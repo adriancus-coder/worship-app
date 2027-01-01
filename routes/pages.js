@@ -32,7 +32,7 @@ function createPagesRouter({ db, auth, sendPage }) {
   // The projector screen: no user session. /screen pairs with a code; /screen/<key> is a
   // screen's static link (the page reads the key from its address).
   router.get(['/screen', '/screen/:key([a-z0-9]{12})'], noStore, (req, res) => {
-    sendPage(req, res, 'screen');
+    sendPage(req, res, 'screen', { manifest: req.params.key ? `/screen/${req.params.key}/manifest.webmanifest` : null });
   });
 
   // The email links: no session needed (the token decides; the page signs the person in).

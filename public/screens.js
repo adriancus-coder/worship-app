@@ -3,7 +3,7 @@
 // Projector screens (/screens, owner and operator): the screens first (online, last seen,
 // rename, test pattern, margin, revoke, each one's static LINK to copy / email / share), then
 // "Adaugă un ecran" in three ways: with a name (its link opens on the projector PC, no
-// pairing), from the operator console (nothing to do here), or with a code on a PC where the
+// pairing), from the operator console (only which screen its button opens), or with a code on a PC where the
 // link cannot be typed (the projector address, then the 6-digit code and a name).
 
 (function () {
@@ -12,7 +12,7 @@
   const $ = (id) => document.getElementById(id);
   const REFRESH_MS = 15000;
 
-  const state = { screens: null, baseUrl: null, safeMargin: 5, renaming: null, revoking: null, addressOpen: new Set(), translation: { connected: false, languages: [] } };
+  const state = { screens: null, baseUrl: null, safeMargin: 5, windowScreenId: null, renaming: null, revoking: null, addressOpen: new Set(), translation: { connected: false, languages: [] } };
 
   // "Adresa proiectorului" (the code way): PUBLIC_BASE_URL when set, else this page's origin.
   const origin = () => state.baseUrl || window.location.origin;
@@ -48,6 +48,7 @@
   function render() {
     if (!state.screens) return;
     setStatus(state.screens.length ? '' : t('screens.empty'));
+    renderWindowScreen();
     $('screens').replaceChildren(...state.screens.map((screen) => el('li', { class: 'screen-row' },
       el('span', { class: `online-dot${screen.online ? ' on' : ''}`, 'aria-hidden': 'true' }),
       el('span', { class: 'screen-text' },
@@ -68,6 +69,29 @@
       // "Linkul ecranului": to open on the projector PC (copy / email / share).
       state.addressOpen.has(screen.id) ? linkBox(screen) : null)));
   }
+
+  // The screen that "Deschide ecranul proiectorului" opens, the same one every time.
+  function renderWindowScreen() {
+    const select = $('window-screen');
+    $('window-screen-field').hidden = !state.screens.length;
+    if (document.activeElement === select) return; // open or being used: not rebuilt under the finger
+    select.replaceChildren(...state.screens.map((s) => el('option', { value: String(s.id), text: s.name })));
+    select.value = state.windowScreenId ? String(state.windowScreenId) : '';
+  }
+
+  $('window-screen').addEventListener('change', async () => {
+    const id = Number($('window-screen').value);
+    const message = $('window-screen-message');
+    const res = await api('/api/screens/window', { method: 'PUT', body: { screenId: id } });
+    message.className = `message ${res.ok ? 'success' : 'error'}`;
+    if (!res.ok) {
+      message.textContent = res.body.error || t('common.networkError');
+      $('window-screen').value = state.windowScreenId ? String(state.windowScreenId) : '';
+      return;
+    }
+    state.windowScreenId = id;
+    message.textContent = t('screens.windowScreenSaved', { name: (state.screens.find((s) => s.id === id) || {}).name });
+  });
 
   async function togglePattern(screen) {
     const res = await api(`/api/screens/${screen.id}/test-pattern`, { method: 'POST', body: { on: !screen.testPattern } });
@@ -177,7 +201,9 @@
       el('div', { class: 'address-box' }, input,
         el('button', { type: 'button', class: 'secondary', 'data-icon': 'copy', text: t('screens.copy'), 'aria-label': t('screens.copyLabel', { name: screen.name }),
           onclick: async () => { message.textContent = (await copyText(url, input)) ? t('screens.copied') : t('screens.copyFailed'); } })),
+      el('span', { class: 'hint', text: t('screens.installHint') }),
       el('div', { class: 'form-actions address-actions' },
+        el('a', { class: 'button secondary', 'data-icon': 'projector', text: t('screens.openLink'), href: screen.link, target: '_blank', rel: 'noopener' }),
         el('a', { class: 'button secondary', 'data-icon': 'mail', text: t('screens.email'), href: `mailto:?subject=${encodeURIComponent(t('screens.linkEmailSubject', { appName, name: screen.name }))}&body=${encodeURIComponent(body)}` }),
         typeof navigator.share === 'function'
           ? el('button', { type: 'button', class: 'secondary', 'data-icon': 'share', text: t('screens.share'), onclick: () => navigator.share({ title: screen.name, text: body }).catch(() => {}) })
@@ -199,6 +225,7 @@
     }
     state.screens = res.body.screens;
     state.baseUrl = res.body.baseUrl || null;
+    state.windowScreenId = res.body.windowScreenId || null;
     if (Number.isInteger(res.body.safeMargin)) state.safeMargin = res.body.safeMargin;
     if (res.body.translation) state.translation = res.body.translation;
     render();

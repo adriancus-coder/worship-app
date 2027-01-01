@@ -4011,10 +4011,21 @@ test('static link keys (migration 039): 12 safe characters, unique, on every scr
   assert.strictEqual(screens.identify({ key: made.linkKey }).id, made.id);
   assert.strictEqual(screens.identify({ token: 'x' }), null);
   assert.strictEqual(screens.findByKey(made.linkKey.toUpperCase()), null);
-  assert.strictEqual(screens.findOrCreate(1, null, 'Balcon').id, made.id, 'the console window: one screen per name');
-  assert.strictEqual(screens.findOrCreate(1, null, 'Scenă').id > made.id, true);
-  assert.strictEqual(screens.findOrCreate(2, null, 'Balcon').adminId, undefined); // another admin: its own screen
-  assert.notStrictEqual(screens.findOrCreate(2, null, 'Balcon').id, made.id);
+  // "Deschide ecranul proiectorului": one of the existing screens, always the same one
+  screens.touch(made.id);
+  assert.strictEqual(screens.windowScreen(1).id, made.id, 'not chosen yet: the one used last');
+  assert.strictEqual(screens.openWindowScreen(1, null, 'Fereastra').id, made.id, 'whatever the window name: no new screen');
+  screens.setWindowScreen(1, 1);
+  screens.rename(1, 1, 'Alt nume');
+  assert.strictEqual(screens.openWindowScreen(1, null, 'Fereastra').id, 1, 'the chosen one, after a rename too');
+  screens.setWindowScreen(1, made.id);
+  assert.notStrictEqual(screens.openWindowScreen(2, null, 'Fereastra').id, made.id, 'another admin: its own screen');
+  const only = screens.openWindowScreen(2, null, 'Fereastra');
+  screens.setWindowScreen(1, only.id);
+  assert.strictEqual(screens.windowScreen(1).id, made.id, 'never another admin\'s screen');
+  for (const s of screens.list(2)) screens.revoke(2, s.id);
+  assert.strictEqual(screens.windowScreen(2), null);
+  assert.strictEqual(screens.openWindowScreen(2, null, 'Fereastra').name, 'Fereastra', 'no screen at all: one is made');
   assert.strictEqual(screens.revoke(1, made.id), true);
   assert.strictEqual(screens.findByKey(made.linkKey), null, 'revoked: the link is dead');
   mem.close();
@@ -4418,8 +4429,8 @@ test('whats-new: releases newest first with RO / EN texts, every item says whom 
   const day = RELEASES[0].id;
   const kept = RELEASES.filter((r) => r.id >= cutoffFor(day));
   assert.strictEqual(cutoffFor('2026-11-24'), '2026-11-14', `the window: ${KEEP_DAYS} days`);
-  const forOwner = releasesFor(owner, 'ro', 10, day);
-  const forMember = releasesFor(member, 'en', 10, day);
+  const forOwner = releasesFor(owner, 'ro', kept.length, day);
+  const forMember = releasesFor(member, 'en', kept.length, day);
   assert.deepStrictEqual(forOwner.map((r) => r.id), kept.map((r) => r.id), 'the owner (every right) gets every release of the last ten days');
   assert.deepStrictEqual(forOwner.map((r) => r.items.length), kept.map((r) => r.items.length), 'and every item');
   assert.ok(kept.length < RELEASES.length, 'older releases are gone from the list');
