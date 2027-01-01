@@ -13,7 +13,8 @@ Working name: `worship-app`. The public name may change — keep it in ONE place
 - **User** = a person with their own login (email + password), belonging to one admin.
 - **User roles** (never call a role "admin"): `owner` (created at setup, manages everything),
   `leader` (worship leader: prepares events, controls live), `operator` (projector),
-  `member` (worship team: views setlists and lyrics).
+  `member` (worship team: views setlists and lyrics), `guest` (new people from the church
+  account: reads only; what a guest may call is the allowlist in `lib/guest.js`).
 - Do not use the word "church" in code identifiers; UI text may say "biserica" where natural.
 
 ## Stack (do not change without explicit approval)
@@ -33,7 +34,7 @@ Working name: `worship-app`. The public name may change — keep it in ONE place
 4. **Translation is never core.** Anything translation-related lives behind the
    bridge module (`lib/bridge/`, later) and the app must run fully without it.
 5. **One file per domain**: `routes/<domain>.js`, `socket/<domain>.js`, `lib/<domain>.js`.
-   `server.js` only wires things together — keep it under ~150 lines.
+   `server.js` only wires things together (no domain logic in it).
 6. **Security is server-side.** Every protected route goes through middleware
    (`requireUser`, `requireRole(...)`). Never trust `admin_id` from the client body;
    take it from the session.
@@ -46,8 +47,13 @@ Working name: `worship-app`. The public name may change — keep it in ONE place
    must degrade gracefully when offline.
 
 ## Conventions
-- Work on `dev`. `main` = production. Never merge automatically; fast-forward only,
-  and only after a remote backup branch exists.
+- Branches (Adrian's rule, 2027-01-01): checked work goes to `main` (production), and `dev` is
+  kept identical. Work on a feature branch, open a pull request into `main`, merge it with a
+  merge commit when the checks pass, then fast-forward `dev` to `main`.
+  - Before `main` moves, push a backup branch: `backup/main-<date>-before-<feature>`.
+  - If `dev` has commits that `main` lacks, look at them first; never force-push over them.
+  - Do not move `main` on a Sunday or while a service is running: the deploy restarts the app.
+  - Other sessions push here too: fetch `main` and `dev` before you start and before you merge.
 - **One change per commit.** Commit subject starts with a marker in CAPS:
   `FEATURE-NAME: short description` (e.g. `DB-SQLITE: add migration runner`).
 - Code, comments and commit messages in English. UI text in Romanian by default,
