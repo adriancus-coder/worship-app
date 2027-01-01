@@ -159,53 +159,42 @@
       document.addEventListener('i18n:change', render);
     }
     // navigator.standalone exists only on iPhone / iPad: true in the app on the home screen.
-    if (window.navigator.standalone === true) appCode();
+    if (window.navigator.standalone === true) appSignIn();
   }
 
   // The app on an iPhone's home screen: cont.* opens in a Safari view that shares no cookies
-  // with it, so the sign-in comes back here as a code the person types.
-  function appCode() {
-    const codeForm = document.getElementById('app-code-form');
-    const codeMessage = document.getElementById('app-code-message');
-    const input = codeForm.elements.code;
-    const submit = codeForm.querySelector('button');
-    const show = () => { codeForm.hidden = false; };
+  // with it. This page stays underneath and asks the server until the sign-in is done there.
+  function appSignIn() {
+    const EVERY_MS = 2000;
+    const line = document.getElementById('app-waiting');
     const link = document.getElementById('account-button');
+    let timer = null;
+    let asking = false;
     link.href = '/auth/login?app=1';
-    // This page stays under the Safari view: the field is ready when the view is closed.
-    link.addEventListener('click', () => {
-      codeMessage.textContent = '';
-      input.value = '';
-      setTimeout(show, 1000);
-    });
-    // iOS may have started the app again meanwhile.
-    fetch('/auth/app-code/waiting').then((res) => res.json()).then((body) => { if (body.waiting) show(); }).catch(() => {});
-    document.addEventListener('i18n:change', () => { codeMessage.textContent = ''; });
-    codeForm.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      codeMessage.textContent = '';
-      if (!input.value.trim()) { input.focus(); return; }
-      submit.disabled = true;
+    async function ask() {
+      if (asking) return;
+      asking = true;
+      clearTimeout(timer);
+      let state = 'waiting'; // the network may be away for a moment
       try {
-        const res = await fetch('/auth/app-code', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: input.value }),
-        });
-        const body = await res.json().catch(() => ({}));
-        if (res.ok) {
+        const res = await fetch('/auth/app-claim', { method: 'POST' });
+        const body = await res.json();
+        state = body.state;
+        if (state === 'done') {
           if (body.locale) window.I18N.setLang(body.locale);
           window.location.replace(body.redirect);
           return;
         }
-        codeMessage.textContent = body.error || t('common.networkError');
-        input.select();
-      } catch (err) {
-        codeMessage.textContent = t('common.networkError');
-      } finally {
-        submit.disabled = false;
-      }
-    });
+      } catch (err) { /* asked again below */ }
+      asking = false;
+      line.hidden = state !== 'waiting';
+      if (state === 'waiting') timer = setTimeout(ask, EVERY_MS);
+    }
+    link.addEventListener('click', () => { clearTimeout(timer); timer = setTimeout(ask, EVERY_MS); });
+    // Back from the view: at once. iOS may also have started the app again meanwhile.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) ask(); });
+    window.addEventListener('focus', ask);
+    ask();
   }
 
   document.getElementById('local-signin').hidden = !local;
