@@ -63,7 +63,9 @@
     clockNode.setAttribute('aria-hidden', 'true');
     clockNode.hidden = true;
     // The song's key (frame.key: { text, position, scale }, "Gama pe proiector"): its own small
-    // layer in a corner, sized like the clock (which never shows on a lyrics frame).
+    // layer right above (or below) the lyrics, at the start or the end of their first (last)
+    // row, sized like the clock (which never shows on a lyrics frame). The side margins stay
+    // free: the lyrics leave it a row of its own height (fit, placeKey).
     const keyNode = document.createElement('div');
     keyNode.className = 'display-clock display-key top-left';
     keyNode.setAttribute('aria-hidden', 'true');
@@ -153,6 +155,36 @@
       sizeClock();
     }
 
+    // The height the key takes from the text box: kept free above or below it.
+    function reserveKey() {
+      const height = keyNode.hidden ? 0 : keyNode.offsetHeight;
+      const below = keyNode.classList.contains('bottom-left') || keyNode.classList.contains('bottom-right');
+      stage.style.setProperty('--key-above', `${below ? 0 : height}px`);
+      stage.style.setProperty('--key-below', `${below ? height : 0}px`);
+      return height;
+    }
+
+    // Puts the key over the start ("top-left") or the end of the first row of the text, or under
+    // the last one, as the text is laid out now.
+    function placeKey() {
+      const box = stage.firstElementChild;
+      if (keyNode.hidden || !box) return;
+      const below = keyNode.classList.contains('bottom-left') || keyNode.classList.contains('bottom-right');
+      const atEnd = keyNode.classList.contains('top-right') || keyNode.classList.contains('bottom-right');
+      const rows = [...box.querySelectorAll('.fit-row, .projector-line:not(.fit-wrapped)')].filter((row) => row.textContent.trim());
+      const row = (below ? rows[rows.length - 1] : rows[0]) || box;
+      const range = document.createRange();
+      range.selectNodeContents(row);
+      const text = range.getBoundingClientRect();
+      const line = row.getBoundingClientRect();
+      const outer = container.getBoundingClientRect();
+      const air = 0.1 * parseFloat(getComputedStyle(row).fontSize); // the empty top of a row: the key sits close to the letters
+      const x = (atEnd ? text.right - keyNode.offsetWidth : text.left) - outer.left - container.clientLeft;
+      const y = (below ? line.bottom : line.top - keyNode.offsetHeight + air) - outer.top - container.clientTop;
+      keyNode.style.left = `${x.toFixed(2)}px`;
+      keyNode.style.top = `${y.toFixed(2)}px`;
+    }
+
     function el(tag, className, text) {
       const node = document.createElement(tag);
       if (className) node.className = className;
@@ -198,6 +230,11 @@
     // A flowing box (a translation screen) is not fitted: its size comes from frame.textSize
     // and the lines wrap at the safe edge; the box itself clips what has moved up and out.
     function fit() {
+      fitText(reserveKey());
+      placeKey();
+    }
+
+    function fitText(keyHeight) {
       const box = stage.firstElementChild;
       if (!box || !box.classList.contains('projector-text')) return;
       const height = container.clientHeight;
@@ -213,7 +250,7 @@
         return;
       }
       const maxW = width * (1 - 2 * margin / 100);
-      const maxH = height * (1 - 2 * margin / 100);
+      const maxH = height * (1 - 2 * margin / 100) - keyHeight;
       const minSize = Math.max(6, height * MIN_FONT);
       const maxSize = Math.max(minSize, height * MAX_FONT);
       // Lyrics with their chords (segments: the chord above the syllable): no row wrapping,
@@ -570,7 +607,9 @@
       setBackground(frame.background || null, frame.kind === 'black');
       if (frame.nextBackground) load(frame.nextBackground);
       if (sameFrame(frame, current)) {
+        const moved = JSON.stringify([frame.key, frame.safeMargin]) !== JSON.stringify([current.key, current.safeMargin]);
         current = frame;
+        if (moved) fit(); // the key came, went, moved or grew: the text makes room for it
         if (frame.kind === 'translation') updateTranslationLines(frame);
         return;
       }
@@ -595,9 +634,9 @@
 
     function resized() {
       sizeMargin();
+      if (clock || !keyNode.hidden) sizeClock(); // before the fit: the text leaves room for the key
       fit();
       if (shown) style(shown.layer, shown.bg);
-      if (clock || !keyNode.hidden) sizeClock();
     }
     if ('ResizeObserver' in window) new ResizeObserver(resized).observe(container);
     else window.addEventListener('resize', resized);

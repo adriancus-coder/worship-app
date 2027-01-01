@@ -1,7 +1,7 @@
 'use strict';
 
-// "Gama pe proiector": the song's key, small, in a corner, only on the first screen of each
-// song. The operator console and the live page have a "Gama" panel next to the clock (toggle,
+// "Gama pe proiector": the song's key, small, right above the lyrics (the start or the end of the
+// first row) or below them, never beside them, only on the first screen of each song. The operator console and the live page have a "Gama" panel next to the clock (toggle,
 // corner, size; key G); Settings hold what a new event starts with (off by default). A paired
 // screen shows "G" on the first screen of the song, nothing on the second; it moves and grows
 // from the panel.
@@ -43,12 +43,26 @@ module.exports = {
     await op.click('#key-panel .clock-toggle');
     check(await keyShown(true), '"Gama": the screen shows the key at once');
     let k = await key();
-    check(k.text === 'G' && k.corner === 'top-left' && k.left >= 1280 * 0.05 - 1 && k.top >= 720 * 0.05 - 1 && k.left < 200 && k.top < 120, '"G", small, top left, inside the safe margin', k);
+    // the key against the text: over the first row (or under the last), inside the safe margin
+    const place = () => sp.evaluate(() => {
+      const rect = (n) => { const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
+      const rows = [...document.querySelectorAll('#output .projector-line')];
+      const k = document.querySelector('#output .display-key').getBoundingClientRect();
+      return { key: { left: Math.round(k.left), right: Math.round(k.right), top: Math.round(k.top), bottom: Math.round(k.bottom) }, first: rect(rows[0]), last: rect(rows[rows.length - 1]), font: parseFloat(getComputedStyle(rows[0]).fontSize) };
+    });
+    const above = (p) => p.key.top >= 720 * 0.05 - 1 && p.key.bottom <= p.first.top + p.font * 0.2;
+    let at = await place();
+    check(k.text === 'G' && k.corner === 'top-left' && above(at) && Math.abs(at.key.left - at.first.left) <= 2, '"G", small, right above the start of the first row, inside the safe margin', at);
     const font = k.font;
     await op.click('#key-panel [data-corner="top-right"]');
-    check(await sp.waitForFunction(() => document.querySelector('#output .display-key').classList.contains('top-right'), null, { timeout: 4000 }).then(() => true, () => false) && (await key()).left > 1000, 'the corner from the panel: top right', await key());
+    check(await sp.waitForFunction(() => document.querySelector('#output .display-key').classList.contains('top-right'), null, { timeout: 4000 }).then(() => true, () => false) && above(at = await place()) && Math.abs(at.key.right - at.first.right) <= 2, 'from the panel, top right: above the end of the first row', at);
     await op.$eval('#key-scale', (input) => { input.value = '150'; input.dispatchEvent(new Event('change', { bubbles: true })); });
     check(await sp.waitForFunction((f) => parseFloat(getComputedStyle(document.querySelector('#output .display-key')).fontSize) > f * 1.4, font, { timeout: 4000 }).then(() => true, () => false), 'the size from the panel: 150 % -> bigger on the screen', { before: font, after: (await key()).font });
+    check(above(at = await place()), 'the bigger key still has its own row above the text', at);
+    await op.click('#key-panel [data-corner="bottom-left"]');
+    await sp.waitForFunction(() => document.querySelector('#output .display-key').classList.contains('bottom-left'), null, { timeout: 4000 });
+    at = await place();
+    check(at.key.top >= at.last.bottom - at.font * 0.2 && at.key.bottom <= 720 * 0.95 + 1 && at.key.bottom - at.key.top < 80 && Math.abs(at.key.left - at.last.left) <= 2, 'bottom left: under the start of the last row, inside the safe margin', at);
     await app.command({ type: 'worship.next' });
     check(await keyShown(false), 'the second screen of the song: no key');
     await app.command({ type: 'worship.goto', itemId: items[0], step: 0 });

@@ -1537,7 +1537,7 @@ dialog.follow-options::backdrop { background: var(--overlay); opacity: var(--sho
 .projector { position: relative; overflow: hidden; background: var(--projector-bg); color: var(--projector-text); }
 /* --safe-x / --safe-y: the safe margin in px (projector-render.js); the stage, the logo and the
    clock keep inside it, the backdrop and the video layer do not. */
-.projector-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--safe-y, 0px) var(--safe-x, 0px); opacity: 0; }
+.projector-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: calc(var(--safe-y, 0px) + var(--key-above, 0px)) var(--safe-x, 0px) calc(var(--safe-y, 0px) + var(--key-below, 0px)); opacity: 0; }
 .projector-safe-guide { position: absolute; top: var(--safe-y, 0px); right: var(--safe-x, 0px); bottom: var(--safe-y, 0px); left: var(--safe-x, 0px); border: 1px dashed var(--projector-guide); opacity: 0.6; pointer-events: none; z-index: 1; }
 .projector-safe-guide[hidden] { display: none; }
 /* "Ecran de test": border, percent markers, the safe margin, centre cross, resolution */
@@ -1656,12 +1656,14 @@ dialog.follow-options::backdrop { background: var(--overlay); opacity: var(--sho
 }
 .display-clock[hidden] { display: none; }
 /* The song's key ("Gama pe proiector"): the clock's look and base size, its own size
-   (--key-scale, 0.7 - 1.8) and corner, lighter than the lyrics. */
+   (--key-scale, 0.7 - 1.8), lighter than the lyrics. Its place, right above or below the
+   lyrics, comes from projector-render.js (placeKey), not from a corner. */
 .display-key { font-size: calc(var(--clock-base, 1.7rem) * var(--key-scale, 1)); opacity: 0.8; }
 .display-clock.top-left { top: calc(var(--safe-y, 0px) + 20px * var(--clock-ratio, 1)); left: calc(var(--safe-x, 0px) + 24px * var(--clock-ratio, 1)); }
 .display-clock.top-right { top: calc(var(--safe-y, 0px) + 20px * var(--clock-ratio, 1)); right: calc(var(--safe-x, 0px) + 24px * var(--clock-ratio, 1)); }
 .display-clock.bottom-left { bottom: calc(var(--safe-y, 0px) + 20px * var(--clock-ratio, 1)); left: calc(var(--safe-x, 0px) + 24px * var(--clock-ratio, 1)); }
 .display-clock.bottom-right { bottom: calc(var(--safe-y, 0px) + 20px * var(--clock-ratio, 1)); right: calc(var(--safe-x, 0px) + 24px * var(--clock-ratio, 1)); }
+.display-clock.display-key { right: auto; bottom: auto; }
 
 /* --- the /screen page ------------------------------------------------------------------------- */
 
