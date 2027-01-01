@@ -12,9 +12,11 @@ Working name: `worship-app`. The public name may change — keep it in ONE place
   team and, later, pays the subscription. In code: table `admins`, key `admin_id`.
 - **User** = a person with their own login (email + password), belonging to one admin.
 - **User roles** (never call a role "admin"): `owner` (created at setup, manages everything),
-  `leader` (worship leader: prepares events, controls live), `operator` (projector),
+  `presenter` (prepares events, runs the songs live), `leader` (worship leader: the same, plus
+  the team's schedule and guides), `operator` (projector: starts and ends events),
   `member` (worship team: views setlists and lyrics), `guest` (new people from the church
   account: reads only; what a guest may call is the allowlist in `lib/guest.js`).
+  The owner can also create custom roles: a base role plus a list of rights (`PERMS` in `lib/roles.js`).
 - Do not use the word "church" in code identifiers; UI text may say "biserica" where natural.
 
 ## Stack (do not change without explicit approval)
@@ -32,11 +34,12 @@ Working name: `worship-app`. The public name may change — keep it in ONE place
 3. **The projector screen is a separate surface** with no controls, no online dots,
    no menus. It only renders what the congregation should see.
 4. **Translation is never core.** Anything translation-related lives behind the
-   bridge module (`lib/bridge/`, later) and the app must run fully without it.
+   bridge module (`lib/bridge/`, `docs/BRIDGE.md`) and the app must run fully without it.
 5. **One file per domain**: `routes/<domain>.js`, `socket/<domain>.js`, `lib/<domain>.js`.
    `server.js` only wires things together (no domain logic in it).
 6. **Security is server-side.** Every protected route goes through middleware
-   (`requireUser`, `requireRole(...)`). Never trust `admin_id` from the client body;
+   (`requireUser`, then `requirePerm('<right>')` from `lib/roles.js`; `requireRole('owner')` only for
+   what stays the owner's alone). Check rights, never a role list. Never trust `admin_id` from the client body;
    take it from the session.
 7. **No copyrighted song content ships with the app.** The library starts empty.
 8. **Local-mode ready.** A local mode is planned (server running on the operator PC,
@@ -60,15 +63,20 @@ Working name: `worship-app`. The public name may change — keep it in ONE place
   through a simple i18n object (Norwegian/English later).
 - Migrations: numbered SQL files in `lib/migrations/NNN_name.sql`, applied in order,
   tracked in the `schema_migrations` table. Never edit an applied migration — add a new one.
-- `npm run check` must pass before every commit.
+- `npm run check` must pass before every commit. For a UI change also run its browser tests:
+  `node tests/browser/run.js <name>` (in a cloud container with `CHROMIUM_PATH=/opt/pw-browsers/chromium`).
+  On GitHub the `browser` job may fail while the run still shows green: read the job, not the run.
 - Diagnostic/debug tools are never removed unless Adrian explicitly confirms.
 - With every change a person notices, add an entry on top of `lib/whats-new.js` (RO + EN):
-  the app shows it as "Ce e nou" after the update. Every item says whom it is for (`for`:
+  the app shows it as "Ce e nou" after the update. The new `id` must be later than the top one
+  (the ids already run ahead of the calendar), or people never see it. Every item says whom it is for (`for`:
   `'all'`, or rights / roles): each person sees only what is new for their role.
 - Before implementing a feature, ask Adrian whom it is for (which roles / pages), unless the
   request already says so, so the same thing is not built twice for different roles.
 
 ## UI rules
+`DESIGN.md` is the visual system (colours, type, layout): read it before UI work. The app has its
+look already, so where a design skill suggests another palette, font or style, `DESIGN.md` wins.
 Actions and selection must never look alike (styles in `public/styles.css`, "UI rules").
 - **Primary action:** the strongest fill, `--action-fill` (`button`, `a.button`), a verb with a leading icon
   (`data-icon="play"` → "▶ Intră live"). At most ONE primary action visible per screen area.

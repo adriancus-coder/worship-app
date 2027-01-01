@@ -455,8 +455,8 @@ never implement a later stage early. Mockups: claude.ai design canvas
    8a. SV → worship: live translated text as a projector source.
    8b. worship → SV: current song/section + setlist pre-translation for SV participants.
    (Matching work done in the sanctuary-voice-app repo.)
-9. Pilot at Maranata, then 1–2 other churches. Before it: test on `dev`, promote `dev` to
-   `main` (backup branch first, fast-forward only), set the production env on Render
+9. Pilot at Maranata, then 1–2 other churches. Before it: move the checked work to
+   `main` (the branch rule in `CLAUDE.md`), set the production env on Render
    (`render.yaml`), run `/setup`, check `/api/health` against the deployed commit, and a
    rehearsal Sunday in church (projector PC on its screen link, console, leader tablet,
    team phones, an internet drop).
