@@ -5,7 +5,8 @@ const { requirePerm, seesAllEvents } = require('../lib/roles');
 const { todayIn, nowTimeIn, nextServiceDate } = require('../lib/dates');
 const { createAdminSettings } = require('../lib/admin-settings');
 const { validateEventMeta, validateItems, createEventStore, SCHOOL_WHO, validateSongOptions } = require('../lib/events');
-const { validateSections } = require('../lib/songs');
+const { validateSections, createSongStore } = require('../lib/songs');
+const { matchSongs, isSure } = require('../lib/song-match');
 const { createAssignmentStore } = require('../lib/assignments');
 const { createSuggestStore } = require('../lib/suggest');
 
@@ -24,11 +25,12 @@ function createEventsRouter({ db, auth, logger, live, ai = null }) {
   const settings = createAdminSettings(db);
   const canEdit = requirePerm('events');
   const suggest = createSuggestStore(db);
+  const songs = createSongStore(db);
   const canLive = requirePerm('live');
   const canStart = requirePerm('screens'); // start / end / withdraw: the operator (and the owner)
 
   const aiOn = () => Boolean(ai && ai.enabled);
-  const photoBody = express.json({ limit: '8mb' }); // one planner photo, resized in the browser
+  const photoBody = express.json({ limit: '8mb' }); // one photo, resized in the browser
   const AI_STATUS = { aiDisabled: 503, aiLimit: 429, aiBusy: 503, aiOffline: 503, aiKey: 503, aiRefused: 422, aiFailed: 502 };
   const aiError = (req, res, err) => {
     const code = err && AI_STATUS[err.code] ? err.code : 'aiFailed';
@@ -71,7 +73,7 @@ function createEventsRouter({ db, auth, logger, live, ai = null }) {
 
   // "+ Eveniment nou" (public/event-new.js): the form's defaults. Before /api/events/:id.
   router.get('/api/events/quick-defaults', canEdit, (req, res) => {
-    res.json({ ...quickDefaults(req), ai: aiOn() }); // ai: "Planifică" offers "Din poză"
+    res.json({ ...quickDefaults(req), ai: aiOn() }); // ai: "Planifică" and the editor offer "Din poză"
   });
 
   router.get('/api/events/:id', (req, res) => {
@@ -270,21 +272,28 @@ function createEventsRouter({ db, auth, logger, live, ai = null }) {
     photoBody(req, res, (err) => { readPhoto(req, res, err).catch(next); });
   });
 
-  async function readPhoto(req, res, err) {
-    if (err && err.type === 'entity.too.large') return res.status(400).json({ error: req.t('errors.guideImageTooLarge', { max: '8 MB' }) });
+  // The photo of a request ({ image: data URL }), turned upright and resized for the AI ->
+  // { mediaType, data }; or null, the refusal already sent.
+  async function photoOf(req, res, err) {
+    if (err && err.type === 'entity.too.large') { res.status(400).json({ error: req.t('errors.guideImageTooLarge', { max: '8 MB' }) }); return null; }
     if (err) throw err;
-    if (!aiOn()) return aiError(req, res, { code: 'aiDisabled' });
+    if (!aiOn()) { aiError(req, res, { code: 'aiDisabled' }); return null; }
     const m = /^data:image\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/=]+)$/.exec(String((req.body || {}).image || ''));
-    if (!m) return res.status(400).json({ error: req.t('errors.guideImageInvalid') });
-    let image;
     try {
-      // a table of small text: keep it sharp (the long side up to 2000 px)
+      if (!m) throw new Error('not an image');
+      // small text: keep it sharp (the long side up to 2000 px)
       const png = await require('sharp')(Buffer.from(m[1], 'base64'), { failOn: 'error' }).rotate()
         .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true }).png().toBuffer();
-      image = { mediaType: 'image/png', data: png.toString('base64') };
+      return { mediaType: 'image/png', data: png.toString('base64') };
     } catch (e) {
-      return res.status(400).json({ error: req.t('errors.guideImageInvalid') });
+      res.status(400).json({ error: req.t('errors.guideImageInvalid') });
+      return null;
     }
+  }
+
+  async function readPhoto(req, res, err) {
+    const image = await photoOf(req, res, err);
+    if (!image) return undefined;
     let out;
     try {
       out = await ai.readPlanner(req.adminId, { lang: req.lang, today: today(req), image });
@@ -297,6 +306,32 @@ function createEventsRouter({ db, auth, logger, live, ai = null }) {
     for (const ev of events.list(req.adminId, { when: 'upcoming', today: day })) existing.set(ev.eventDate, [...(existing.get(ev.eventDate) || []), ev.name]);
     logger.info(`Planner photo read for user #${req.user.id} (admin #${req.adminId}): ${found.length} event(s)`);
     res.json({ events: found.map((e) => ({ ...e, existing: existing.get(e.eventDate) || [] })), skipped: out.events.length - found.length, ai: ai.status(req.adminId) });
+  }
+
+  // ✨ "Din poză" in the event editor: a photo of a (handwritten) song list -> its songs, each
+  // with what the library has for it. { image } -> { songs: [{ title, key, mode, sure, options:
+  // [{ id, title, song_key, section_count }] }], ai }. Nothing is added here: the editor shows
+  // the list, the person checks it. The photo is only passed to the AI: never stored or logged.
+  router.post('/api/events/songs/photo', canEdit, (req, res, next) => {
+    photoBody(req, res, (err) => { readSongPhoto(req, res, err).catch(next); });
+  });
+
+  async function readSongPhoto(req, res, err) {
+    const image = await photoOf(req, res, err);
+    if (!image) return undefined;
+    let out;
+    try {
+      out = await ai.readSongList(req.adminId, { image });
+    } catch (e) {
+      return aiError(req, res, e);
+    }
+    const library = songs.matchRows(req.adminId);
+    const found = out.songs.map((written) => {
+      const matches = matchSongs(written.title, library);
+      return { ...written, sure: isSure(matches), options: matches.map(({ song }) => ({ id: song.id, title: song.title, song_key: song.song_key, section_count: song.section_count })) };
+    });
+    logger.info(`Song list photo read for user #${req.user.id} (admin #${req.adminId}): ${found.length} song(s), ${found.filter((s) => s.options.length).length} in the library`);
+    return res.json({ songs: found, ai: ai.status(req.adminId) });
   }
 
   // "▶ Pornește live" from Acasă: starts the event in one tap (the page then opens the live

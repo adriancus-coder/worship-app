@@ -6,6 +6,9 @@
 //   a planner request (its schema has "events") -> three services 50, 57 and 64 days after the
 //                                                "Today is" date: the first named "Cina", with
 //                                                notes; the last one with a bad time
+//   a song list request (its schema has "songs") -> four lines as somebody writes
+//                                                them: misspelt, with and without a key, a first
+//                                                line, one that is not in the library
 // Each request is kept in global.__aiRequests (model, fallbacks, image count, the text).
 global.__aiRequests = [];
 
@@ -31,6 +34,15 @@ global.fetch = async (input, opts = {}) => {
         { date: plus(50), startTime: '11:00', name: 'Cina', notes: 'Predica: Ion Popescu\nÎndemn / Rugăciune: Maria Ionescu, Dan Pop\nSala: Sala mare' },
         { date: plus(57), startTime: '15:00', name: '', notes: 'Predica: Andrei Vasile' },
         { date: plus(64), startTime: 'seara', name: 'Revelion', notes: '' },
+      ],
+    };
+  } else if (schema.properties.songs) {
+    out = {
+      songs: [
+        { title: 'Mare esti Tu', key: 'E', mode: 'major' },
+        { title: 'Sase randur', key: 'D', mode: '' },
+        { title: 'Ne ridici din noaptea', key: '', mode: '' },
+        { title: 'Cântare necunoscută', key: 'G', mode: 'major' },
       ],
     };
   } else if (schema.properties.steps) {

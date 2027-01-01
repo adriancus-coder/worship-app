@@ -332,6 +332,11 @@ never implement a later stage early. Mockups: claude.ai design canvas
   the person it stays folded on that device (it was closed at first since 24 Nov 2026); the notes
   are only on the event page; live and the console have one row on top; Media opens on its list;
   the explanations in Setări are behind the "i".
+- **"Din poză"** (Adrian, 1 Jan 2027: some find the app hard to get used to): the editor's add bar
+  reads a photo of a handwritten song list (`lib/ai.js` `readSongList`), finds the songs in the
+  library (`lib/song-match.js`) and proposes them in order, in the written key; the person checks,
+  looks up what is missing with the usual picker, and adds them at the end or instead of the
+  current songs. For the 'events' right; hidden without an AI key; the photo is never stored.
 - **"Detalii"** (name, date, time, notes, where the Program starts from) is a form opened by the
   "⋯" menu's "Detalii" (and after "+ Eveniment nou"), never a summary row repeating the
   header.
