@@ -13,8 +13,8 @@ const TARGETS = [
   ['icon.svg', 'icon-192.png', 192],
   ['icon.svg', 'icon-512.png', 512],
   ['icon-maskable.svg', 'icon-512-maskable.png', 512],
-  ['icon-maskable.svg', 'apple-touch-icon.png', 180], // iOS rounds the corners itself
-  ['icon.svg', 'favicon-32.png', 32],
+  ['icon-apple.svg', 'apple-touch-icon.png', 180], // iOS rounds the corners itself
+  ['favicon.svg', 'favicon-32.png', 32], // the note: the words cannot be read in a browser tab
 ];
 
 (async () => {
@@ -26,7 +26,7 @@ const TARGETS = [
     await page.setContent(`<html><body style="margin:0;background:transparent">${svg.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`);
     await page.screenshot({ path: path.join(OUT, name), omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } });
   }
-  fs.copyFileSync(path.join(__dirname, 'icon.svg'), path.join(OUT, 'favicon.svg'));
+  fs.copyFileSync(path.join(__dirname, 'favicon.svg'), path.join(OUT, 'favicon.svg'));
   await browser.close();
   console.log(`icons written to ${OUT}`);
 })();
