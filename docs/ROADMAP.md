@@ -420,10 +420,9 @@ never implement a later stage early. Mockups: claude.ai design canvas
     and one tap on "Trimite răspunsul" saves it (a link alone never answers: mail scanners
     open links). One link per event and person, replaced by a new email, valid until two days
     after the event.
-- **"Ce e nou" after an update** (`lib/whats-new.js`, `routes/whats-new.js`, `public/whats-new.js`,
-  loaded by the menu): the releases newer than the last one seen on the device open as a
-  pop-up (date, title, a short list; "Am înțeles"); a device that saw none sees the newest
-  once; never over the invitations pop-up. "Mai mult → Ce e nou" reopens the whole list.
+- **"Ce e nou"** (`lib/whats-new.js`, `routes/whats-new.js`, `public/whats-new.js`,
+  loaded by the menu): "Mai mult → Ce e nou" opens the list of the releases (date, title, a
+  short list). It never opens by itself (Adrian, 1 January 2027).
   Add an entry on top of `lib/whats-new.js` RELEASES with every deploy worth telling; every
   item says whom it is for (`for`: `'all'`, or rights / roles), and `GET /api/whats-new`
   returns only what is for this person (never an empty release).

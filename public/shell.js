@@ -670,7 +670,7 @@
   window.SHELL = { me: mePromise, open, setUnread, refreshUnread };
 
   // What waits for this person's answer (invitations, positions) opens as a pop-up
-  // (public/answer-popup.js), and "Ce e nou" after an update (public/whats-new.js); never on
+  // (public/answer-popup.js); "Ce e nou" (public/whats-new.js) opens only from the menu. Never on
   // the full-screen work pages (above, they return early).
   if (window.PAGE) {
     for (const src of ['/whats-new.js', '/answer-popup.js']) document.head.append(Object.assign(document.createElement('script'), { src, defer: true }));

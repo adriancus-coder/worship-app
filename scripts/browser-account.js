@@ -138,11 +138,8 @@ async function main() {
       await signInAtAccount('ana@x.ro');
       await page.waitForURL(`${wbase}/app`);
       await page.locator('.shell-more').waitFor();
-      await page.locator('#whats-new[open]').waitFor(); // "Ce e nou" greets her with this release
-      await shot('2-in-aplicatie-ce-e-nou');
-      await page.keyboard.press('Escape');
-      await page.locator('#whats-new[open]').waitFor({ state: 'detached' }).catch(() => page.locator('#whats-new').waitFor({ state: 'hidden' }));
-      ok('the account service signs Ana in and sends her back into the app, signed in ("Ce e nou" shows the release)');
+      await shot('2-in-aplicatie');
+      ok('the account service signs Ana in and sends her back into the app, signed in');
 
       await page.locator('.shell-more').click();
       await page.getByRole('button', { name: 'Deconectare' }).click();
@@ -159,10 +156,6 @@ async function main() {
       await signInAtAccount('strain@x.ro');
       await page.waitForURL(`${wbase}/app`);
       await page.locator('.shell-more').waitFor();
-      if (await page.locator('#whats-new[open]').count()) {
-        await page.keyboard.press('Escape');
-        await page.locator('#whats-new[open]').waitFor({ state: 'detached' }).catch(() => page.locator('#whats-new').waitFor({ state: 'hidden' }));
-      }
       await page.locator('#guest-bar:not([hidden])').waitFor();
       await shot('3-persoana-noua-intra-ca-oaspete');
       ok('a new person given the app at the account service comes straight in (created as a Guest, with the guest line)');

@@ -3785,7 +3785,7 @@ dialog.answer-popup[open] { display: flex; }
 .pill-edited { color: var(--accent-text); border-color: var(--accent-line); }
 .current-head .edit-lyrics, .op-item-head .edit-lyrics { min-height: var(--touch); }
 
-/* --- "Ce e nou" after an update (public/whats-new.js) ---------------------------------------- */
+/* --- "Ce e nou", from the menu (public/whats-new.js) ---------------------------------------- */
 dialog.whats-new { display: none; flex-direction: column; gap: 10px; width: min(560px, calc(100vw - 32px)); max-height: 85dvh; overflow-y: auto; }
 dialog.whats-new[open] { display: flex; }
 .whats-new h2, .whats-new h3 { margin: 0; }
