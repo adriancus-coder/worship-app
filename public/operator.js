@@ -372,7 +372,7 @@
     renderBanner();
     renderHead();
     $('op-strip').hidden = !live();
-    if (live()) window.PROGRAMME_STRIP.render($('op-strip'), { items: items(), currentId: projectorPos().itemId, titleOf: itemTitle });
+    if (live()) window.PROGRAMME_STRIP.render($('op-strip'), { items: items(), currentId: projectorPos().itemId, titleOf: itemTitle, goTo: (item) => goto(item, 0) });
     renderList();
     renderCenter();
     arrangedNote();

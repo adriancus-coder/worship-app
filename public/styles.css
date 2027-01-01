@@ -3866,14 +3866,17 @@ body.live-compact .live-item .item-text { flex-direction: column; align-items: s
 body.live-compact .live-item .item-key { margin: 0; padding: 0 7px; font-size: 1.25rem; }
 
 /* the programme as one strip (public/programme-strip.js) */
-.programme-strip { display: flex; align-items: flex-end; gap: 4px; height: 46px; margin: 0 0 16px; }
+.programme-strip { display: flex; gap: 4px; margin: 0 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .programme-strip[hidden] { display: none; }
-.strip-item { flex: 2 1 0; min-width: 0; height: 32px; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 1.0625rem; font-weight: 800; color: var(--text); background: var(--surface-2); border-radius: 8px; }
-.strip-item.is-song { flex-grow: 5; }
-.strip-item.is-current { flex-grow: 8; height: 46px; font-size: 1.5rem; color: var(--on-accent); background: var(--accent-fill); }
-.programme-strip.is-long { gap: 2px; }
-.programme-strip.is-long .strip-item:not(.is-current) { font-size: 0.75rem; }
-@media (max-width: 599px) { .programme-strip.is-long .strip-item:not(.is-current) { font-size: 0; } }
+.strip-item { flex: 0 0 12px; min-width: 0; height: 46px; display: flex; align-items: center; gap: 8px; overflow: hidden; color: var(--text); background: var(--surface-2); border-radius: 8px; }
+.strip-item.is-song { flex: 1 0 136px; padding: 0 10px; }
+.strip-item.is-current { flex: 1.5 0 190px; padding: 0 12px; color: var(--on-accent); background: var(--accent-fill); }
+button.strip-item { min-height: 0; margin: 0; justify-content: flex-start; text-align: left; border: 0; }
+button.strip-item:focus-visible { outline-offset: -3px; } /* the strip clips what is outside */
+.strip-key { flex: none; font-size: 1rem; font-weight: 800; }
+.strip-title { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 0.875rem; font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
+.is-current > .strip-key { font-size: 1.375rem; }
+.is-current > .strip-title { font-size: 1rem; font-weight: 800; }
 
 /* the current song: the key by the title, the sections as plain areas, the one on now large */
 .current-head { flex-wrap: nowrap; align-items: center; }

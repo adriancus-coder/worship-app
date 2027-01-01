@@ -43,7 +43,8 @@ decoration.
   every list, quiet; `.key-start` is the large gold one, by the title of the open song.
 - **Row**: no box; `[key] title`, what is not a song says so in small muted text. Hover fills it.
 - **Programme strip** (`public/programme-strip.js`): live and the console; one segment per item,
-  the current one wider and on the marker. It only shows, it cannot be tapped.
+  a song with its key and title, the current one wider and on the marker, the rest thin. A tap
+  on another song goes there, as in the list; what does not fit scrolls sideways.
 - **Song page**: title, key, lyrics; everything else in the "⋯" panel (`#song-more`).
 - **Panels, dialogs, menus**: the sheet's colour with a 1 px border.
 
