@@ -603,7 +603,7 @@
   function renderStrip() {
     const live = state.snap.status === 'live';
     $('live-strip').hidden = !live;
-    if (live) window.PROGRAMME_STRIP.render($('live-strip'), { items: viewList(), currentId: (current().item || {}).id, titleOf: itemTitle });
+    if (live) window.PROGRAMME_STRIP.render($('live-strip'), { items: viewList(), currentId: (current().item || {}).id, titleOf: itemTitle, goTo: (item) => move('goto', { itemId: item.id, step: 0 }) });
   }
 
   function render() {
