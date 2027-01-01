@@ -19,16 +19,19 @@
     <p class="muted" data-i18n="login.intro"></p>
 
     <!-- The church account (cont.sanctuaryvoice.com, docs/ACCOUNT.md): first, when the server
-         has it (GET /api/auth/features → accountSignIn). Today's sign-in stays below while
-         LOCAL_SIGNIN is on. -->
+         has it. Today's sign-in stays below while LOCAL_SIGNIN is on. Both start hidden;
+         login.js shows what <html data-features> says, without waiting on the network. -->
     <div id="account-row" class="account-row" hidden>
       <a class="button" id="account-button" href="/auth/login" data-icon="login" data-i18n="account.button"></a>
       <p class="hint" data-i18n="account.hint"></p>
+      <!-- Installed app on iPhone / iPad: the sign-in happens in a Safari view above this page
+           (routes/account.js, LOGIN-FIRST-TRY); this page goes on when it is done. -->
+      <p class="muted" id="app-waiting" role="status" hidden data-i18n="account.appDone.waiting"></p>
       <p class="message error" id="account-message" role="alert" aria-live="polite" hidden></p>
       <p class="muted account-or" id="account-or" hidden data-i18n="account.orLocal"></p>
     </div>
 
-    <div id="local-signin">
+    <div id="local-signin" hidden>
     <!-- Passkeys (public/passkeys.js): "Intră cu Face ID sau amprentă", shown when this
          browser has a platform authenticator; the passkey is offered in the email field too. -->
     <div id="passkey-row" class="passkey-row" hidden>
@@ -39,7 +42,7 @@
     <form id="login-form" novalidate>
       <label>
         <span data-i18n="login.emailLabel"></span>
-        <input type="email" name="email" autocomplete="username webauthn" inputmode="email" required autofocus>
+        <input type="email" name="email" autocomplete="username webauthn" inputmode="email" required>
       </label>
       <label>
         <span data-i18n="login.passwordLabel"></span>

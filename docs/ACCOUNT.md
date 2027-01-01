@@ -46,6 +46,21 @@ session and are not touched by any of this.
   oaspete; cere unui administrator al bisericii un rol." The owner gives a role in Echipa
   (Oaspeți at the top: "Dă rolul Membru" in one click, or "Alt rol") and may put someone
   back to Guest. People already in the team keep their roles.
+- **The browser that comes back without our cookie** (LOGIN-FIRST-TRY). On iPhone / iPad the
+  app on the home screen opens cont.* in a Safari view with its own cookies, and
+  `/auth/callback` arrives there. `/login` in that app starts with `/auth/login?app=1`; the
+  server then finishes the sign-in, gives the Safari view no session and shows "close this
+  window" (`/auth/app-done`). The app keeps asking with its own pending cookie
+  (`POST /auth/app-claim`) and gets the session once. There is no code to type (Adrian's
+  choice). Because someone could send the address of a sign-in they started to another
+  person, the app's sign-in always asks the person to sign in anew (`prompt=login`, and the
+  ID token's `auth_time` is checked, since the address can be edited): a link opened while
+  signed in gives nothing away. A person who follows such a link AND signs in on the account
+  page would still give that other device their session; the last page offers to sign out,
+  which ends it. In every other case (cookie expired after an hour, server
+  restarted meanwhile) the callback starts the sign-in once more by itself
+  (`/auth/login?again=1`), which asks nothing because the account session exists; a second
+  miss says that the browser keeps no cookies.
 - **Refused** with the "Fără acces" page (`/auth/no-access?reason=…`): the app not given
   (`no_app`), no verified email (`no_email`), no church key in the token that this app knows
   (`unknown_church`), the email already linked to another account (`taken`), a deactivated

@@ -289,6 +289,88 @@ async function main() {
     assert.strictEqual((await signIn(r, new TestBrowser(), 'sub-ana')).pathname, '/app', 'and back when it answers again');
   });
 
+  await step('LOGIN-FIRST-TRY-01 the callback without our cookie starts once more by itself and signs in; a browser that keeps no cookies gets "expired", no loop', async () => {
+    r.provider.signInAs('sub-ana');
+    const browser = new TestBrowser();
+    const forget = () => browser.jar(new URL(r.base)).delete('wa_account_login');
+    // up to the callback, with the cookie lost on the way
+    const callbackOf = async (url) => {
+      let at = url;
+      while (new URL(at).pathname !== '/auth/callback') at = new URL((await browser.request(at)).headers.get('location'), at).href;
+      return at;
+    };
+    const first = await callbackOf(`${r.base}/auth/login`);
+    forget();
+    const again = await browser.request(first);
+    assert.strictEqual(again.headers.get('location'), '/auth/login?again=1');
+    assert.strictEqual(new URL((await browser.go(`${r.base}/auth/login?again=1`)).url).pathname, '/app');
+    assert.strictEqual(await me(r, browser), 200);
+    const second = await callbackOf(`${r.base}/auth/login?again=1`);
+    forget();
+    assert.strictEqual((await browser.request(second)).headers.get('location'), '/login?account=expired');
+    // cancelled there: back to the page, not into the sign-in again
+    assert.strictEqual((await browser.request(`${r.base}/auth/callback?error=access_denied&state=x`)).headers.get('location'), '/login?account=cancelled');
+    // the cookie of another sign-in does not belong to this answer, and stays usable
+    const mine = await callbackOf(`${r.base}/auth/login`);
+    assert.strictEqual((await browser.request(`${r.base}/auth/callback?code=x&state=other`)).headers.get('location'), '/auth/login?again=1');
+    assert.strictEqual((await browser.request(mine)).headers.get('location'), '/app');
+  });
+
+  await step('LOGIN-FIRST-TRY-02 the installed app on iOS: the sign-in ends in another browser; the app, waiting, gets the session once, by itself', async () => {
+    r.provider.signInAs('sub-ana');
+    const start = async (app) => (await app.request(`${r.base}/auth/login?app=1`)).headers.get('location');
+    const claim = async (b) => (await b.request(`${r.base}/auth/app-claim`, { method: 'POST' })).json();
+    const app = new TestBrowser();
+    const view = new TestBrowser();
+    assert.strictEqual((await claim(app)).state, 'none');
+    const to = await start(app);
+    assert.strictEqual((await claim(app)).state, 'waiting');
+    assert.strictEqual(new URL((await view.go(to)).url).pathname, '/auth/app-done');
+    assert.strictEqual(await me(r, view), 401, 'the Safari view gets no session');
+    assert.strictEqual((await claim(view)).state, 'none', 'nor can it, or anyone else, take the sign-in');
+    const done = await claim(app);
+    assert.deepStrictEqual([done.state, done.redirect], ['done', '/app']);
+    assert.strictEqual(await me(r, app), 200);
+    assert.strictEqual((await claim(app)).state, 'none', 'once');
+    // an ordinary sign-in is never handed over this way
+    const plain = new TestBrowser();
+    await plain.request(`${r.base}/auth/login`);
+    assert.strictEqual((await claim(plain)).state, 'none');
+    // an app that keeps its cookies in one place goes straight in
+    const same = new TestBrowser();
+    assert.strictEqual(new URL((await same.go(`${r.base}/auth/login?app=1`)).url).pathname, '/app');
+    // signing out from the last page ends the app's session too
+    const page = await view.go(`${r.base}/auth/switch`);
+    await view.submitForm(page.url, await page.res.text(), { logout: 'yes' });
+    for (let i = 0; i < 100 && (await me(r, app)) === 200; i++) await sleep(20);
+    assert.strictEqual(await me(r, app), 401);
+  });
+
+  await step('LOGIN-FIRST-TRY-03 a link to a sign-in someone else started, opened by a signed-in person, gives their session to nobody', async () => {
+    r.provider.signInAs('sub-ana');
+    const victim = new TestBrowser();
+    await victim.go(`${r.base}/auth/login`);
+    victim.jar(new URL(r.base)).clear(); // signed in at the account service, not here
+    await sleep(6500); // their sign-in is older than the one below, clocks' allowance included
+    r.provider.signInAs(null); // from here on nobody signs in again
+    const thief = new TestBrowser();
+    const link = new URL((await thief.request(`${r.base}/auth/login?app=1`)).headers.get('location'));
+    assert.strictEqual(link.searchParams.get('prompt'), 'login');
+    const asked = await victim.go(link.href);
+    assert.match(asked.url, /\/interaction\//, 'they are asked to sign in again');
+    // the same address without the request for a new sign-in: refused by the sign-in time
+    for (const maxAge of [null, '100000']) {
+      const next = new URL((await thief.request(`${r.base}/auth/login?app=1`)).headers.get('location'));
+      next.searchParams.delete('prompt');
+      if (maxAge) next.searchParams.set('max_age', maxAge); else next.searchParams.delete('max_age');
+      const end = new URL((await victim.go(next.href)).url);
+      assert.strictEqual(end.pathname + end.search, '/login?account=failed');
+      const got = await (await thief.request(`${r.base}/auth/app-claim`, { method: 'POST' })).json();
+      assert.strictEqual(got.state, 'none');
+      assert.strictEqual(await me(r, thief), 401);
+    }
+  });
+
   await step('ACCOUNT-SIGNIN-10 export: every active person in the account service\'s import format', async () => {
     const db = r.db();
     db.prepare("UPDATE users SET locale = 'en' WHERE email = 'betel@x.ro'").run();
@@ -506,6 +588,10 @@ async function main() {
     const features = await api(q, 'GET', '/api/auth/features');
     assert.strictEqual(features.body.localSignIn, false);
     assert.strictEqual(features.body.emailEnabled, false);
+    // the page carries the settings and ships the old sign-in hidden: it never flashes
+    const page = await (await fetch(`${q.base}/login`)).text();
+    assert.deepStrictEqual(JSON.parse(/<html[^>]* data-features="([^"]*)"/.exec(page)[1].replaceAll('&quot;', '"')), features.body);
+    assert.match(page, /<div id="local-signin" hidden>/);
     assert.strictEqual((await passwordLogin(q, 'ana@x.ro')).body.code, 'localSignInOff');
     assert.strictEqual((await api(q, 'POST', '/api/auth/passkey/login/options', null, {})).status, 403);
     assert.strictEqual((await api(q, 'POST', '/api/auth/forgot', null, { email: 'ana@x.ro' })).status, 403);

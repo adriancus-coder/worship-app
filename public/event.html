@@ -126,9 +126,11 @@
             <p class="hint" data-i18n="setlist.schoolHint" data-dismiss="event-school-hint"></p>
           </div>
           <div class="add-bar" id="add-bar" role="group" data-i18n-aria-label="setlist.addLabel" hidden>
-            <!-- "+ Cântare" (the one thing added every time, the pane's primary action) and
+            <!-- "+ Cântare" (the one thing added every time, the pane's primary action), "Din
+                 poză" (a photo of a written song list; only with AI, public/event-photo.js) and
                  "Altele ▾": every other type, "10 la întâmplare" and "Idei de cântări" -->
             <button type="button" data-add="song" data-icon="plus" data-i18n="setlist.addSong"></button>
+            <button type="button" class="secondary" id="photo-button" data-icon="camera" data-i18n="songPhoto.button" data-i18n-aria-label="songPhoto.buttonLabel" hidden></button>
             <div class="menu add-more" id="add-more">
               <button type="button" class="secondary" id="add-more-button" aria-haspopup="true" aria-expanded="false" aria-controls="add-more-list"><span data-i18n="setlist.addMore"></span><span class="add-more-caret" aria-hidden="true">▾</span></button>
               <div class="menu-list" id="add-more-list" role="group" data-i18n-aria-label="setlist.addMoreLabel" hidden>
@@ -197,6 +199,27 @@
       </div>
     </dialog>
 
+
+    <!-- "Din poză": the songs read from the photo, to check before they enter the programme -->
+    <dialog id="photo-dialog" class="plan-dialog photo-dialog" aria-labelledby="photo-heading">
+      <h2 id="photo-heading" data-i18n="songPhoto.heading"></h2>
+      <input type="file" id="photo-file" accept="image/*" hidden>
+      <p id="photo-status" class="muted" role="status" aria-live="polite"></p>
+      <p id="photo-message" class="message error" role="alert"></p>
+      <div id="photo-review" hidden>
+        <p class="hint" data-i18n="songPhoto.review"></p>
+        <ol id="photo-list" class="plan-photo-list"></ol>
+      </div>
+      <div id="photo-mode" class="choice-group photo-mode" role="group" data-i18n-aria-label="songPhoto.modeLabel" hidden>
+        <button type="button" data-mode="add" aria-pressed="true" data-i18n="songPhoto.modeAdd"></button>
+        <button type="button" data-mode="replace" aria-pressed="false" data-i18n="songPhoto.modeReplace"></button>
+      </div>
+      <div class="form-actions">
+        <button type="button" id="photo-add" data-icon="check" hidden></button>
+        <button type="button" class="secondary" id="photo-again" data-icon="camera" data-i18n="songPhoto.again" hidden></button>
+        <button type="button" class="secondary" id="photo-cancel" data-i18n="setlist.cancel"></button>
+      </div>
+    </dialog>
 
     <dialog id="replace-dialog" aria-labelledby="replace-heading" aria-describedby="replace-text">
       <h2 id="replace-heading"></h2>
@@ -268,6 +291,8 @@
   <script src="/big-lyrics.js"></script>
   <script src="/programme-big.js"></script>
   <script src="/event-about.js"></script>
+  <script src="/photo.js"></script>
+  <script src="/event-photo.js"></script>
   <script src="/event.js"></script>
 </body>
 </html>

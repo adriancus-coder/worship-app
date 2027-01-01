@@ -23,7 +23,7 @@
 //       createAction(query): with no library result, "Creează „<query>” ca cântare nouă".
 //     search.setOnline(allowed)  // resursecrestine.ro for this user
 //     search.setMe(me)           // library mode: texts for editors vs the team
-//     search.reload(), search.reset(), search.clear(), search.focus()
+//     search.reload(), search.reset(query = ''), search.clear(), search.focus()
 //     an action with `done` (a label) renders as a disabled "✓ <done>" button; an online
 //     action with `doneLabel` does the same once it ran on that row.
 
@@ -780,9 +780,9 @@
       },
       reload: load,
       render,
-      // Back to an empty field (the pick dialog opening again).
-      reset() {
-        input.value = '';
+      // Back to an empty field, or to `query` (the pick dialog opening again).
+      reset(query = '') {
+        input.value = query;
         if (themeSelect) themeSelect.value = '';
         local.songs = null;
         local.message = null;

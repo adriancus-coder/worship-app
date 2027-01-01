@@ -145,7 +145,7 @@ app.use(createI18nMiddleware());
 app.use(guestRefusals); // a guest's refusals say why (lib/guest.js)
 const jsonBody = express.json({ limit: '100kb' });
 // The library import and the AI calls with photos parse their own, larger bodies.
-const OWN_BODY = new Set(['/api/songs/import', '/api/guides/ai/draft', '/api/events/plan/photo']);
+const OWN_BODY = new Set(['/api/songs/import', '/api/guides/ai/draft', '/api/events/plan/photo', '/api/events/songs/photo']);
 app.use((req, res, next) => (OWN_BODY.has(req.path) ? next() : jsonBody(req, res, next)));
 
 // Pages are served only through their routes, never as raw .html files.
@@ -233,7 +233,7 @@ app.use(createScreensRouter({ db, auth, config, logger, screensHub }));
 app.use(createSettingsRouter({ bridge, db, auth, config, logger, screensHub, live, storage, email, pexels, ai }));
 app.use(createMediaRouter({ db, auth, config, logger, live, storage, pexels }));
 app.use(createBackupRouter({ db, auth, config, logger, storage }));
-app.use(createPagesRouter({ db, auth, sendPage }));
+app.use(createPagesRouter({ db, auth, config, email, sendPage }));
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: req.t('errors.notFound') });
