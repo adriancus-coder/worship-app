@@ -4075,3 +4075,22 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .media-add .message:empty, .add-screen .message:empty { display: none; }
 .screens-pane .pane-state:not([hidden]):not(:empty) { flex: none; min-height: 3rem; justify-content: flex-start; }
 .add-screen .pair-form { margin: 0; padding: 0; background: none; border: 0; }
+
+/* The console's Program is a narrow column: small rows, so that more songs are in view and a
+   title has room. ✎ and ✕ keep the whole touch target but stand flat, side by side. */
+.op-list .op-item { gap: 6px; padding-top: 2px; padding-bottom: 2px; }
+.op-list .op-item .item-text { padding-left: 42px; gap: 0; }
+.op-list .op-item .item-key { min-width: 36px; height: 26px; padding: 0 4px; font-size: 0.9375rem; border-radius: 6px; }
+.op-list .op-item .item-title { font-size: 0.9375rem; font-weight: 600; line-height: 1.2; }
+.op-list .op-item .item-sub, .op-list .op-item .type-badge { font-size: 0.75rem; line-height: 1.2; }
+.op-list .op-item .op-markers { gap: 2px; }
+.op-list .op-item .marker { padding: 0 5px; font-size: 0.625rem; letter-spacing: 0; }
+.op-list .has-arrange > .op-item, .op-list .has-remove > .op-item { min-height: var(--touch); padding-right: 48px; }
+.op-list .has-remove.has-arrange > .op-item { padding-right: 90px; }
+.op-list .item-arrange, .op-list .item-remove { right: 2px; }
+.op-list .item-arrange, .op-list .item-remove:not(.is-asking) { color: var(--text-muted); background: transparent; border-color: transparent; }
+.op-list .has-remove.has-arrange > .item-arrange { right: 46px; }
+.op-list .item-remove.is-asking { background: var(--surface); }
+.op-list .item-arrange::before { width: 1.1em; height: 1.1em; }
+.op-list .item-remove { font-size: 0.9375rem; }
+@media (hover: hover) { .op-list :is(.item-arrange, .item-remove):hover { color: var(--text); background: var(--surface); } }

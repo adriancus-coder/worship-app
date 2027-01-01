@@ -18,6 +18,8 @@ module.exports = {
     await p.goto(`${app.url}/events/${E}/operator`);
     await p.waitForSelector('#console:not([hidden])');
     check(await p.$eval('#mode-banner', (b) => b.dataset.mode) === 'notLive', 'before the start: "Evenimentul nu este live"');
+    const rows = await p.evaluate(() => [...document.querySelectorAll('#op-list li')].map((li) => Math.round(li.getBoundingClientRect().height)));
+    check(rows.length >= 5 && rows.every((h) => h >= 44 && h <= 50), 'the Program in small rows (44 - 50 px each)', rows);
     check((await p.locator('#op-list .item-done-toggle').count()) >= 5 && (await p.locator('#op-list .item-done-toggle[disabled]').count()) >= 5, 'the ticks in the console list, disabled before the start');
     // before the start: both "În setlist" (at the end of the Program, the team sees it) and
     // "Doar pe proiector" (after the Program, projector only, the team never sees it)
