@@ -40,6 +40,8 @@ async function tap(p, sel) {
 }
 
 const sheetOpen = (p) => p.evaluate(() => Boolean(document.querySelector('dialog.arrange-sheet[open]')));
+// The sheet loads the song first: on a slow machine it takes longer than the fixed waits.
+const sheetOpens = (p) => p.waitForSelector('dialog.arrange-sheet[open]', { timeout: 5000 }).then(() => true, () => false);
 const closeSheet = async (p) => { await p.keyboard.press('Escape'); await wait(200); };
 
 module.exports = {
@@ -71,7 +73,7 @@ module.exports = {
           check(moved && Date.now() - t0 < 1000 && !(await sheetOpen(p)), `${tag} ${who}: a tap on song 3 moves there in ${Date.now() - t0} ms`);
           await press(p, nth(5), 700);
           await wait(300);
-          check(await sheetOpen(p) && await where() === 'Șase rânduri', `${tag} ${who}: a long press on song 5 opens the sheet, nothing moves, the release clicks nothing`);
+          check(await sheetOpens(p) && await where() === 'Șase rânduri', `${tag} ${who}: a long press on song 5 opens the sheet, nothing moves, the release clicks nothing`);
           await closeSheet(p);
           check(!(await p.$('#press-hint-live')), `${tag} ${who}: the first long press hides the hint`);
           await press(p, nth(5), 700, 30);
@@ -83,17 +85,17 @@ module.exports = {
           if (!p.touch) {
             await p.click(nth(5), { button: 'right' });
             await wait(300);
-            check(await sheetOpen(p), `${tag} ${who}: right-click opens the sheet`);
+            check(await sheetOpens(p), `${tag} ${who}: right-click opens the sheet`);
             await closeSheet(p);
             await p.focus(nth(1));
             await p.keyboard.press('Shift+Enter');
             await wait(300);
-            check(await sheetOpen(p), `${tag} ${who}: Shift+Enter opens the sheet`);
+            check(await sheetOpens(p), `${tag} ${who}: Shift+Enter opens the sheet`);
             await closeSheet(p);
           }
           await p.click(`${list} > li:nth-child(1) .item-arrange`);
           await wait(300);
-          check(await sheetOpen(p), `${tag} ${who}: the visible "Aranjează" opens the sheet`);
+          check(await sheetOpens(p), `${tag} ${who}: the visible "Aranjează" opens the sheet`);
           await closeSheet(p);
           const a = await layoutAudit(p, list);
           check(!a.overflow && !a.small.length, `${tag} ${who}: no overflow, targets >= 44 px`, a);
@@ -109,7 +111,7 @@ module.exports = {
         check(await o.getAttribute(en(3), 'aria-expanded') === 'true' && !(await sheetOpen(o)), `${tag} editor: a tap selects (no sheet)`);
         await press(o, en(5), 700);
         await wait(400);
-        check(await sheetOpen(o) && await o.getAttribute(en(5), 'aria-expanded') === 'true', `${tag} editor: a long press on a song selects it and opens the sheet`);
+        check(await sheetOpens(o) && await o.getAttribute(en(5), 'aria-expanded') === 'true', `${tag} editor: a long press on a song selects it and opens the sheet`);
         await closeSheet(o);
         await press(o, en(4), 700);
         await wait(300);
