@@ -133,26 +133,6 @@
     $('plan-create').disabled = !n;
   }
 
-  // A photo -> a JPEG data URL at most 2400 px (the server resizes again): the planner's
-  // small text stays readable.
-  function shrink(file) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      const url = URL.createObjectURL(file);
-      img.onload = () => {
-        const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.naturalWidth * scale);
-        canvas.height = Math.round(img.naturalHeight * scale);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
-        resolve(canvas.toDataURL('image/jpeg', 0.9));
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
-      img.src = url;
-    });
-  }
-
   async function readPhoto() {
     const file = ($('plan-photo-file').files || [])[0];
     $('plan-photo-file').value = '';
@@ -163,7 +143,7 @@
     $('plan-photo-status').textContent = t('plan.photoReading');
     let res;
     try {
-      res = await api('/api/events/plan/photo', { method: 'POST', body: { image: await shrink(file) } });
+      res = await api('/api/events/plan/photo', { method: 'POST', body: { image: await window.PHOTO.shrink(file) } });
     } catch (err) {
       res = { ok: false, body: { error: err && err.message === 'image' ? t('plan.photoUnreadable') : t('common.networkError') } };
     }

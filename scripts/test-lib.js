@@ -4184,6 +4184,44 @@ testAsync('ai readPlanner (lib/ai.js): a planner photo -> cleaned services; toda
   assert.deepStrictEqual(cleanPlanner(null), []);
 });
 
+testAsync('ai readSongList (lib/ai.js): a photo of a song list -> cleaned titles and keys', async () => {
+  const Database = require('better-sqlite3');
+  const { runMigrations } = require('../lib/db');
+  const { createAi, cleanSongList } = require('../lib/ai');
+  const mem = new Database(':memory:');
+  mem.pragma('foreign_keys = ON');
+  runMigrations(mem);
+  mem.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0)").run();
+  const sent = [];
+  class Fake {
+    constructor() { this.beta = { messages: { create: async (req) => { sent.push(req); return { stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify({ songs: [{ title: ' Lucruri   noi ', key: 'E', mode: 'major' }, { title: ' ', key: 'C', mode: '' }] }) }] }; } } }; }
+  }
+  const ai = createAi({ config: { ANTHROPIC_API_KEY: 'k', AI_MONTHLY_CALLS: 3 }, db: mem, logger: { info() {}, warn() {} }, Client: Fake });
+  assert.deepStrictEqual(await ai.readSongList(1, { image: { mediaType: 'image/png', data: 'AAAA' } }), { songs: [{ title: 'Lucruri noi', key: 'E', mode: 'major' }] });
+  assert.deepStrictEqual(sent[0].messages[0].content.map((c) => c.type), ['image', 'text']);
+  assert.ok(sent[0].output_config.format.schema.properties.songs);
+  assert.deepStrictEqual(cleanSongList([{ title: 'x', key: 'H', mode: 'major' }]), [{ title: 'x', key: '', mode: '' }], 'an unknown key is no key');
+  assert.deepStrictEqual(cleanSongList(null), []);
+});
+
+test('song-match: a title written by hand finds its song', () => {
+  const { matchSongs, isSure } = require('../lib/song-match');
+  const library = ['Splendoare de Împărat', 'Lucruri noi', 'Toate lucrurile', 'Fii binecuvântat', 'Binecuvântat să fii', 'Trece Isus prin mulțime', 'Isus e Domn', 'Într-o zi'].map((title, i) => ({ id: i + 1, title, text: '', collection: 'main' }));
+  library.push({ id: 20, title: 'Biruință', text: 'Să nu te miri dacă încercarea\nÎți bate la ușă', collection: 'main' });
+  const first = (written) => { const m = matchSongs(written, library); return m.length ? [m[0].song.title, isSure(m)] : null; };
+  assert.deepStrictEqual(first('SPLENDOARE DE INPARAT'), ['Splendoare de Împărat', true]);
+  assert.deepStrictEqual(first('Lucruri noi'), ['Lucruri noi', true]);
+  assert.deepStrictEqual(first('Fi binecuvântat'), ['Fii binecuvântat', true]);
+  assert.deepStrictEqual(first('Trece Isus'), ['Trece Isus prin mulțime', true], 'a shortened title');
+  assert.deepStrictEqual(first('Sa nu te miri daca incercarea'), ['Biruință', true], 'the first line instead of the title');
+  assert.deepStrictEqual(first('Intro zi'), ['Într-o zi', true]);
+  assert.strictEqual(first('Cântare necunoscută'), null);
+  assert.strictEqual(first(' - '), null);
+  const twins = [{ id: 1, title: 'Aleluia', text: '', collection: 'school' }, { id: 2, title: 'Aleluia', text: '', collection: 'main' }];
+  const m = matchSongs('Aleluia', twins);
+  assert.ok(m[0].song.id === 2 && !isSure(m), 'the church library first; two alike: to check');
+});
+
 testAsync('guides (migration 046): steps and problems in order, positions, photos resized to WebP, delete takes the photos', async () => {
   const Database = require('better-sqlite3');
   const os = require('os');
