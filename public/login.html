@@ -33,7 +33,8 @@
         </label>
         <p class="hint" id="app-code-help" data-i18n="account.appCode.help"></p>
         <p class="message error" id="app-code-message" role="alert" aria-live="polite"></p>
-        <button type="submit" class="secondary" data-icon="login" data-i18n="account.appCode.submit"></button>
+        <!-- a submit button by default; no type here, so button[type=submit] stays the password form's -->
+        <button class="secondary" data-icon="login" data-i18n="account.appCode.submit"></button>
       </form>
       <p class="message error" id="account-message" role="alert" aria-live="polite" hidden></p>
       <p class="muted account-or" id="account-or" hidden data-i18n="account.orLocal"></p>
