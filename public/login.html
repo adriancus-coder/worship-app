@@ -24,6 +24,17 @@
     <div id="account-row" class="account-row" hidden>
       <a class="button" id="account-button" href="/auth/login" data-icon="login" data-i18n="account.button"></a>
       <p class="hint" data-i18n="account.hint"></p>
+      <!-- Installed app on iPhone / iPad: the sign-in ends in a Safari view, which shows a code
+           to type here (routes/account.js, LOGIN-FIRST-TRY). -->
+      <form id="app-code-form" class="app-code-form" novalidate hidden>
+        <label>
+          <span data-i18n="account.appCode.label"></span>
+          <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" aria-describedby="app-code-help">
+        </label>
+        <p class="hint" id="app-code-help" data-i18n="account.appCode.help"></p>
+        <p class="message error" id="app-code-message" role="alert" aria-live="polite"></p>
+        <button type="submit" class="secondary" data-icon="login" data-i18n="account.appCode.submit"></button>
+      </form>
       <p class="message error" id="account-message" role="alert" aria-live="polite" hidden></p>
       <p class="muted account-or" id="account-or" hidden data-i18n="account.orLocal"></p>
     </div>

@@ -150,10 +150,62 @@
     if (NOTICES.includes(notice)) {
       const box = document.getElementById('account-message');
       box.hidden = false;
-      const render = () => { box.textContent = `${t(`account.notice.${notice}`)} ${t(local ? 'account.fallback' : 'account.noFallback')}`; };
+      const render = () => {
+        // Another way in below, when there is one; "in a few minutes" only when waiting helps.
+        const more = local ? 'account.fallback' : notice === 'unreachable' ? 'account.noFallback' : null;
+        box.textContent = [`account.notice.${notice}`, more].filter(Boolean).map((key) => t(key)).join(' ');
+      };
       render();
       document.addEventListener('i18n:change', render);
     }
+    // navigator.standalone exists only on iPhone / iPad: true in the app on the home screen.
+    if (window.navigator.standalone === true) appCode();
+  }
+
+  // The app on an iPhone's home screen: cont.* opens in a Safari view that shares no cookies
+  // with it, so the sign-in comes back here as a code the person types.
+  function appCode() {
+    const codeForm = document.getElementById('app-code-form');
+    const codeMessage = document.getElementById('app-code-message');
+    const input = codeForm.elements.code;
+    const submit = codeForm.querySelector('button');
+    const show = () => { codeForm.hidden = false; };
+    const link = document.getElementById('account-button');
+    link.href = '/auth/login?app=1';
+    // This page stays under the Safari view: the field is ready when the view is closed.
+    link.addEventListener('click', () => {
+      codeMessage.textContent = '';
+      input.value = '';
+      setTimeout(show, 1000);
+    });
+    // iOS may have started the app again meanwhile.
+    fetch('/auth/app-code/waiting').then((res) => res.json()).then((body) => { if (body.waiting) show(); }).catch(() => {});
+    document.addEventListener('i18n:change', () => { codeMessage.textContent = ''; });
+    codeForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      codeMessage.textContent = '';
+      if (!input.value.trim()) { input.focus(); return; }
+      submit.disabled = true;
+      try {
+        const res = await fetch('/auth/app-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: input.value }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok) {
+          if (body.locale) window.I18N.setLang(body.locale);
+          window.location.replace(body.redirect);
+          return;
+        }
+        codeMessage.textContent = body.error || t('common.networkError');
+        input.select();
+      } catch (err) {
+        codeMessage.textContent = t('common.networkError');
+      } finally {
+        submit.disabled = false;
+      }
+    });
   }
 
   document.getElementById('local-signin').hidden = !local;

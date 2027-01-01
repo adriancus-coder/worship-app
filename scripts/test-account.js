@@ -289,6 +289,73 @@ async function main() {
     assert.strictEqual((await signIn(r, new TestBrowser(), 'sub-ana')).pathname, '/app', 'and back when it answers again');
   });
 
+  await step('LOGIN-FIRST-TRY-01 the callback without our cookie starts once more by itself and signs in; a browser that keeps no cookies gets "expired", no loop', async () => {
+    r.provider.signInAs('sub-ana');
+    const browser = new TestBrowser();
+    const forget = () => browser.jar(new URL(r.base)).delete('wa_account_login');
+    // up to the callback, with the cookie lost on the way
+    const callbackOf = async (url) => {
+      let at = url;
+      while (new URL(at).pathname !== '/auth/callback') at = new URL((await browser.request(at)).headers.get('location'), at).href;
+      return at;
+    };
+    const first = await callbackOf(`${r.base}/auth/login`);
+    forget();
+    const again = await browser.request(first);
+    assert.strictEqual(again.headers.get('location'), '/auth/login?again=1');
+    assert.strictEqual(new URL((await browser.go(`${r.base}/auth/login?again=1`)).url).pathname, '/app');
+    assert.strictEqual(await me(r, browser), 200);
+    const second = await callbackOf(`${r.base}/auth/login?again=1`);
+    forget();
+    assert.strictEqual((await browser.request(second)).headers.get('location'), '/login?account=expired');
+    // cancelled there: back to the page, not into the sign-in again
+    assert.strictEqual((await browser.request(`${r.base}/auth/callback?error=access_denied&state=x`)).headers.get('location'), '/login?account=cancelled');
+    // the cookie of another sign-in does not belong to this answer, and stays usable
+    const mine = await callbackOf(`${r.base}/auth/login`);
+    assert.strictEqual((await browser.request(`${r.base}/auth/callback?code=x&state=other`)).headers.get('location'), '/auth/login?again=1');
+    assert.strictEqual((await browser.request(mine)).headers.get('location'), '/app');
+  });
+
+  await step('LOGIN-FIRST-TRY-02 the installed app on iOS: the sign-in ends in another browser, which shows a code; the app signs in with it', async () => {
+    r.provider.signInAs('sub-ana');
+    const start = async (app) => (await app.request(`${r.base}/auth/login?app=1`)).headers.get('location');
+    const send = async (b, code) => {
+      const res = await b.request(`${r.base}/auth/app-code`, { method: 'POST', body: JSON.stringify({ code }), contentType: 'application/json' });
+      return { status: res.status, body: await res.json() };
+    };
+    const waiting = async (b) => (await (await b.request(`${r.base}/auth/app-code/waiting`)).json()).waiting;
+    const app = new TestBrowser();
+    const view = new TestBrowser();
+    const to = await start(app);
+    assert.strictEqual(await waiting(app), false);
+    assert.strictEqual((await send(app, '000000')).body.code, 'appCodeGone', 'nothing to take yet');
+    const end = new URL((await view.go(to)).url);
+    assert.strictEqual(end.pathname, '/auth/app-code');
+    const code = end.hash.slice(1);
+    assert.match(code, /^\d{6}$/);
+    assert.strictEqual(await me(r, view), 401, 'the Safari view gets no session');
+    assert.strictEqual(await waiting(app), true);
+    assert.strictEqual((await send(view, code)).status, 400, 'the code alone is not enough');
+    const wrong = code === '111111' ? '222222' : '111111';
+    assert.strictEqual((await send(app, wrong)).body.code, 'appCodeWrong');
+    const done = await send(app, `${code.slice(0, 3)} ${code.slice(3)}`);
+    assert.strictEqual(done.status, 200);
+    assert.strictEqual(done.body.redirect, '/app');
+    assert.strictEqual(await me(r, app), 200);
+    assert.strictEqual((await send(app, code)).status, 400, 'used once');
+    // five wrong tries end it, also for the right code
+    const app2 = new TestBrowser();
+    const code2 = new URL((await view.go(await start(app2))).url).hash.slice(1);
+    const wrong2 = code2 === '111111' ? '222222' : '111111';
+    for (let i = 0; i < 4; i++) assert.strictEqual((await send(app2, wrong2)).body.code, 'appCodeWrong');
+    assert.strictEqual((await send(app2, wrong2)).body.code, 'appCodeGone');
+    assert.strictEqual((await send(app2, code2)).status, 400);
+    assert.strictEqual(await me(r, app2), 401);
+    // an app that keeps its cookies in one place goes straight in
+    const same = new TestBrowser();
+    assert.strictEqual(new URL((await same.go(`${r.base}/auth/login?app=1`)).url).pathname, '/app');
+  });
+
   await step('ACCOUNT-SIGNIN-10 export: every active person in the account service\'s import format', async () => {
     const db = r.db();
     db.prepare("UPDATE users SET locale = 'en' WHERE email = 'betel@x.ro'").run();
