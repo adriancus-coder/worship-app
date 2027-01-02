@@ -128,6 +128,7 @@ module.exports = {
     check(Boolean(told) && /No longer scheduled|no longer scheduled/.test(told.title), 'Scoate: the row is gone; the member is told (in their language)', told);
     await l.goto(`${app.url}/app`);
     await laterAnswers(l);
+    if (await l.getAttribute('.now-team-toggle', 'aria-expanded') !== 'true') await l.click('.now-team-toggle'); // phones: the team is one row
     await l.waitForSelector('.now-team-summary');
     check(/Pe poziții: 1 așteaptă · 1 nu pot/.test(await l.textContent('.now-team-summary')), 'home card (leader): the team summary (the confirmed member was taken off)');
   },

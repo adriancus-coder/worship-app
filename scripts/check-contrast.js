@@ -98,6 +98,7 @@ const PAIRS = [
   ['text-muted', 'board', TEXT, 'home board: muted text'],
   ['accent-text', 'board', TEXT, 'home board: the open song, guides'],
   ['error', 'board', TEXT, 'home board: someone said no'],
+  ['on-key', 'background', TEXT, "home card: a key on the page's colour"],
   ['focus', 'board', LARGE, 'home board: focus ring'],
   ['projector-text', 'projector-bg', TEXT, 'projector'],
   ['projector-chord', 'projector-bg', TEXT, 'projector chords'],

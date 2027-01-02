@@ -2010,7 +2010,6 @@ button.now-item-key[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent-li
 .now-key-row .now-section-label { margin: 0 0 6px; }
 .now-keys.choice-group { display: flex; flex-wrap: wrap; gap: 4px; } /* the 12 keys: one row where they fit, two on a phone */
 .now-keys.choice-group > button { flex: 1 1 calc(16.66% - 4px); min-width: var(--touch); padding-left: 4px; padding-right: 4px; font-size: 0.9375rem; white-space: nowrap; }
-.now-key-hint { margin: 8px 0 0; font-size: 0.875rem; }
 .now-key-set { display: flex; align-items: flex-start; gap: 8px; }
 .now-key-set .now-keys { flex: 1 1 auto; min-width: 0; }
 .now-key-minor { flex: none; min-height: var(--touch); padding: 8px 10px; font-size: 0.9375rem; } /* a single toggle keeps its own border */
@@ -2092,7 +2091,6 @@ main.wide.home-page { max-width: 1120px; }
 .board .now-item-key.is-new { animation: pill-in 220ms cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes pill-in { from { transform: scale(0.8); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .board .now-item-key.is-new { animation: none; } }
-.board .now-key-hint { margin: 8px 0 0; color: var(--board-letter-muted); }
 .board .now-song { color: var(--text); }
 
 .board .now-team { margin-top: 14px; }
@@ -2819,6 +2817,8 @@ button, .button { gap: 0.5em; }
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
 }
+[data-icon="bell"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0'/%3E%3C/svg%3E"); }
+[data-icon="filter"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M7 12h10M10 17h4'/%3E%3C/svg%3E"); }
 [data-icon="camera"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'/%3E%3C/svg%3E"); }
 [data-icon="sparkle"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z'/%3E%3C/svg%3E"); }
 [data-icon="play"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5v15l12-7.5z'/%3E%3C/svg%3E"); }
@@ -4025,8 +4025,50 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .now-answer { overflow-wrap: anywhere; }
 .home-weeks .week-plate { color: var(--text); }
 
+/* --- Airy and easy to use (Adrian, 2 Jan 2027; DESIGN.md "Layout") ----------------------------
+   Acasă: a title with the bell, ONE card for the service that comes next, the weeks as rows. */
+.round-action { position: relative; flex: none; width: 48px; height: 48px; min-height: 48px; padding: 0; justify-content: center; border-radius: 50%; }
+.round-action::before { width: 24px; height: 24px; }
+.home-head { flex-wrap: nowrap; margin: 8px 0 20px; }
+.home-head h1 { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.home-head .shell-badge { top: -2px; right: -2px; }
+.home-page .home-layout { gap: 36px; }
+.board.now-card { padding: 24px 20px 20px; background: var(--surface); border-radius: 20px; }
+.board.now-card .board-head { margin-bottom: 20px; }
+.board.now-card .board-when { font-size: 1rem; }
+.board.now-card .board-soon { background: var(--background); }
+.board.now-card .now-title { margin-top: 4px; font-size: 1.625rem; }
+.board.now-card .board-you { gap: 16px; margin-bottom: 20px; }
+.board.now-card .now-assignment { gap: 12px; }
+.board.now-card .now-assignment-text { font-size: 1.0625rem; }
+/* on the card the controls and the keys stand on the page's colour; an answer still to give never looks disabled */
+.board-you .choice-group { background: var(--background); }
+.board-you .choice-group > button[aria-pressed="false"] { color: var(--text); }
+.board.now-card .now-program-toggle { margin: 0; padding: 0; }
+.board.now-card .now-item-row { min-height: 56px; gap: 14px; }
+.board.now-card .now-item:not(.now-item-song) .now-item-row { min-height: 44px; }
+.board.now-card .now-item:not(.now-item-song) .now-item-button { min-height: 40px; padding-left: 60px; }
+.board.now-card .now-item .now-item-title { font-size: 1.125rem; font-weight: 600; }
+.board.now-card .now-item:not(.now-item-song) .now-item-title { font-size: 1rem; font-weight: 400; }
+.board.now-card :is(span, button[aria-pressed="false"]).now-item-key:not(.is-unset) { background-color: var(--background); }
+.board.now-card .now-key-row { background: var(--background); }
+.board.now-card .now-key-row::before { background: var(--background); }
+.board.now-card .now-team { margin-top: 12px; }
+.now-team-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; padding: 8px 0; text-align: left; }
+.now-team-counts { color: var(--text-muted); font-size: 0.9375rem; font-weight: 400; }
+.now-team.is-open .now-program-chevron { transform: rotate(180deg); }
+.home-weeks h2 { margin: 0 0 8px; font-size: 1.25rem; }
+.home-weeks .weeks-list { gap: 4px; }
+.home-weeks .home-row { min-height: 72px; gap: 16px; padding: 10px 0; }
+.home-weeks .week-plate { width: 52px; height: 52px; justify-content: center; background: var(--surface); border-radius: 14px; }
+.home-weeks .home-row-name { font-size: 1.125rem; }
+.home-weeks .home-row-when { font-size: 0.9375rem; }
+@media (max-width: 899px) { main.wide.home-page { padding-left: 20px; padding-right: 20px; } }
+@media (min-width: 900px) { .board.now-card { padding: 28px; } .home-weeks .home-row { padding: 10px 12px 10px 0; } }
+
 /* the menu: the current page's icon on the current row's colour */
 .shell-item[aria-current="page"] { color: var(--text); font-weight: 700; }
+@media (max-width: 899px) { .app-shell { background: var(--background); } } /* the bar: the page's colour and a line, so the content stands out */
 .shell-item[aria-current="page"] .shell-icon { box-sizing: content-box; padding: 2px 12px; background: var(--current-fill); border-radius: 999px; color: var(--on-menu); }
 .date-block { border-color: transparent; background: var(--surface); }
 .lyrics-field { font-size: 1.0625rem; line-height: 1.5; }

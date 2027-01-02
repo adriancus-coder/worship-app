@@ -198,7 +198,10 @@
   const moreButton = el('button', {
     type: 'button', class: 'shell-item shell-more', 'aria-expanded': 'false', 'aria-controls': 'shell-panel',
   }, icon('more'), moreLabel, moreBadge);
+  let unreadCount = 0;
   function setUnread(n) {
+    unreadCount = n;
+    document.dispatchEvent(new CustomEvent('shell:unread', { detail: { n } })); // the bell on Acasă
     moreBadge.hidden = !n;
     moreBadge.textContent = n > 99 ? '99+' : String(n);
     rowBadge.hidden = !n;
@@ -667,7 +670,7 @@
   body.prepend(nav);
   body.append(backdrop, panel);
 
-  window.SHELL = { me: mePromise, open, setUnread, refreshUnread };
+  window.SHELL = { me: mePromise, open, setUnread, refreshUnread, unread: () => unreadCount };
 
   // What waits for this person's answer (invitations, positions) opens as a pop-up
   // (public/answer-popup.js); "Ce e nou" (public/whats-new.js) opens only from the menu. Never on

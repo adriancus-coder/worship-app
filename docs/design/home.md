@@ -12,6 +12,7 @@ Development-only design brief. Never copy any of it into code, comments or anyth
 - First surface of a replacement visual world, to be extended to the rest of the app later.
 
 ## Direction
-Since 29 Dec 2026 Home follows the app-wide system in `DESIGN.md`: the next service as a plain
+Since 2 Jan 2027 the next service stands on one card under the title and the bell, the team is one
+row that opens (DESIGN.md "Airy and easy to use"). Since 29 Dec 2026 Home follows the app-wide system in `DESIGN.md`: the next service as a plain
 sheet (when, name, your answer, the programme with its keys, the team's answers as lines), then
 the coming weeks. The songs still fold under "Program" (Adrian, 24 Nov 2026).

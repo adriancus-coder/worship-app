@@ -9,7 +9,10 @@
 </head>
 <body data-shell="home">
   <main class="wide home-page">
-    <h1 class="sr-only" data-i18n="home.heading"></h1>
+    <div class="page-head home-head">
+      <h1 data-i18n="home.heading"></h1>
+      <a class="button secondary round-action" id="home-bell" href="/notifications" data-icon="bell" data-i18n-aria-label="shell.notifications"><span class="shell-badge" id="home-bell-count" aria-hidden="true" hidden></span></a>
+    </div>
     <p id="status" class="muted" role="status" aria-live="polite" data-i18n="app.loading"></p>
     <div class="home-layout">
       <div id="now" class="home-now" aria-live="polite">
