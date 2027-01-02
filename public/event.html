@@ -127,11 +127,11 @@
             <p class="hint" data-i18n="setlist.schoolHint" data-dismiss="event-school-hint"></p>
           </div>
           <div class="add-bar" id="add-bar" role="group" data-i18n-aria-label="setlist.addLabel" hidden>
-            <!-- "+ Cântare" (the one thing added every time, the pane's primary action), "Poză"
-                 (a photo of a written song list, public/event-photo.js) and
-                 "Altele ▾": every other type, "10 la întâmplare" and "Idei de cântări" -->
+            <!-- "+ Cântare" (the one thing added every time, the pane's primary action) and
+                 "Altele ▾": every other type, "10 la întâmplare" and "Idei de cântări"; under
+                 them, on its own row, "Încarcă poza cu cântări" (a photo of a written song
+                 list, public/event-photo.js) -->
             <button type="button" data-add="song" data-icon="plus" data-i18n="setlist.addSong"></button>
-            <button type="button" class="secondary" id="photo-button" data-icon="camera" data-i18n="songPhoto.button" data-i18n-aria-label="songPhoto.buttonLabel" hidden></button>
             <div class="menu add-more" id="add-more">
               <button type="button" class="secondary" id="add-more-button" aria-haspopup="true" aria-expanded="false" aria-controls="add-more-list"><span data-i18n="setlist.addMore"></span><span class="add-more-caret" aria-hidden="true">▾</span></button>
               <div class="menu-list" id="add-more-list" role="group" data-i18n-aria-label="setlist.addMoreLabel" hidden>
@@ -145,6 +145,7 @@
                 <button type="button" class="menu-item add-ideas" data-add="ideas" data-i18n="setlist.ideasHeading"></button>
               </div>
             </div>
+            <button type="button" class="secondary" id="photo-button" data-icon="camera" data-i18n="songPhoto.button" hidden></button>
           </div>
           <!-- "Trimite poza" for who does not edit here, and what they sent (event.js) -->
           <div id="photo-slot" class="photo-slot" hidden><div id="photos-mine" class="photos-in" aria-live="polite" hidden></div></div>

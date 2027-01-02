@@ -33,8 +33,8 @@ module.exports = {
     await p.goto(`${app.url}/events/${app.seed.event2Id}/edit`);
     await p.waitForSelector('#photo-button:not([hidden])');
     const bar = await layoutAudit(p, '#add-bar');
-    const tops = await p.$$eval('#add-bar > button, #add-more-button', (bs) => new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size);
-    check(!bar.overflow && !bar.small.length && tops === 1, 'the add bar 375: one row, no overflow, targets >= 44 px', { bar, tops });
+    const at = await p.evaluate(() => ['[data-add="song"]', '#add-more-button', '#photo-button'].map((s) => { const b = document.querySelector(s); return { top: Math.round(b.getBoundingClientRect().top), text: b.textContent.trim(), cut: b.scrollWidth > b.clientWidth }; }));
+    check(!bar.overflow && !bar.small.length && at[0].top === at[1].top && at[2].top > at[0].top && at[2].text === 'Încarcă poza cu cântări' && !at.some((b) => b.cut), 'the add bar 375: Cântare and Altele on one row, the photo under them, no overflow, targets >= 44 px', { bar, at });
     await choose(p);
     let rows = await rowsOf(p);
     check(rows.length === 4 && rows[0].song === 'Mare ești Tu' && rows[1].song === 'Șase rânduri' && rows[2].song === 'Sfânt în G' && rows[3].song === null
