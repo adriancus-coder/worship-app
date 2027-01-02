@@ -20,15 +20,22 @@ module.exports = {
         await p.click('.next-card.is-empty button');
         check(await p.waitForSelector('#new-dialog[open]').then(() => true, () => false), `${tag} nothing planned: the card says so and its button opens the new event form`);
         for (let n = 1; n <= 9; n++) await app.api(owner, 'POST', '/api/events', { name: `Slujba ${n}`, eventDate: day(n * 7), startTime: '10:00' });
+        await app.api(owner, 'POST', '/api/events', { name: 'Trecut demult', eventDate: day(-30), startTime: '10:00' });
       }
       await p.goto(`${app.url}/events`);
       await p.waitForSelector('#events .event-card');
-      const first = await p.evaluate(() => ({ next: document.querySelector('.next-card').textContent, rows: document.querySelectorAll('#events li').length, more: document.getElementById('events-more').textContent, hidden: document.getElementById('events-more').hidden }));
-      check(/Slujba 1/.test(first.next) && /(peste 7 zile|in 7 days)/.test(first.next) && first.rows === 6 && !first.hidden && /8/.test(first.more), `${tag} the next event on its card, six after it, "Arată toate (8)"`, first);
+      const first = await p.evaluate(() => ({ next: document.querySelector('.next-card').textContent, rows: document.querySelectorAll('#events li').length, past: /Trecut demult/.test(document.querySelector('main').textContent) }));
+      check(/Slujba 1/.test(first.next) && /(peste 7 zile|in 7 days)/.test(first.next) && first.rows === 8 && !first.past, `${tag} Viitoare: the next event on its card, the others after it, no past event`, first);
       const a = await layoutAudit(p, 'main');
       check(!a.overflow && !a.small.length, `${tag} Evenimente: no overflow, targets >= 44 px`, a);
-      await p.click('#events-more');
-      check(await p.locator('#events li').count() === 8 && await p.isHidden('#events-more') && /Slujba 8/.test(await p.evaluate(() => document.activeElement.textContent)), `${tag} all of them, the focus on the first new row`);
+      await p.click('#tab-past');
+      await p.waitForFunction(() => /Trecut demult/.test(document.getElementById('events').textContent));
+      check(await p.isHidden('#events-next') && !/Slujba/.test(await p.textContent('#events-panel')) && /when=past/.test(p.url()), `${tag} Trecute: only the past ones, the tab in the URL`);
+      await p.reload();
+      await p.waitForFunction(() => /Trecut demult/.test(document.getElementById('events').textContent));
+      check(await p.getAttribute('#tab-past', 'aria-selected') === 'true', `${tag} a reload stays on Trecute`);
+      await p.click('#tab-upcoming');
+      await p.waitForSelector('a.next-card');
       await p.click('.next-card');
       await p.waitForURL(/\/events\/\d+\/edit/);
       check(true, `${tag} the card opens the event`);

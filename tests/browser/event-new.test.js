@@ -43,8 +43,8 @@ module.exports = {
         tabs: [...document.querySelectorAll('[role="tab"]')].map((b) => b.id),
       }));
       // two round icons with names: the plus (primary) and the calendar ("Planifică")
-      check(head.buttons.length === 1 && head.plan && !head.dialog && /nou|New/.test(head.buttons[0]) && !head.tabs.length,
-        `${tag} /events: one primary "+ Eveniment nou" (+ the secondary "Planifică"), one list without tabs, no templates`, head);
+      check(head.buttons.length === 1 && head.plan && !head.dialog && /nou|New/.test(head.buttons[0]) && head.tabs.join() === 'tab-upcoming,tab-past',
+        `${tag} /events: one primary "+ Eveniment nou" (+ the secondary "Planifică"), two tabs, no templates`, head);
       await p.click('#new-event');
       await p.waitForSelector('#new-dialog[open] .plan-day[aria-pressed="true"]');
       // the themes: chips, "Oricare" pressed alone; two themes pressed together (Oricare off);

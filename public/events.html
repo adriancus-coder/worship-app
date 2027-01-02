@@ -18,20 +18,15 @@
     </div>
 
     <p id="plan-done" class="message success" role="status" aria-live="polite" hidden></p>
-    <!-- One list: the next event on its card, the ones after it, then the past ones (public/events.js) -->
-    <div id="events-panel" class="airy-pane" data-list-pane="events.listPane">
+    <!-- Viitoare (the next event on its card, then the others) or Trecute, never both (public/events.js) -->
+    <div class="tabs events-tabs" role="tablist" data-i18n-aria-label="events.tabsLabel">
+      <button type="button" role="tab" id="tab-upcoming" aria-controls="events-panel" aria-selected="true" data-i18n="events.tabUpcoming"></button>
+      <button type="button" role="tab" id="tab-past" aria-controls="events-panel" aria-selected="false" tabindex="-1" data-i18n="events.tabPast"></button>
+    </div>
+    <div id="events-panel" role="tabpanel" class="airy-pane" data-list-pane="events.listPane">
       <p id="status" class="muted pane-state" role="status" aria-live="polite" data-i18n="events.loading"></p>
-      <div id="events-next"></div>
-      <section id="events-upcoming" class="group" aria-labelledby="events-upcoming-heading" hidden>
-        <h2 id="events-upcoming-heading" class="group-title" data-i18n="events.tabUpcoming"></h2>
-        <ul id="events" class="group-card event-list"></ul>
-        <button type="button" class="secondary group-more" id="events-more" hidden></button>
-      </section>
-      <section id="events-past" class="group" aria-labelledby="events-past-heading" hidden>
-        <h2 id="events-past-heading" class="group-title" data-i18n="events.tabPast"></h2>
-        <ul id="past" class="group-card event-list"></ul>
-        <button type="button" class="secondary group-more" id="past-more" hidden></button>
-      </section>
+      <div id="events-next" hidden></div>
+      <ul id="events" class="group-card event-list" hidden></ul>
     </div>
 
     <!-- "+ Eveniment nou" (public/event-new.js): the event is created only after the form:

@@ -4226,6 +4226,9 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .group-search::placeholder { color: var(--text-muted); opacity: 1; }
 .person-initials { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; font-size: 0.875rem; font-weight: 700; color: var(--on-current); background: var(--current-fill); border-radius: 50%; }
 
+.events-tabs { margin-bottom: 20px; }
+#events-panel { gap: 16px; }
+#events-next[hidden] { display: none; }
 .next-card { display: flex; flex-direction: column; min-height: 168px; padding: 20px; color: var(--on-current); text-decoration: none; background: var(--current-fill); border-radius: 20px; }
 .next-card:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .next-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
