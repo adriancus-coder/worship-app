@@ -53,7 +53,9 @@ Working name: `worship-app`. The public name may change — keep it in ONE place
 - Branches (Adrian's rule, 2027-01-01): checked work goes to `main` (production), and `dev` is
   kept identical. Work on a feature branch, open a pull request into `main`, merge it with a
   merge commit when the checks pass, then fast-forward `dev` to `main`.
-  - Before `main` moves, push a backup branch: `backup/main-<date>-before-<feature>`.
+  - Before a substantial code change reaches `main`, push a backup branch:
+    `backup/main-<date>-before-<feature>`. Small changes need none: a rollback is enough
+    (Adrian, 2027-01-02).
   - If `dev` has commits that `main` lacks, look at them first; never force-push over them.
   - Do not move `main` on a Sunday or while a service is running: the deploy restarts the app.
   - Other sessions push here too: fetch `main` and `dev` before you start and before you merge.
