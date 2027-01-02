@@ -18,14 +18,13 @@ module.exports = {
     const owner = app.cookies.owner;
     const E = app.seed.eventId;
     // the role "Școala duminicală" (base member, the school right) and Maria with it
-    const role = (await app.api(owner, 'POST', '/api/roles', { name: 'Școala duminicală', emoji: '🎒', base: 'member', perms: ['school'] })).body.role;
-    const maria = (await app.api(owner, 'POST', '/api/team', { name: 'Maria', email: 'maria@x.ro', role: `custom:${role.id}` })).body.user;
+    const maria = (await app.api(owner, 'POST', '/api/team', { name: 'Maria', email: 'maria@x.ro', role: 'operator', duties: ['school'] })).body.user;
     const db = new Database(path.join(app.dataDir, 'worship.db'));
     db.prepare("UPDATE users SET password_hash = (SELECT password_hash FROM users WHERE email = 'ana@example.ro'), must_change_password = 0 WHERE id = ?").run(maria.id);
     db.close();
     const school = await app.login('maria@x.ro');
     const me = (await app.api(school, 'GET', '/api/auth/me')).body;
-    check(role && role.perms.join() === 'school' && me.user.perms.join() === 'school', 'a custom role with the school right only', { role: role && role.perms, me: me.user.perms });
+    check(me.user.perms.join() === 'school', 'an operator with the school tick only', me.user.perms);
 
     // --- the API: where a song lands, and who may touch what ----------------------------------
     const mine = await app.api(school, 'POST', '/api/songs', { title: 'Isus mă iubește', collection: 'main', sections: [{ type: 'verse', content: 'Isus mă iubește, Biblia îmi spune' }] });

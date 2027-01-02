@@ -1353,12 +1353,12 @@ test('live store: whoever holds the projector controls it; the others move the t
   cmd({ type: 'worship.goto', itemId: song, step: 0 }, 'leader', LEAD);
   cmd({ type: 'projector.goto', itemId: v1, step: 0 }, 'operator', OP);
   assert.strictEqual(projectorFrame(snap(), events.get(1, eventId), new Map()).reference, 'Ps 1');
-  // the leader takes it back (the operator is not connected: at once): the projection stays where
-  // it was (the screen does not jump); the leader is told their own place, for "Încep de unde eram"
-  const back = cmd({ type: 'projector.request' }, 'leader', LEAD);
+  // the operator hands it to the leader: the projection stays where it was (the screen does not
+  // jump); the leader is told their own place, for "Încep de unde eram"
+  const back = cmd({ type: 'projector.handover', toUserId: LEAD.userId }, 'operator', { ...OP, online: [{ userId: LEAD.userId, role: 'leader' }] });
   assert.deepStrictEqual([snap().mode, snap().holder.role, ...pos(snap().worship), ...pos(snap().projector)], ['split', 'leader', song, 0, v1, 0]);
   assert.strictEqual(projectorFrame(snap(), events.get(1, eventId), new Map()).reference, 'Ps 1', 'the screen stays on Ps 1');
-  assert.deepStrictEqual([back.handoverEvent.type, back.handoverEvent.previous, back.handoverEvent.continued], ['taken', { itemId: song, step: 0 }, { itemId: v1, step: 0 }]);
+  assert.deepStrictEqual([back.handoverEvent.type, back.handoverEvent.previous, back.handoverEvent.continued], ['handedOver', { itemId: song, step: 0 }, { itemId: v1, step: 0 }]);
   cmd({ type: 'worship.goto', itemId: song, step: 0 }, 'leader', LEAD); // "Încep de unde eram": the holder takes the projector there
   assert.deepStrictEqual([pos(snap().worship), pos(snap().projector)], [[song, 0], [song, 0]]);
   assert.strictEqual(snap().projector.waiting, true, 'another song: the projector waits for the section ("Așteaptă strofa")');
@@ -2128,9 +2128,13 @@ test('team: temporary passwords, validation', () => {
   assert.ok(T.validateEmail('ana@x', tro).error);
   assert.ok(T.validateName('   ', tro).error);
   assert.ok(T.validateName('x'.repeat(101), tro).error);
-  assert.deepStrictEqual(T.validateRole('operator', tro), { value: 'operator' });
-  assert.ok(T.validateRole('owner', tro).error, 'never a second owner');
-  assert.ok(T.validateRole('admin', tro).error);
+  const { validateTeamRole } = require('../lib/roles');
+  assert.deepStrictEqual(validateTeamRole('operator', undefined, tro), { value: { role: 'operator', duties: ['songs', 'live', 'projector'] } }, 'the starting ticks');
+  assert.deepStrictEqual(validateTeamRole('operator', ['school'], tro), { value: { role: 'operator', duties: ['school'] } });
+  assert.deepStrictEqual(validateTeamRole('member', ['live'], tro), { value: { role: 'member', duties: [] } }, 'a member has no ticks');
+  assert.ok(validateTeamRole('owner', undefined, tro).error, 'the church account gives that');
+  assert.ok(validateTeamRole('presenter', undefined, tro).error);
+  assert.ok(validateTeamRole('leader', ['root'], tro).error);
 });
 
 test('platform owner: the first admin (migration 018), its owner only, PLATFORM_ADMIN_ID wins', () => {
@@ -2154,6 +2158,7 @@ test('platform owner: the first admin (migration 018), its owner only, PLATFORM_
   const auth = createAuth({ db, config: { PLATFORM_ADMIN_ID: null } });
   assert.strictEqual(auth.platformAdminId(), 1);
   assert.strictEqual(auth.isPlatformOwner(owner, { id: 1 }), true);
+  assert.strictEqual(auth.isPlatformOwner({ role: 'owner', ownerAdded: true }, { id: 1 }), false, 'an owner added later owns the church, not the platform');
   assert.strictEqual(auth.isPlatformOwner(leader, { id: 1 }), false, 'a leader of the platform admin is not the platform owner');
   assert.strictEqual(auth.isPlatformOwner(owner, { id: 2 }), false, 'another church\'s owner is not');
   const pinned = createAuth({ db, config: { PLATFORM_ADMIN_ID: 2 } });
@@ -2381,7 +2386,7 @@ test('corner clock: settings, the three fields on every frame, hidden while a vi
   mem.close();
 });
 
-test('projector holder (migration 041): the start gives it to a connected operator, else the starter; requests wait for a connected holder (accept / refuse / cancel / timeout), apply at once otherwise; the holder hands it over; the mode follows the holder\'s role', () => {
+test('projector holder (migration 041): the start gives it to a connected operator, else the starter; requests wait for a connected holder (accept / refuse / cancel / timeout), otherwise apply at once with the projector right and are refused without; the holder hands it over; the mode follows the holder\'s role', () => {
   const { mem, live, eventId } = liveFixture();
   const { HANDOVER_TTL_MS } = require('../lib/live');
   const T = Date.now();
@@ -2444,8 +2449,10 @@ test('projector holder (migration 041): the start gives it to a connected operat
   // taken: the holder is not connected -> at once, whoever asks
   r = cmd({ type: 'projector.request' }, 'operator', { userId: 7, online: [OP, LEAD] });
   assert.deepStrictEqual([r.handoverEvent, who(), snap().mode], [{ type: 'taken', byUserId: 7, byRole: 'operator', from: 1 }, [7, 'operator'], 'split'], 'the owner is away: taken');
-  r = cmd({ type: 'projector.request' }, 'leader', { userId: 5, online: [LEAD] });
-  assert.deepStrictEqual([r.handoverEvent.type, who(), snap().mode], ['taken', [5, 'leader'], 'split'], 'the operator is away: taken, still with a holder');
+  // TEAM-ROLES: without the projector right it must be given: nobody to answer -> refused
+  assert.strictEqual(code({ type: 'projector.request' }, 'leader', { userId: 5, online: [LEAD] }), 'nobodyToAnswer', 'the operator is away: the leader does not get it');
+  assert.deepStrictEqual(who(), [7, 'operator']);
+  cmd({ type: 'projector.handover', toUserId: 5 }, 'operator', { userId: 7, online: [LEAD, OP] });
   // an owner may always answer (not their own request); an owner connected keeps a request pending even with the holder away
   cmd({ type: 'projector.request' }, 'operator', { userId: 7, online: [OP] });
   assert.deepStrictEqual(who(), [7, 'operator']);
@@ -2461,8 +2468,14 @@ test('projector holder (migration 041): the start gives it to a connected operat
   assert.strictEqual(r.handoverEvent.type, 'requested', 'the holder is away but an owner is connected: the request waits for the owner');
   r = cmd({ type: 'handover.refuse' }, 'owner', { userId: 1 });
   assert.deepStrictEqual([r.handoverEvent.type, who()], ['refused', [7, 'operator']]);
-  r = cmd({ type: 'projector.request' }, 'leader', { userId: 5, online: [LEAD] });
-  assert.deepStrictEqual([r.handoverEvent.type, who()], ['taken', [5, 'leader']], 'nobody who could answer: taken');
+  // the projection itself (clock, background, source, screens, video): the right, or holding it
+  const LEADER = { userId: 5, online: [LEAD, OP] };
+  for (const c of [{ type: 'clock.set', show: true }, { type: 'projector.source', source: 'black' }, { type: 'background.set', background: 'none' }, { type: 'projector.screens', screenIds: [] }, { type: 'video.clear' }]) {
+    assert.strictEqual(code(c, 'leader', LEADER), 'notHolder', c.type);
+  }
+  assert.strictEqual(code({ type: 'clock.set', show: true }, 'operator', { userId: 8, online: [OP] }), 'ok', 'another person with the right');
+  cmd({ type: 'projector.handover', toUserId: 5 }, 'operator', { userId: 7, online: [LEAD, OP] });
+  assert.deepStrictEqual([code({ type: 'projector.source', source: 'black' }, 'leader', LEADER), code({ type: 'projector.source', source: 'content' }, 'leader', LEADER)], ['ok', 'ok'], 'while it is lent');
   // hand over: the holder only, to a connected event-role person
   assert.strictEqual(code({ type: 'projector.handover', toUserId: 7 }, 'operator', { userId: 7, online: [LEAD, OP] }), 'notHolder');
   assert.strictEqual(code({ type: 'projector.handover', toUserId: 7 }, 'leader', { userId: 5, online: [LEAD] }), 'notOnline', 'the operator is not connected');
@@ -2994,13 +3007,6 @@ test('songs store: the collection (migration 060): main by default, school on re
   const plan = planImport(file.entries, { findIdByTitle: () => null, t });
   assert.deepStrictEqual(plan.add.map((x) => x.value.collection), ['school', 'main'], 'the file says where each song goes');
   mem.close();
-});
-
-test('roles: the school right is a right of its own; normalizePerms keeps it', () => {
-  const R = require('../lib/roles');
-  assert.ok(R.PERMS.includes('school'));
-  assert.deepStrictEqual(R.normalizePerms(['school', 'school', 'x']), ['school']);
-  assert.ok(!R.BUILTIN_PERMS.leader.includes('school') && R.BUILTIN_PERMS.owner.includes('school'), 'only the owner has it built in');
 });
 
 // --- bridge client (stage 8) --------------------------------------------------
@@ -3938,8 +3944,6 @@ test('migration 027: the presenter role; existing users and sessions keep their 
   const path = require('path');
   const { runMigrations } = require('../lib/db');
   const { EVENT_ROLES, EDITOR_ROLES, SCREEN_ROLES } = require('../lib/events');
-  const { validateRole } = require('../lib/team');
-  const { VIEW_AS_ROLES } = require('../lib/auth');
   const mem = new Database(':memory:');
   mem.pragma('foreign_keys = ON');
   const dir = path.join(__dirname, '..', 'lib', 'migrations');
@@ -3963,8 +3967,6 @@ test('migration 027: the presenter role; existing users and sessions keep their 
   assert.deepStrictEqual(EVENT_ROLES, ['owner', 'presenter', 'leader', 'operator']);
   assert.strictEqual(EDITOR_ROLES, EVENT_ROLES);
   assert.deepStrictEqual(SCREEN_ROLES, ['owner', 'operator']);
-  assert.deepStrictEqual(VIEW_AS_ROLES, ['presenter', 'leader', 'operator', 'member']);
-  assert.deepStrictEqual(validateRole('presenter', (k) => k), { value: 'presenter' });
   mem.close();
 });
 
@@ -3980,7 +3982,7 @@ test('ROLE-GUEST-05 migration 071: the guest role; existing users keep every col
   const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wa-mig-'));
   for (const f of before) fs.copyFileSync(path.join(dir, f), path.join(tmp, f));
   runMigrations(mem, tmp);
-  fs.rmSync(tmp, { recursive: true, force: true });
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.sql') && x >= '071' && x < '076')) fs.copyFileSync(path.join(dir, f), path.join(tmp, f));
   mem.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0)").run();
   mem.prepare("INSERT INTO custom_roles (id, admin_id, name, base, perms, created_at) VALUES (1, 1, 'Sunet', 'operator', 'live', 0)").run();
   const add = mem.prepare(`INSERT INTO users (id, admin_id, email, name, password_hash, role, created_at, locale, chord_notation, must_change_password,
@@ -3996,7 +3998,8 @@ test('ROLE-GUEST-05 migration 071: the guest role; existing users keep every col
   assert.throws(() => mem.prepare("INSERT INTO users (admin_id, email, name, password_hash, role, created_at) VALUES (1, 'g@x.ro', 'G', 'x', 'guest', 0)").run(), /CHECK/);
   const rows = () => mem.prepare('SELECT * FROM users ORDER BY id').all();
   const was = rows();
-  assert.strictEqual(runMigrations(mem)[0], '071_role_guest.sql'); // and those after it
+  assert.strictEqual(runMigrations(mem, tmp)[0], '071_role_guest.sql'); // and those up to 076, which changes the roles
+  fs.rmSync(tmp, { recursive: true, force: true });
   assert.deepStrictEqual(rows(), was.map((u) => ({ ...u, palette: null })), 'no user changed, no column lost (palette: migrations 073, 074)');
   assert.strictEqual(mem.prepare('SELECT COUNT(*) FROM sessions').pluck().get(), 2, 'sessions survive');
   assert.strictEqual(mem.prepare('SELECT COUNT(*) FROM users_positions').pluck().get(), 1, 'positions survive');
@@ -4032,25 +4035,6 @@ test('DEMO-CHURCH-07 migration 072: existing churches stay non-demo; a demo ends
   assert.strictEqual(demoEnded('not a date'), false);
   assert.strictEqual(demoDate('2027-02-30'), null);
   assert.strictEqual(demoDate('2027-02-28'), '2027-02-28');
-});
-
-test('ROLE-GUEST-06 lib/guest.js: a guest reads (not the team, guides or proposals) and changes only their own settings and answers; no rights, follows live as a member', () => {
-  const { guestMay, guestPageHidden, isGuest } = require('../lib/guest');
-  const { builtinPerms, liveRoleOf } = require('../lib/roles');
-  const { validateRole } = require('../lib/team');
-  assert.deepStrictEqual(builtinPerms('guest', null), []);
-  assert.deepStrictEqual(builtinPerms('guest', 'library,events'), ['library', 'events'], 'role_settings never has a guest row (CHECK), so this never happens in the app');
-  assert.strictEqual(liveRoleOf('guest', []), 'member');
-  assert.deepStrictEqual(validateRole('guest', (k) => k), { value: 'guest' });
-  assert.ok(isGuest({ role: 'guest' }) && !isGuest({ role: 'member' }) && !isGuest(null));
-  for (const [m, p] of [['GET', '/api/events'], ['GET', '/api/events/3'], ['GET', '/api/songs/4'], ['GET', '/api/home'], ['GET', '/api/my-invitations'], ['HEAD', '/api/songs'],
-    ['PUT', '/api/me/theme'], ['PUT', '/api/me/locale'], ['PUT', '/api/me/profile'], ['POST', '/api/auth/logout'], ['POST', '/api/notifications/read'], ['PUT', '/api/notifications/prefs'],
-    ['POST', '/api/push/subscriptions'], ['DELETE', '/api/me/passkeys/2'], ['POST', '/api/events/3/assignments/9/respond'], ['POST', '/api/events/3/attendance/respond'],
-    ['POST', '/api/me/unavailability'], ['DELETE', '/api/me/unavailability/5']]) assert.ok(guestMay(m, p), `${m} ${p}`);
-  for (const [m, p] of [['GET', '/api/team'], ['GET', '/api/team/directory'], ['GET', '/api/team/directory/3'], ['GET', '/api/guides'], ['GET', '/api/guides/2'], ['GET', '/api/positions'],
-    ['GET', '/api/unavailability'], ['GET', '/api/events/3/proposals'], ['POST', '/api/songs'], ['PUT', '/api/songs/1'], ['DELETE', '/api/events/1'], ['POST', '/api/events/1/proposals'],
-    ['PATCH', '/api/team/1'], ['PUT', '/api/me/view-as'], ['POST', '/api/events/3/assignments/send'], ['PUT', '/api/me/theme/x'], ['POST', '/api/events/3/attendance/send']]) assert.ok(!guestMay(m, p), `${m} ${p}`);
-  assert.ok(guestPageHidden('/team') && guestPageHidden('/guides') && guestPageHidden('/guides/4') && !guestPageHidden('/events') && !guestPageHidden('/app'));
 });
 
 test('static link keys (migration 039): 12 safe characters, unique, on every screen; older rows get one; the key finds the screen until revoked', () => {
@@ -4137,44 +4121,62 @@ test('safe margin: 0-12 % parsed, 5 by default; on every frame; a screen may ove
   mem.close();
 });
 
-test('custom roles (migration 045): rights, the live role, create / change / delete, the people follow', () => {
-  const Database = require('better-sqlite3');
-  const { runMigrations } = require('../lib/db');
+test('TEAM-ROLES-01 roles and ticks: clean lists, the rights they bring, the page an event opens on, who may see every event', () => {
   const R = require('../lib/roles');
-  assert.deepStrictEqual(R.normalizePerms(['screens', 'media', 'bogus', 'media']), ['media', 'live', 'screens'], 'screens brings live, order kept, unknown dropped');
-  assert.deepStrictEqual(R.parsePerms('schedule,library'), ['library', 'schedule']);
-  assert.deepStrictEqual(['owner', 'presenter', 'leader', 'operator', 'member'].map((r) => R.liveRoleOf(r, R.BUILTIN_PERMS[r])), ['owner', 'presenter', 'leader', 'operator', 'member'], 'the built-in roles keep their live role');
-  assert.deepStrictEqual([R.liveRoleOf('member', ['live']), R.liveRoleOf('member', ['live', 'screens']), R.liveRoleOf('operator', ['live']), R.liveRoleOf('leader', ['media'])], ['presenter', 'operator', 'presenter', 'member']);
+  assert.deepStrictEqual(R.cleanDuties('leader', ['team', 'projector', 'bogus', 'translation', 'team']), ['live', 'projector', 'team'], 'the projector brings live; order kept; unknown dropped');
+  assert.deepStrictEqual(R.cleanDuties('operator', ['school', 'songs']), ['songs'], 'every song includes the school\'s');
+  assert.deepStrictEqual([R.cleanDuties('member', ['live']), R.cleanDuties('owner', ['live'])], [[], []]);
+  assert.deepStrictEqual(R.permsOf('owner', []), R.PERMS);
+  assert.deepStrictEqual(R.permsOf('operator', ['songs', 'live']), ['library', 'events', 'media', 'live'], 'no projector: never the screens');
+  assert.deepStrictEqual(R.permsOf('leader', ['team']), ['schedule', 'guides']);
+  assert.deepStrictEqual(R.permsOf('member', []), []);
+  // a row without the new columns reads them from its page
+  assert.deepStrictEqual(['owner', 'presenter', 'leader', 'operator', 'member', 'guest'].map((role) => R.rolesOf({ role }).teamRole), ['owner', 'operator', 'leader', 'operator', 'member', 'member']);
+  assert.deepStrictEqual(R.rolesOf({ role: 'presenter', team_role: 'leader', duties: 'songs,live' }), { teamRole: 'leader', duties: ['songs', 'live'] });
+  // the page: the person's own while it fits
+  assert.deepStrictEqual([R.pageFor('owner', []), R.pageFor('member', []), R.pageFor('leader', ['songs', 'live']), R.pageFor('operator', ['live', 'projector']), R.pageFor('operator', ['live']), R.pageFor('operator', ['songs'])],
+    ['owner', 'member', 'leader', 'operator', 'presenter', 'member']);
+  assert.deepStrictEqual([R.pageFor('leader', ['live'], 'presenter'), R.pageFor('operator', ['live'], 'operator'), R.pageFor('leader', ['team'], 'leader')], ['presenter', 'presenter', 'member']);
+  assert.deepStrictEqual([R.liveRoleOf('owner', R.PERMS), R.liveRoleOf('leader', ['live']), R.liveRoleOf('leader', ['live', 'screens']), R.liveRoleOf('presenter', ['live']), R.liveRoleOf('leader', ['media'])], ['owner', 'leader', 'operator', 'presenter', 'member']);
   assert.strictEqual(R.seesAllEvents({ perms: ['live'] }), true);
   assert.strictEqual(R.seesAllEvents({ perms: ['media', 'schedule'] }), false);
-  const tt = (k) => k;
-  assert.ok(R.validateRoleInput({ name: 'X', base: 'owner', perms: [] }, tt).error, 'never an owner');
-  assert.ok(R.validateRoleInput({ name: '', base: 'member', perms: [] }, tt).error);
-  assert.ok(R.validateRoleInput({ name: 'X', base: 'member', perms: ['root'] }, tt).error);
-  assert.deepStrictEqual(R.validateRoleInput({ perms: ['screens'] }, tt, { partial: true }).value, { perms: ['live', 'screens'] });
+});
 
+test('TEAM-ROLES-02 migration 076: everyone keeps what they can do, as ticks; custom and reshaped roles too; nobody becomes an owner', () => {
+  const Database = require('better-sqlite3');
+  const fs = require('fs');
+  const path = require('path');
+  const { runMigrations } = require('../lib/db');
+  const R = require('../lib/roles');
   const mem = new Database(':memory:');
   mem.pragma('foreign_keys = ON');
-  runMigrations(mem);
+  const dir = path.join(__dirname, '..', 'lib', 'migrations');
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wa-mig-'));
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.sql') && x < '076')) fs.copyFileSync(path.join(dir, f), path.join(tmp, f));
+  runMigrations(mem, tmp);
+  fs.rmSync(tmp, { recursive: true, force: true });
   mem.prepare("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0), (2, 'B', 0)").run();
-  mem.prepare("INSERT INTO users (id, admin_id, email, name, password_hash, role, created_at) VALUES (1, 1, 'o@x.ro', 'O', 'x', 'owner', 0), (2, 1, 'm@x.ro', 'M', 'x', 'member', 0), (3, 2, 'b@x.ro', 'B', 'x', 'member', 0)").run();
-  const S = R.createRoleStore(mem);
-  const sound = S.create(1, { name: 'Sunet', emoji: '🎚️', base: 'member', perms: ['media'] });
-  assert.deepStrictEqual([sound.name, sound.emoji, sound.base, sound.perms], ['Sunet', '🎚️', 'member', ['media']]);
-  assert.strictEqual(S.get(2, sound.id), null, 'another admin');
-  assert.strictEqual(S.setUserRole(1, 2, { customRoleId: sound.id }), true);
-  assert.strictEqual(S.setUserRole(2, 3, { customRoleId: sound.id }), false, 'another admin\'s role');
-  assert.strictEqual(S.setUserRole(1, 1, { customRoleId: sound.id }), true);
-  const userRow = (id) => mem.prepare('SELECT role, custom_role_id FROM users WHERE id = ?').get(id);
-  assert.deepStrictEqual(userRow(1), { role: 'owner', custom_role_id: null }, 'the owner never takes a custom role');
-  assert.deepStrictEqual(userRow(2), { role: 'member', custom_role_id: sound.id });
-  assert.strictEqual(S.list(1)[0].users, 1);
-  S.change(1, sound.id, { base: 'operator', perms: ['screens'] });
-  assert.deepStrictEqual(userRow(2), { role: 'operator', custom_role_id: sound.id }, 'the people follow the new base');
-  assert.deepStrictEqual(S.get(1, sound.id).perms, ['live', 'screens']);
-  assert.strictEqual(S.destroy(2, sound.id), false, 'another admin');
-  assert.strictEqual(S.destroy(1, sound.id), true);
-  assert.deepStrictEqual(userRow(2), { role: 'member', custom_role_id: null }, 'deleted: a member, never the base\'s built-in rights');
+  mem.prepare(`INSERT INTO custom_roles (id, admin_id, name, base, perms, created_at) VALUES (1, 1, 'Mixer', 'operator', '', 0),
+    (2, 1, 'Super', 'member', 'library,events,media,live,screens,schedule', 0), (3, 1, 'Scoala', 'member', 'school', 0), (4, 1, 'Live', 'operator', 'live', 0)`).run();
+  mem.prepare("INSERT INTO role_settings (admin_id, role, perms) VALUES (2, 'leader', 'live,schedule')").run();
+  const add = mem.prepare("INSERT INTO users (id, admin_id, email, name, password_hash, role, custom_role_id, created_at) VALUES (?, ?, ?, 'U', 'x', ?, ?, 0)");
+  [[1, 1, 'owner', null], [2, 1, 'presenter', null], [3, 1, 'leader', null], [4, 1, 'operator', null], [5, 1, 'member', null], [6, 1, 'guest', null],
+    [7, 1, 'operator', 1], [8, 1, 'member', 2], [9, 1, 'member', 3], [10, 1, 'operator', 4], [11, 2, 'leader', null]].forEach(([id, admin, role, custom]) => add.run(id, admin, `${id}@x.ro`, role, custom));
+  mem.prepare("INSERT INTO sessions (id, user_id, admin_id, created_at, expires_at, view_as) VALUES ('a', 1, 1, 0, 9, 'custom:2'), ('b', 1, 1, 0, 9, 'member')").run();
+  assert.strictEqual(runMigrations(mem)[0], '076_team_roles.sql');
+  assert.deepStrictEqual(mem.prepare('SELECT team_role, duties, role FROM users ORDER BY id').raw().all(), [
+    ['owner', '', 'owner'], ['operator', 'songs,live', 'presenter'], ['leader', 'songs,live,team', 'leader'], ['operator', 'songs,live,projector', 'operator'], ['member', '', 'member'], ['member', '', 'member'],
+    ['member', '', 'member'], ['leader', 'songs,live,projector,team', 'presenter'], ['operator', 'school', 'member'], ['operator', 'live', 'presenter'], ['leader', 'live,team', 'leader']]);
+  assert.deepStrictEqual(mem.prepare('SELECT view_as FROM sessions ORDER BY id').pluck().all(), [null, 'member']);
+  assert.strictEqual(mem.prepare('SELECT SUM(role_from_account + owner_added) FROM users').pluck().get(), 0);
+  // SQL and JS agree on who has a right, with and without the new columns
+  mem.prepare("INSERT INTO users (id, admin_id, email, name, password_hash, role, created_at) VALUES (20, 1, '20@x.ro', 'U', 'x', 'presenter', 0), (21, 1, '21@x.ro', 'U', 'x', 'member', 0)").run();
+  const rows = mem.prepare('SELECT * FROM users ORDER BY id').all();
+  for (const perm of R.PERMS) {
+    const js = rows.filter((u) => { const { teamRole, duties } = R.rolesOf(u); return R.permsOf(teamRole, duties).includes(perm); }).map((u) => u.id);
+    assert.deepStrictEqual(mem.prepare(`SELECT u.id FROM users u WHERE ${R.sqlWithPerms([perm])} ORDER BY u.id`).pluck().all(), js, perm);
+  }
+  mem.close();
 });
 
 testAsync('ai (lib/ai.js): off without a key; a draft and an answer through the SDK shape; usage and the monthly cap; errors and refusals mapped', async () => {
@@ -4525,7 +4527,7 @@ test('chord diagrams: parse (letters / solfège, qualities, slash bass), piano k
 test('whats-new: releases newest first with RO / EN texts, every item says whom it is for; releasesFor filters by role / rights; releasesSince gives the newer ones (the newest only for a device that saw none)', () => {
   const { RELEASES, releasesFor, releasesSince, isFor, latest } = require('../lib/whats-new');
   const { PERMS } = require('../lib/roles');
-  const ROLES = ['owner', 'presenter', 'leader', 'operator', 'member', 'guest'];
+  const ROLES = ['owner', 'presenter', 'leader', 'operator', 'member', 'guest']; // older entries name the older roles
   assert.ok(RELEASES.length >= 1 && RELEASES.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.id) && r.title.ro && r.title.en && r.items.length
     && r.items.every((it) => it.ro && it.en && (it.for === 'all' || (Array.isArray(it.for) && it.for.length && it.for.every((f) => PERMS.includes(f) || ROLES.includes(f)))))));
   const owner = { role: 'owner', perms: [...PERMS] };

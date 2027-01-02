@@ -80,10 +80,10 @@ module.exports = {
     await p.waitForFunction(() => !document.getElementById('projector-action').disabled, null, { timeout: 5000 });
     await p.click('#projector-action');
     await p.waitForSelector('.handover-pick:not([hidden])');
-    check(/Predă lui Ana \(Proprietar\)/.test(await p.textContent('.handover-pick')), '"Predă controlul proiectorului" lists the owner connected', await p.textContent('.handover-pick'));
+    check(/Predă lui Ana/.test(await p.textContent('.handover-pick')), '"Predă controlul proiectorului" lists the owner connected', await p.textContent('.handover-pick'));
     await p.click('.handover-pick button');
     await p.waitForFunction(() => document.getElementById('mode-banner').dataset.mode === 'together');
-    check(/Proiectorul e la Ana/.test(await p.textContent('#mode-title')), 'handed over: banner "Proiectorul e la Ana (Proprietar)"', await p.textContent('#mode-title'));
+    check(/Proiectorul e la Ana/.test(await p.textContent('#mode-title')), 'handed over: banner "Proiectorul e la Ana"', await p.textContent('#mode-title'));
     await own.waitForSelector('#mode-controls .handover-line:not([hidden])', { timeout: 3000 }).catch(() => {});
     check(/Operator ți-a predat proiectorul.*apare pe proiector/.test(await own.textContent('#mode-controls .handover-line')), 'the owner is told: "Operator ți-a predat proiectorul: ce schimbi aici apare pe proiector"', await own.textContent('#mode-controls .handover-line'));
     await p.keyboard.press('ArrowRight');

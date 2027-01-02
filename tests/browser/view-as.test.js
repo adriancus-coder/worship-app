@@ -2,7 +2,7 @@
 
 // "Vezi aplicația ca": the owner switches the effective role from Mai mult; the app then
 // behaves exactly as for that role (home card, menu, pages, guards) with a persistent bar and
-// "Revino la proprietar"; Platformă is hidden meanwhile; leader / member have no switch.
+// "Revino la Owner"; Platformă is hidden meanwhile; leader / member have no switch.
 // RO / EN; 375 / 1024.
 
 const { layoutAudit, wait } = require('./harness');
@@ -39,7 +39,7 @@ module.exports = {
       const p = await signIn('owner', { width, lang });
       await p.goto(`${app.url}/app`);
       let m = await menuPages(p);
-      check(m.viewAs.join(',') === 'owner:true,presenter:false,leader:false,operator:false,member:false' && m.pages.includes('settings') && m.pages.includes('platform'), `${tag} owner: the switch with Proprietar selected; Setări and Platformă in the menu (Echipa is in the main nav)`, m);
+      check(m.viewAs.join(',') === 'owner:true,leader:false,operator:false,member:false' && m.pages.includes('settings') && m.pages.includes('platform'), `${tag} owner: the switch with Owner selected; Setări and Platformă in the menu (Echipa is in the main nav)`, m);
       check(await bar(p) === null, `${tag} owner: no bar`);
       // as member
       await p.click('#shell-panel [data-fold="view-as"] > summary');
@@ -48,7 +48,7 @@ module.exports = {
       await p.waitForSelector('#now .now-card');
       await p.waitForSelector('#view-as-bar:not([hidden])');
       const barText = await bar(p);
-      check(/(Vezi ca membru worship|Viewing as worship team member)/.test(barText) && /(Revino la proprietar|Back to owner)/.test(barText), `${tag} member: the bar "${barText.trim()}"`);
+      check(/(Vezi ca Membru|Viewing as Member)/.test(barText) && /(Revino la Owner|Back to Owner)/.test(barText), `${tag} member: the bar "${barText.trim()}"`);
       // the member's card: no button before the start, keys to read (no key buttons)
       await p.waitForSelector('#now .now-items');
       check(await cardPrimary(p) === null && !(await p.locator('#now button.now-item-key').count()) && await p.locator('#now span.now-item-key').count() > 0, `${tag} member: the home card is the member's (no button, keys to read)`, await cardPrimary(p));
@@ -71,7 +71,7 @@ module.exports = {
       await menuPages(p);
       await p.click('#shell-panel [data-fold="view-as"] > summary');
       await p.click('#shell-panel [data-view-as="operator"]');
-      await p.waitForFunction(() => /operator/.test((document.getElementById('view-as-bar') || {}).textContent || '') && document.querySelector('#now .now-card'), null, { timeout: 8000 });
+      await p.waitForFunction(() => /operator/i.test((document.getElementById('view-as-bar') || {}).textContent || '') && document.querySelector('#now .now-card'), null, { timeout: 8000 });
       await p.goto(`${app.url}/events/${E}/operator`);
       check(await p.waitForSelector('#console:not([hidden])', { timeout: 5000 }).then(() => true, () => false) && !(await p.isHidden('#open-projector')), `${tag} operator: the console opens, "Deschide ecranul proiectorului" there`);
       await p.goto(`${app.url}/app`);
@@ -80,7 +80,7 @@ module.exports = {
       // as leader: no projector
       await p.click('#shell-panel [data-fold="view-as"] > summary');
       await p.click('#shell-panel [data-view-as="leader"]');
-      await p.waitForFunction(() => /lider|leader/.test((document.getElementById('view-as-bar') || {}).textContent || '') && document.querySelector('#now .now-card'), null, { timeout: 8000 });
+      await p.waitForFunction(() => /lider|leader/i.test((document.getElementById('view-as-bar') || {}).textContent || '') && document.querySelector('#now .now-card'), null, { timeout: 8000 });
       await p.goto(`${app.url}/events/${E}/live`);
       await p.waitForSelector('#live:not([hidden])');
       await wait(400);
@@ -91,7 +91,7 @@ module.exports = {
       await p.click('#view-as-bar .view-as-back');
       await p.waitForFunction(() => { const b = document.getElementById('view-as-bar'); return b && b.hidden && document.querySelector('#now .now-card'); }, null, { timeout: 8000 });
       m = await menuPages(p);
-      check(await bar(p) === null && m.pages.includes('settings') && m.pages.includes('platform') && m.viewAs.includes('owner:true'), `${tag} "Revino la proprietar": bar gone, Setări and Platformă back`, m);
+      check(await bar(p) === null && m.pages.includes('settings') && m.pages.includes('platform') && m.viewAs.includes('owner:true'), `${tag} "Revino la Owner": bar gone, Setări and Platformă back`, m);
       await closeMenu(p);
       await p.context().close();
     }

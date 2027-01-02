@@ -3,7 +3,8 @@
 const express = require('express');
 const asyncRoute = require('../lib/async-route');
 const { hashPassword } = require('../lib/auth');
-const { temporaryPassword, validateName, validateEmail, validateRole, createTeamStore } = require('../lib/team');
+const { temporaryPassword, validateName, validateEmail, createTeamStore } = require('../lib/team');
+const { validateTeamRole } = require('../lib/roles');
 const { createScreenStore } = require('../lib/screens');
 const { validateAdminName, validateQuota, createPlatformStore, createDeletionSweep } = require('../lib/platform');
 const { createRequestLimiter } = require('../lib/rate-limit');
@@ -218,18 +219,18 @@ function createPlatformRouter({ db, auth, config, logger, live, screensHub, stor
     if (name.error) return res.status(400).json({ error: name.error });
     const email = validateEmail(body.email, req.t);
     if (email.error) return res.status(400).json({ error: email.error });
-    const role = validateRole(body.role, req.t);
+    const role = validateTeamRole(body.role, undefined, req.t);
     if (role.error) return res.status(400).json({ error: role.error });
     if (team.isEmailTaken(email.value)) return res.status(409).json({ error: req.t('errors.teamEmailTaken') });
     const password = temporaryPassword();
     let id;
     try {
-      id = team.create(admin.id, req.user.id, { name: name.value, email: email.value, role: role.value }, await hashPassword(password));
+      id = team.create(admin.id, req.user.id, { name: name.value, email: email.value, ...role.value }, await hashPassword(password));
     } catch (err) {
       if (err && err.code === 'SQLITE_CONSTRAINT_UNIQUE') return res.status(409).json({ error: req.t('errors.teamEmailTaken') });
       throw err;
     }
-    auditUser(req, admin, `created (${role.value})`, id);
+    auditUser(req, admin, `created (${role.value.role})`, id);
     res.status(201).json({ user: team.get(admin.id, id), temporaryPassword: password });
   }));
 
@@ -242,15 +243,16 @@ function createPlatformRouter({ db, auth, config, logger, live, screensHub, stor
     if (body.name === undefined && body.role === undefined) return res.status(400).json({ error: req.t('errors.badRequest') });
     const name = body.name === undefined ? null : validateName(body.name, req.t);
     if (name && name.error) return res.status(400).json({ error: name.error });
-    const role = body.role === undefined ? null : validateRole(body.role, req.t);
+    const role = body.role === undefined ? null : validateTeamRole(body.role, undefined, req.t);
     if (role && role.error) return res.status(400).json({ error: role.error });
     if (name && name.value !== member.name) {
       team.rename(admin.id, member.id, name.value);
       auditUser(req, admin, 'renamed', member.id);
     }
-    if (role && role.value !== member.role) {
-      team.changeRole(admin.id, member.id, role.value);
-      auditUser(req, admin, `role ${member.role} -> ${role.value} for`, member.id);
+    if (role && role.value.role !== member.role) {
+      if (member.roleFromAccount) return res.status(409).json({ code: 'role_from_account', error: req.t('errors.roleFromAccount') });
+      team.changeRole(admin.id, member.id, role.value.role, role.value.duties);
+      auditUser(req, admin, `role ${member.role} -> ${role.value.role} for`, member.id);
     }
     res.json({ user: team.get(admin.id, member.id) });
   });

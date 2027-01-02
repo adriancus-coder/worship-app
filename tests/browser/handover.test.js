@@ -29,7 +29,7 @@ module.exports = {
     await op.click('#projector-action');
     await op.waitForFunction(() => document.getElementById('mode-banner').dataset.mode === 'split');
     await lp.waitForFunction(() => /Operator/.test(document.getElementById('holder-text').textContent));
-    check(await holder() === 'operator' && /Operator \(Operator\)/.test(await lp.textContent('#holder-text')), 'the operator takes the projector (the owner is away): "Proiectorul: Operator (Operator)" on the leader page');
+    check(await holder() === 'operator' && /Operator/.test(await lp.textContent('#holder-text')), 'the operator takes the projector (the owner is away): "Proiectorul: Operator" on the leader page');
     check(/la Operator.*doar echipa/.test(await lp.textContent('#mode-controls .mode-hint')) && (await lp.textContent('#projector-action')).trim() === 'Cere controlul proiectorului', 'leader: the hint says the operator moves it from the console; the action is "Cere controlul proiectorului"');
     check(/Proiectorul e al tău/.test(await op.textContent('#mode-title')) && (await op.textContent('#projector-action')).trim() === 'Predă controlul proiectorului', 'console: "Proiectorul e al tău", the action is "Predă controlul proiectorului"');
     // the request
@@ -68,11 +68,11 @@ module.exports = {
     await op.waitForSelector('.handover-toast:not([hidden])');
     await op.focus('.handover-toast button:has-text("Acceptă")');
     await op.keyboard.press('Enter');
-    await lp.waitForFunction(() => /Lider \(Lider\)/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
+    await lp.waitForFunction(() => /Lider/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
     await op.waitForSelector('.handover-toast', { state: 'hidden', timeout: 3000 });
     check(await holder() === 'leader' && await op.isHidden('.handover-toast'), 'Enter accepts: the leader holds the projector, nothing pending');
     check(/Operator a acceptat: ai proiectorul.*apare pe proiector/.test(await lp.textContent('#mode-controls .handover-line')) && /e al tău.*apare pe proiector/.test(await lp.textContent('#mode-controls .mode-hint')), 'the leader is told: "Operator a acceptat: ai proiectorul. Ce schimbi aici apare pe proiector"', await lp.textContent('#mode-controls .handover-line'));
-    check(/Proiectorul e la Lider/.test(await op.textContent('#mode-title')) && await op.$eval('#mode-banner', (b) => b.dataset.mode) === 'together', 'console: banner "Proiectorul e la Lider (Lider)", one position');
+    check(/Proiectorul e la Lider/.test(await op.textContent('#mode-title')) && await op.$eval('#mode-banner', (b) => b.dataset.mode) === 'together', 'console: banner "Proiectorul e la Lider", one position');
     const noticeGone = await lp.waitForFunction(() => document.querySelector('#mode-controls .handover-line').hidden, null, { timeout: 10000 }).then(() => true, () => false);
     check(noticeGone, 'the notice disappears after 8 s');
     // the operator asks it back the same way; the leader's page answers
@@ -95,9 +95,9 @@ module.exports = {
     // "Predă controlul proiectorului": the console lists the people connected, the leader is told
     await op.click('#projector-action');
     await op.waitForSelector('.handover-pick:not([hidden])');
-    check(/Predă lui Lider \(Lider\)/.test(await op.textContent('.handover-pick')), '"Predă controlul proiectorului" lists "Predă lui Lider (Lider)"', await op.textContent('.handover-pick'));
+    check(/Predă lui Lider/.test(await op.textContent('.handover-pick')), '"Predă controlul proiectorului" lists "Predă lui Lider"', await op.textContent('.handover-pick'));
     await op.click('.handover-pick button:has-text("Lider")');
-    await lp.waitForFunction(() => /Lider \(Lider\)/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
+    await lp.waitForFunction(() => /Lider/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
     await lp.waitForSelector('#mode-controls .handover-line:not([hidden])', { timeout: 3000 }).catch(() => {});
     check(await holder() === 'leader' && /Operator ți-a predat proiectorul.*apare pe proiector/.test(await lp.textContent('#mode-controls .handover-line')), 'handed over: the leader holds it and is told "Operator ți-a predat proiectorul: ce schimbi aici apare pe proiector"', await lp.textContent('#mode-controls .handover-line'));
     check(await op.isHidden('.handover-pick') && await op.isHidden('#mode-controls .handover-line'), 'console: the list closes, no line there');
@@ -112,7 +112,7 @@ module.exports = {
     check(await holder() === 'leader' && /Cerere trimisă/.test(await own.textContent('#mode-controls .handover-line')) && /Ana cere controlul/.test(await lp.textContent('.handover-toast p')), 'the owner asks too: "Cerere trimisă", the leader gets "Ana cere controlul proiectorului"');
     check(await own.isHidden('.handover-toast') && await op.isHidden('.handover-toast'), 'neither the requester nor the operator gets the toast');
     await lp.click('.handover-toast button:has-text("Acceptă")');
-    await own.waitForFunction(() => /Ana \(Proprietar\)/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
+    await own.waitForFunction(() => /Ana/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
     check(await holder() === 'owner' && /Lider a acceptat: ai proiectorul/.test(await own.textContent('#mode-controls .handover-line')), 'accepted: the owner holds it and is told what it means');
     await op.waitForSelector('#mode-controls .handover-line:not([hidden])', { timeout: 3000 }).catch(() => {});
     check(/Ana are acum proiectorul/.test(await op.textContent('#mode-controls .handover-line')), 'the others see "Ana are acum proiectorul"', await op.textContent('#mode-controls .handover-line'));
@@ -125,7 +125,7 @@ module.exports = {
     const ownToast = await own.waitForSelector('.handover-toast:not([hidden])', { timeout: 3000 }).then(() => true, () => false);
     check(ownToast && /Lider cere controlul/.test(await own.textContent('.handover-toast p')) && !(await op.isHidden('.handover-toast')), 'the operator holds it: the owner\'s live page gets the request too, next to the console');
     await own.click('.handover-toast button:has-text("Acceptă")');
-    await lp.waitForFunction(() => /Lider \(Lider\)/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
+    await lp.waitForFunction(() => /Lider/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
     check(await holder() === 'leader' && /Ana a acceptat: ai proiectorul/.test(await lp.textContent('#mode-controls .handover-line')) && await op.isHidden('.handover-toast'), 'the owner accepted for the operator: the leader holds it, "Ana a acceptat"', await lp.textContent('#mode-controls .handover-line'));
     await app.takeProjector('owner'); // the owner holds it again for the layout checks below
     await lp.waitForFunction(() => /Ana/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
@@ -167,13 +167,12 @@ module.exports = {
     const expired = await lp.waitForFunction(() => document.querySelector('#mode-controls .handover-line').hidden, null, { timeout: 65000 }).then(() => true, () => false);
     const toastGone = await op.waitForFunction(() => document.querySelector('.handover-toast').hidden, null, { timeout: 3000 }).then(() => true, () => false);
     check(expired && toastGone && await holder() === 'operator' && (await app.state()).handover === null, 'expiry after 60 s: silent, the operator keeps it', { expired, toastGone });
-    // the holder away: taken at once, and the leader is told what that means
+    // the holder away and nobody to answer: the leader has no projector tick, so it stays (TEAM-ROLES)
     await op.context().close();
     await wait(500);
     await lp.click('#projector-action');
-    await lp.waitForFunction(() => /Lider \(Lider\)/.test(document.getElementById('holder-text').textContent), null, { timeout: 3000 });
-    await lp.waitForSelector('#mode-controls .handover-line:not([hidden])', { timeout: 3000 }).catch(() => {});
-    check(await holder() === 'leader' && /nu era conectat.*ai preluat proiectorul.*apare pe proiector/.test(await lp.textContent('#mode-controls .handover-line')), 'the holder not connected: taken at once, "Deținătorul nu era conectat — ai preluat proiectorul"', await lp.textContent('#mode-controls .handover-line'));
+    const refused = await lp.waitForFunction(() => /Proiectorul trebuie|nimeni|Nimeni/.test(document.getElementById('live').innerText + (document.getElementById('live-message') || {}).textContent), null, { timeout: 3000 }).then(() => true, () => false);
+    check(await holder() === 'operator' && refused, 'nobody connected who could give it: the leader is told, the projector stays', await lp.evaluate(() => document.body.innerText.slice(0, 600)));
     await lp.context().close();
     // English
     const en = await signIn('leader', { width: 1024, lang: 'en' });

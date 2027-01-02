@@ -3,13 +3,13 @@
 const express = require('express');
 const asyncRoute = require('../lib/async-route');
 const { hashPassword, requireRole } = require('../lib/auth');
-const { temporaryPassword, validateName, validateEmail, validateRole, createTeamStore } = require('../lib/team');
+const { temporaryPassword, validateName, validateEmail, createTeamStore } = require('../lib/team');
 const { emailErrorResponse } = require('./invites');
 const { createPositionStore } = require('../lib/positions');
 const { createUnavailabilityStore } = require('../lib/unavailability');
 const { todayIn } = require('../lib/dates');
 const { createAdminSettings } = require('../lib/admin-settings');
-const { createRoleStore, can, seesAllEvents } = require('../lib/roles');
+const { validateTeamRole, can, seesAllEvents } = require('../lib/roles');
 const { createAssignmentStore } = require('../lib/assignments');
 
 // The owner manages the admin's team: accounts with temporary passwords (shown once, never
@@ -21,30 +21,21 @@ function createTeamRouter({ db, auth, config, logger, live, email, invites }) {
   const positions = createPositionStore(db);
   const unavailability = createUnavailabilityStore(db);
   const settings = createAdminSettings(db);
-  const roles = createRoleStore(db);
   const assignments = createAssignmentStore(db);
-  // A role choice: a built-in role ('member', …) or a role the owner created ('custom:<id>').
-  // -> { value: { role, customRoleId } } or { error }
-  function roleChoice(req, value) {
-    const match = /^custom:(\d{1,15})$/.exec(String(value || ''));
-    if (match) {
-      const custom = roles.get(req.adminId, Number(match[1]));
-      return custom ? { value: { role: custom.base, customRoleId: custom.id } } : { error: req.t('errors.teamRoleInvalid') };
-    }
-    const role = validateRole(value, req.t);
-    return role.error ? role : { value: { role: role.value, customRoleId: null } };
-  }
   const withPositions = (adminId, users) => { const by = positions.byUser(adminId); return users.map((u) => ({ ...u, positionIds: by.get(u.id) || [] })); };
+  // Why someone is away is theirs, the owner's and the schedulers' to read.
+  const reasons = (req, userId, ranges) => (userId === req.user.id || can(req.user, 'schedule') ? ranges : ranges.map((r) => ({ ...r, note: null })));
   const baseUrl = (req) => config.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`;
 
   // The directory (every role): active people with name, role, positions and their own
-  // upcoming unavailability. Never an email or a phone.
+  // upcoming unavailability (the reason: only one's own, the owner and the 'schedule' right).
+  // Never an email or a phone.
   router.get('/api/team/directory', auth.requireUser, (req, res) => {
     res.set('Cache-Control', 'no-store');
     const busy = unavailability.byUser(req.adminId, todayIn(settings.timezone(req.adminId)));
     const users = withPositions(req.adminId, team.list(req.adminId)).filter((u) => u.active)
-      .map((u) => ({ id: u.id, name: u.name, role: u.role, customRoleId: u.customRoleId, positionIds: u.positionIds, unavailability: busy.get(u.id) || [], me: u.id === req.user.id }));
-    res.json({ users, positions: positions.list(req.adminId), roles: roles.list(req.adminId).map(({ id, name, emoji, base }) => ({ id, name, emoji, base })) });
+      .map((u) => ({ id: u.id, name: u.name, role: u.role, duties: u.duties, positionIds: u.positionIds, unavailability: reasons(req, u.id, busy.get(u.id) || []), me: u.id === req.user.id }));
+    res.json({ users, positions: positions.list(req.adminId) });
   });
 
   // One person's card (every role): role, positions, upcoming unavailability with its reason,
@@ -62,14 +53,13 @@ function createTeamRouter({ db, auth, config, logger, live, email, invites }) {
     const owner = req.user.role === 'owner';
     res.json({
       user: {
-        id: member.id, name: member.name, role: member.role, customRoleId: member.customRoleId, active: member.active, me: self,
+        id: member.id, name: member.name, role: member.role, duties: member.duties, active: member.active, me: self,
         positionIds: positions.ofUserIds(req.adminId, member.id),
-        unavailability: unavailability.listForUser(req.adminId, member.id, day),
+        unavailability: reasons(req, member.id, unavailability.listForUser(req.adminId, member.id, day)),
         ...(owner ? { email: member.email, phone: member.phone, lastLoginAt: member.lastLoginAt, mustChangePassword: member.mustChangePassword } : {}),
       },
       upcoming: assignments.upcomingForUser(req.adminId, member.id, day).map((a) => (notes ? a : { ...a, note: null })),
       positions: positions.list(req.adminId),
-      roles: roles.list(req.adminId).map(({ id: rid, name, emoji, base }) => ({ id: rid, name, emoji, base })),
       today: day,
     });
   });
@@ -101,7 +91,7 @@ function createTeamRouter({ db, auth, config, logger, live, email, invites }) {
     const busy = unavailability.byUser(req.adminId, todayIn(settings.timezone(req.adminId)));
     res.json({
       users: withPositions(req.adminId, team.list(req.adminId)).map((u) => ({ ...u, unavailability: busy.get(u.id) || [] })),
-      positions: positions.list(req.adminId), roles: roles.list(req.adminId), builtins: roles.builtins(req.adminId), baseUrl: config.PUBLIC_BASE_URL, emailEnabled: email.enabled,
+      positions: positions.list(req.adminId), accountUrl: config.ACCOUNT ? config.ACCOUNT.issuer : null, baseUrl: config.PUBLIC_BASE_URL, emailEnabled: email.enabled,
     });
   });
 
@@ -140,7 +130,7 @@ function createTeamRouter({ db, auth, config, logger, live, email, invites }) {
     if (name.error) return res.status(400).json({ error: name.error });
     const email = validateEmail(body.email, req.t);
     if (email.error) return res.status(400).json({ error: email.error });
-    const role = roleChoice(req, body.role);
+    const role = validateTeamRole(body.role, body.duties, req.t);
     if (role.error) return res.status(400).json({ error: role.error });
     // the usual positions (optional), set with the account
     const positionIds = body.positionIds === undefined ? [] : body.positionIds;
@@ -156,7 +146,7 @@ function createTeamRouter({ db, auth, config, logger, live, email, invites }) {
       throw err;
     }
     if (positionIds.length) positions.setForUser(req.adminId, id, positionIds);
-    audit(req, `created (${role.value.role}${role.value.customRoleId ? ` / custom role #${role.value.customRoleId}` : ''}${positionIds.length ? `, ${positionIds.length} position(s)` : ''})`, id);
+    audit(req, `created (${role.value.role}${role.value.duties.length ? `: ${role.value.duties.join(' ')}` : ''}${positionIds.length ? `, ${positionIds.length} position(s)` : ''})`, id);
     // The temporary password is returned this once; only its hash is stored.
     res.status(201).json({ user: { ...team.get(req.adminId, id), positionIds: positions.ofUserIds(req.adminId, id) }, temporaryPassword: password });
   }));
@@ -172,8 +162,11 @@ function createTeamRouter({ db, auth, config, logger, live, email, invites }) {
     if (email && email.error) return res.status(400).json({ error: email.error });
     const newEmail = email && email.value !== member.email ? email.value : null;
     if (newEmail && team.isEmailTaken(newEmail)) return res.status(409).json({ error: req.t('errors.teamEmailTaken') });
-    const role = body.role === undefined ? null : roleChoice(req, body.role);
+    const role = body.role === undefined ? null : validateTeamRole(body.role, body.duties, req.t);
     if (role && role.error) return res.status(400).json({ error: role.error });
+    const roleChanges = Boolean(role) && (role.value.role !== member.role || role.value.duties.join() !== member.duties.join());
+    // set at the church account: changed there, for every app at once
+    if (roleChanges && member.roleFromAccount) return res.status(409).json({ code: 'role_from_account', error: req.t('errors.roleFromAccount') });
     if (name && name.value !== member.name) {
       team.rename(req.adminId, member.id, name.value);
       audit(req, 'renamed', member.id);
@@ -188,9 +181,9 @@ function createTeamRouter({ db, auth, config, logger, live, email, invites }) {
       }
       audit(req, 'changed the email of', member.id);
     }
-    if (role && (role.value.role !== member.role || role.value.customRoleId !== member.customRoleId)) {
-      team.changeRole(req.adminId, member.id, role.value.role, role.value.customRoleId);
-      audit(req, `role ${member.role}${member.customRoleId ? `/#${member.customRoleId}` : ''} -> ${role.value.role}${role.value.customRoleId ? `/#${role.value.customRoleId}` : ''} for`, member.id);
+    if (roleChanges) {
+      team.changeRole(req.adminId, member.id, role.value.role, role.value.duties);
+      audit(req, `role ${member.role} (${member.duties.join(' ')}) -> ${role.value.role} (${role.value.duties.join(' ')}) for`, member.id);
     }
     res.json({ user: team.get(req.adminId, member.id) });
   });

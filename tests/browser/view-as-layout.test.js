@@ -1,6 +1,6 @@
 'use strict';
 
-// Segmented controls fit: "Vezi aplicația ca" (five roles) and every other selection group
+// Segmented controls fit: "Vezi aplicația ca" (four roles) and every other selection group
 // (Limbă, Notație, Temă, tabs, live mode switches) wrap into rows instead of overlapping or
 // clipping; every option keeps its full label, is at least 44 px high and lies inside its
 // container (bounding boxes checked); the selected option keeps the selection fill + check.
@@ -54,7 +54,7 @@ module.exports = {
       const groups = await audit(p);
       const viewAs = groups.find((g) => /view-as-switch/.test(g.name));
       const bad = groups.filter((g) => g.problems.length);
-      check(viewAs && viewAs.n === 5 && !bad.length, `${tag} More sheet: five roles readable and tappable, no overlap / clipping in any group (rows: view-as ${viewAs && viewAs.rows}, theme ${(groups.find((g) => /theme/.test(g.name)) || {}).rows})`, bad);
+      check(viewAs && viewAs.n === 4 && !bad.length, `${tag} More sheet: four roles readable and tappable, no overlap / clipping in any group (rows: view-as ${viewAs && viewAs.rows}, theme ${(groups.find((g) => /theme/.test(g.name)) || {}).rows})`, bad);
       const selected = await p.evaluate(() => {
         const b = document.querySelector('#shell-panel [data-view-as][aria-pressed="true"]');
         const cs = getComputedStyle(b);

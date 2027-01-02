@@ -53,7 +53,7 @@ module.exports = {
     check(!a0.overflow && !a0.small.length, 'add dialog: targets >= 44 px', a0);
     await owner.fill('#add-name', 'Maria');
     await owner.fill('#add-email', 'maria@x.ro');
-    await owner.click('input[name=add-role][value=leader]');
+    await owner.selectOption('#add-role', 'leader');
     await owner.click('#add-submit-email');
     await owner.waitForFunction(() => /maria@x\.ro/.test(document.getElementById('page-message').textContent));
     check(/Invitația a fost trimisă la maria@x.ro/.test(await owner.textContent('#page-message')) && await owner.isHidden('#result-dialog'), 'the page says the invitation went to maria@x.ro; no temporary-password card');

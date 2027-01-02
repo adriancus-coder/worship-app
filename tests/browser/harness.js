@@ -111,7 +111,18 @@ async function startApp(options = {}) {
   // Gives the projector to `as` (a role of USERS): a request, accepted by the holder when one
   // is connected. An operator holding it = split mode; anyone else = together.
   app.takeProjector = async (as) => {
-    const reply = await app.command({ type: 'projector.request' }, as);
+    let reply = await app.command({ type: 'projector.request' }, as);
+    if (reply.code === 'nobodyToAnswer') {
+      // without the projector right it must be given by someone connected: the owner joins for it
+      const owner = require('socket.io-client').io(url, { transports: ['websocket'], extraHeaders: { Cookie: app.cookies.owner }, reconnection: false });
+      await new Promise((resolve, reject) => { owner.once('connect', resolve); owner.once('connect_error', reject); });
+      await new Promise((resolve) => owner.emit('live:join', { eventId: app.seed.eventId }, resolve));
+      reply = await app.command({ type: 'projector.request' }, as);
+      const given = await app.command({ type: 'handover.accept' }, 'owner');
+      owner.close();
+      if (!given.ok) throw new Error(`handover.accept as owner: ${JSON.stringify(given)}`);
+      return given;
+    }
     if (!reply.ok) throw new Error(`projector.request as ${as}: ${JSON.stringify(reply)}`);
     if (reply.handover !== 'requested') return reply;
     const holder = (await app.state()).holder;

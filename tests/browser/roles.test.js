@@ -1,105 +1,90 @@
 'use strict';
 
-// Echipa → Roluri (public/roles-editor.js, lib/roles.js): the built-in roles with their
-// rights, a new role (name, emoji, "Se deschide ca", rights ticked; Proiector ticks Live), a
-// person gets it in Echipa (the pill shows it), that person's app follows the rights (the
-// menu, the header), deleting it makes the person a member again. RO 375 / EN 1024.
+// TEAM-ROLES: Echipa → a person → "Editează": the role (Lider, Operator, Membru) and the
+// ticks; the person's sheet and their own app follow; a role set at the church account is
+// read-only here, with the link there; "Profilul meu" chooses the page an event opens on.
+// RO 375 / EN 1024.
 
-const { layoutAudit, wait } = require('./harness');
+const path = require('path');
+const Database = require('better-sqlite3');
+const { layoutAudit } = require('./harness');
 
 module.exports = {
   name: 'roles',
   timeout: 180000,
   async run({ app, signIn, check }) {
-    // the owner creates a role (RO 375)
+    const E = app.seed.eventId;
+    const shots = process.env.ROLES_SHOTS;
     const o = await signIn('owner', { width: 375, lang: 'ro' });
-    await o.goto(`${app.url}/team?tab=roles`);
-    await o.waitForSelector('#roles-panel:not([hidden]) .role-row.builtin');
-    const builtIn = await o.$$eval('#roles-panel .role-row.builtin', (rows) => rows.map((r) => r.textContent));
-    check(builtIn.length === 5 && /Totul/.test(builtIn[0]) && /Membru – Urmărește · \d+ persoan/.test(builtIn[4]), 'the five built-in roles in the one list: how each opens, its people, its rights', builtIn);
-    check((await o.locator('#roles-all .role-row').count()) === 5 && !(await o.locator('#roles-panel .team-panel-heading').count()), 'one list, no "de bază" / "create de tine" headings');
-    await o.click('#role-add');
-    await o.waitForSelector('#role-dialog[open]');
-    await o.fill('#role-name', 'Tehnician sunet');
-    await o.fill('#role-emoji', '🎚️');
-    await o.check('#role-dialog input[name="role-base"][value="operator"]');
-    await o.check('#role-dialog input[name="role-perm"][value="screens"]');
-    check(await o.isChecked('#role-dialog input[name="role-perm"][value="live"]'), 'ticking Proiector ticks Live too');
-    const d = await layoutAudit(o, '#role-dialog');
-    check(!d.overflow && !d.small.length, 'the role dialog 375: no overflow, targets >= 44 px', d);
-    await o.click('#role-save');
-    await o.waitForSelector('#roles-all .role-row[data-role]');
-    const row = await o.textContent('#roles-all .role-row[data-role]');
-    check(/🎚️ Tehnician sunet/.test(row) && /Operator – Consola/.test(row) && /Live · Proiector/.test(row) && /nicio persoană/.test(row), 'the new role in the list: emoji, name, how it opens, rights, nobody yet', row);
-    const a = await layoutAudit(o, '#roles-panel');
-    check(!a.overflow && !a.small.length, 'Roluri 375: no overflow, targets >= 44 px', a);
-    // the person gets it in Echipa
-    await o.click('#tab-people');
-    const person = o.locator('#team .team-row', { hasText: 'Membru' });
-    await person.locator('.person-open').click(); // the actions are at the end of the person's card
-    await o.click('#person-actions button:has-text("Editează")');
-    await o.waitForSelector('#edit-dialog[open]');
-    const options = await o.$$eval('#edit-role option', (l) => l.map((x) => x.textContent));
-    check(options.includes('🎚️ Tehnician sunet'), 'the role select offers the new role', options);
-    await o.selectOption('#edit-role', { label: '🎚️ Tehnician sunet' });
-    check(/Operator – Consola/.test(await o.textContent('#edit-role-help')), 'its help says how it opens and what it can do');
+    const edit = async (name) => {
+      await o.goto(`${app.url}/team`);
+      await o.locator('#team .team-row', { hasText: name }).first().locator('.person-open').click();
+      await o.click('#person-actions button:has-text("Editează")');
+      await o.waitForSelector('#edit-dialog[open]');
+    };
+    const ticked = () => o.$$eval('#edit-duties [data-duty]:checked', (l) => l.map((x) => x.dataset.duty).join(','));
+    await edit('Membru');
+    const options = await o.$$eval('#edit-role option', (l) => l.map((x) => x.value));
+    check(options.join(',') === 'leader,operator,member' && !(await o.locator('#edit-duties').count()), 'three roles to choose from; a member has nothing to tick', options);
+    await o.selectOption('#edit-role', 'operator');
+    check(await ticked() === 'songs,live,projector', 'Operator starts with songs, live and the projector', await ticked());
+    await o.uncheck('[data-duty="projector"]');
+    check(await ticked() === 'songs,live', 'without the projector: live stays', await ticked());
+    await o.uncheck('[data-duty="live"]');
+    await o.check('[data-duty="projector"]');
+    check(await ticked() === 'songs,live,projector', 'the projector brings live', await ticked());
+    await o.uncheck('[data-duty="songs"]');
+    check(await o.locator('[data-duty="school"]').count() === 1, '"only the Sunday school" is offered without the songs');
+    await o.check('[data-duty="songs"]');
+    await o.uncheck('[data-duty="projector"]');
+    const a = await layoutAudit(o, '#edit-dialog');
+    check(!a.overflow && !a.small.length, 'the dialog 375: no overflow, targets >= 44 px', a);
+    if (shots) await o.screenshot({ path: path.join(shots, 'rol-375.png') });
     await o.click('#edit-submit');
     await o.waitForFunction(() => !document.getElementById('edit-dialog').open);
-    await wait(200);
-    // the role pill is on the person's sheet (the › next to the name)
-    const rolePill = async () => { await person.locator('.person-open').click(); await o.waitForSelector('#person-dialog[open] .role-pill'); const x = await o.textContent('#person-dialog .role-pill'); await o.click('#person-close'); await o.waitForFunction(() => !document.getElementById('person-dialog').open); return x; };
-    check(/🎚️ Tehnician sunet/.test(await rolePill()), 'Echipa: the person\'s sheet shows the role');
-    // that person's app (EN 1024): the menu follows the rights
+    await o.locator('#team .team-row', { hasText: 'Membru' }).first().locator('.person-open').click();
+    await o.waitForSelector('#person-dialog[open] .person-duties');
+    const sheet = await o.textContent('#person-body');
+    check(/Operator/.test(sheet) && /Cântări și programe · Live/.test(sheet) && !/Proiector|null/.test(sheet), 'the person\'s sheet: the role and what is ticked', sheet);
+
+    // that person's app: no projector pages; live without the projector
     const m = await signIn('member', { width: 1024, lang: 'en' });
     await m.goto(`${app.url}/app`);
     await m.waitForSelector('#app-shell .shell-label:not(:empty)');
     await m.click('.shell-more');
     await m.waitForSelector('#shell-panel:not([hidden])');
     const menu = await m.evaluate(() => [...document.querySelectorAll('#shell-panel li:not([hidden]) .shell-row[data-page]')].map((x) => x.dataset.page));
-    check(menu.includes('screens') && menu.includes('settings') && !menu.includes('media'), 'the menu: Screens and Settings (the projector right), no Media', menu);
-    check(/Tehnician sunet/.test(await m.textContent('.shell-who-role')), 'the header names the role', await m.textContent('.shell-who-role'));
-    await m.context().close();
-    // deleting it: the person becomes a member
-    await o.click('#tab-roles');
-    await o.click('#roles-all .role-row[data-role] button');
-    await o.waitForSelector('#role-dialog[open]');
-    await o.click('#role-delete');
-    check(/devin Membri/.test(await o.textContent('#role-delete-text')) && /1 persoană/.test(await o.textContent('#role-delete-text')), 'delete asks first: its people become members', await o.textContent('#role-delete-text'));
-    await o.click('#role-delete-yes');
-    await o.waitForFunction(() => !document.querySelector('#roles-all .role-row[data-role]'));
-    await o.click('#tab-people');
-    await wait(200);
-    check(/Membru/.test(await rolePill()), 'deleted: the person is a member again');
+    check(!menu.includes('screens') && menu.includes('media') && /Operator/.test(await m.textContent('.shell-who-role')), 'the menu: Media, no Screens; the header names the role', menu);
+    await m.goto(`${app.url}/profile`);
+    await m.waitForSelector('#live-page:not([hidden])');
+    const pages = await m.$$eval('#live-page button', (l) => l.map((b) => `${b.textContent.trim()}:${b.getAttribute('aria-pressed')}`));
+    check(pages.length === 2 && pages.filter((x) => /true$/.test(x)).length === 1, 'My profile: the live page or the big lyrics (the console only with the projector)', pages);
+    if (shots) await m.screenshot({ path: path.join(shots, 'profil-1024.png'), fullPage: true });
+    await m.click('#live-page button[aria-pressed="false"]');
+    await m.waitForFunction(() => document.querySelectorAll('#live-page button')[1].getAttribute('aria-pressed') === 'true');
     const me = (await app.api(app.cookies.member, 'GET', '/api/auth/me')).body.user;
-    check(me.role === 'member' && me.perms.length === 0 && !me.customRole, 'API: member, no rights', me);
-    // a built-in role, reshaped by the owner: "Membru" -> "Voluntar" with the Ghiduri right
-    await o.click('#tab-roles');
-    await o.click('[data-edit-builtin="member"]');
-    await o.waitForSelector('#role-dialog[open]');
-    const fixed = await o.evaluate(() => ({ visible: !document.getElementById('role-base-choice').hidden, checked: document.querySelector('#role-dialog input[name="role-base"]:checked').value, disabled: [...document.querySelectorAll('#role-dialog input[name="role-base"]')].every((i) => i.disabled), note: document.getElementById('role-builtin-note').textContent, del: document.getElementById('role-delete').hidden }));
-    check(fixed.visible && fixed.checked === 'member' && fixed.disabled && /chiar această pagină/.test(fixed.note) && fixed.del, 'a built-in role: the same dialog, "Se deschide ca" shown on its own page but fixed, no delete', fixed);
-    await o.fill('#role-name', 'Voluntar');
-    await o.fill('#role-emoji', '🙋');
-    await o.check('#role-dialog input[name="role-perm"][value="guides"]');
-    await o.click('#role-save');
-    await o.waitForFunction(() => /Voluntar/.test(document.querySelector('[data-builtin="member"]').textContent));
-    check(/🙋 Voluntar · modificat/.test(await o.textContent('[data-builtin="member"]')) && /Ghiduri/.test(await o.textContent('[data-builtin="member"]')), 'the list: the new name, "modificat", the new right');
-    await o.click('#tab-people');
-    await o.locator('#team .team-row', { hasText: 'Membru' }).locator('.person-open').click();
-    await o.waitForFunction(() => /🙋 Voluntar/.test((document.querySelector('#person-dialog[open] .role-pill') || {}).textContent || ''));
-    check(true, 'Echipa: the members show as "🙋 Voluntar"');
-    await o.click('#person-close');
-    const mv = await signIn('member', { width: 375, lang: 'ro' });
-    await mv.goto(`${app.url}/guides`);
-    await mv.waitForSelector('#guide-add:not([hidden])');
-    check(true, 'the member now has "Ghid nou" (the Ghiduri right)');
-    await mv.context().close();
-    // back to the default
-    await o.click('#tab-roles');
-    await o.click('[data-edit-builtin="member"]');
-    await o.click('#role-reset');
-    await o.waitForFunction(() => !/Voluntar/.test(document.querySelector('[data-builtin="member"]').textContent));
-    check(/🎵 Membru/.test(await o.textContent('[data-builtin="member"]')), '"Revino la implicit": Membru again');
-    await o.context().close();
+    check(me.role === 'leader' && me.teamRole === 'operator' && me.perms.join(',') === 'library,events,media,live', 'the choice is kept; the rights are the same', me);
+    await app.command({ type: 'event.start' });
+    await m.goto(`${app.url}/events/${E}/live?view=full`);
+    await m.waitForSelector('#live:not([hidden])');
+    await m.waitForFunction(() => /\S/.test(document.getElementById('holder-text').textContent));
+    check(/Ask for control/.test(await m.textContent('#projector-action')), 'live without the projector: "Ask for control of the projector"', await m.textContent('#projector-action'));
+    if (shots) await m.screenshot({ path: path.join(shots, 'live-fara-proiector-1024.png'), fullPage: true });
+    await m.click('#projector-action');
+    await m.waitForFunction(() => /nobody|no one/i.test(document.body.innerText), null, { timeout: 4000 }).catch(() => {});
+    check(/nobody|no one/i.test(await m.evaluate(() => document.body.innerText)) && (await app.state()).holder.role === 'owner', 'nobody connected who could hand it over: it says so, the projector stays where it is');
+    await m.context().close();
+
+    // set at the church account: read-only here
+    const db = new Database(path.join(app.dataDir, 'worship.db'));
+    db.prepare("UPDATE users SET role_from_account = 1 WHERE email = 'membru@x.ro' OR name = 'Membru'").run();
+    db.close();
+    await edit('Membru');
+    check(await o.isDisabled('#edit-role') && await o.$eval('#edit-duties', (f) => f.disabled) && /cont/i.test(await o.textContent('.role-locked')), 'set at the account: the role is shown, not changed here', await o.textContent('#edit-role-box'));
+    if (shots) await o.screenshot({ path: path.join(shots, 'rol-din-cont-375.png') });
+    await o.fill('#edit-name', 'Membru Nou');
+    await o.click('#edit-submit');
+    await o.waitForFunction(() => !document.getElementById('edit-dialog').open);
+    check(/Membru Nou/.test(await o.textContent('#team')), 'the name still changes');
   },
 };

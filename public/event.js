@@ -561,8 +561,7 @@
   function renderProposals() {
     const ev = state.event;
     const editor = seesAll(state.me);
-    const guest = Boolean(state.me && state.me.user.role === 'guest'); // a guest proposes nothing (lib/guest.js)
-    const wanted = editor ? (state.editing && ev.status !== 'finished' ? 'roles' : 'badge') : (guest ? 'none' : 'member');
+    const wanted = editor ? (state.editing && ev.status !== 'finished' ? 'roles' : 'badge') : 'member';
     setTabAvailable('proposals', wanted === 'member' || wanted === 'roles');
     if (proposalsBox.mode === wanted) return;
     proposalsBox.mode = wanted;

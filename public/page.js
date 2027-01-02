@@ -80,7 +80,7 @@
     return can(me, 'events');
   }
 
-  // The live page this user opens (docs/ROADMAP.md "Roles"): by the role, within the rights -
+  // The live page this user opens (docs/ROADMAP.md "Roles"): the person's own choice, within the rights -
   // 'owner' / 'presenter' (the live page), 'leader' (big lyrics), 'operator' (the console);
   // null without the live right.
   function liveEntryRole(me) {
@@ -208,16 +208,11 @@
 
   // Emoji before a role or a position name (Echipa, the event's team, the pickers). The role
   // ones are fixed; a position's comes from Echipa → Poziții (lib/positions.js).
-  const ROLE_EMOJI = { owner: '👑', presenter: '🎙️', leader: '⭐', operator: '💻', member: '🎵', guest: '👋' };
+  const ROLE_EMOJI = { owner: '👑', leader: '⭐', operator: '💻', member: '🎵' };
   const withEmoji = (emoji, text) => (emoji ? `${emoji} ${text}` : text);
-  // A built-in role the owner renamed (/api/auth/me roleNames, set by the shell) shows that
-  // name and emoji; the owner role never changes.
-  let roleNames = {};
-  const setRoleNames = (map) => { roleNames = map && typeof map === 'object' ? map : {}; };
-  const roleName = (role) => (role !== 'owner' && roleNames[role] && roleNames[role].name) || window.I18N.t(`team.roles.${role}`);
-  const roleEmoji = (role) => (role !== 'owner' && roleNames[role] && roleNames[role].emoji) || ROLE_EMOJI[role];
-  const roleLabel = (role) => withEmoji(roleEmoji(role), roleName(role));
+  const roleName = (role) => window.I18N.t(`team.roles.${role}`);
+  const roleLabel = (role) => withEmoji(ROLE_EMOJI[role], roleName(role));
   const positionLabel = (p) => (p ? withEmoji(p.emoji, p.name) : '');
 
-  window.PAGE = { api, el, keyMark, ROLE_EMOJI, roleLabel, roleName, roleEmoji, setRoleNames, positionLabel, can, seesAll, liveEntryRole, canEdit, canEditSong, canEditEvents, EVENT_ROLES, setTitle, formatDate, dateBlock, setupTabs, backLink, keepFrom, eventBack, linkBack, assignStatus };
+  window.PAGE = { api, el, keyMark, ROLE_EMOJI, roleLabel, roleName, positionLabel, can, seesAll, liveEntryRole, canEdit, canEditSong, canEditEvents, EVENT_ROLES, setTitle, formatDate, dateBlock, setupTabs, backLink, keepFrom, eventBack, linkBack, assignStatus };
 })();

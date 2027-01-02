@@ -17,7 +17,7 @@
   const rangeText = (r) => (r.dateFrom === r.dateTo ? formatDate(r.dateFrom, yearNow()) : t('unavail.range', { from: formatDate(r.dateFrom, yearNow()), to: formatDate(r.dateTo, yearNow()) }));
   const unavailText = (r) => (r.note ? t('team.unavailableWhy', { when: rangeText(r), note: r.note }) : t('team.unavailable', { when: rangeText(r) }));
   const $ = (id) => document.getElementById(id);
-  const state = { users: [], positions: [], roles: [], baseUrl: null, emailEnabled: false, meId: null, editing: null, confirm: null, result: null };
+  const state = { users: [], positions: [], accountUrl: null, baseUrl: null, emailEnabled: false, meId: null, editing: null, confirm: null, result: null };
   const positionName = (id) => { const p = state.positions.find((x) => x.id === id); return p ? window.PAGE.positionLabel(p) : null; };
 
   const baseUrl = () => state.baseUrl || window.location.origin;
@@ -51,7 +51,7 @@
       el('span', { class: 'team-main' },
         el('span', { class: 'team-name' }, el('span', { text: user.name }), user.id === state.meId || user.me ? el('span', { class: 'muted', text: ` · ${t('team.you')}` }) : null),
         user.active === false ? el('span', { class: 'person-state', text: t('team.status.inactive') }) : null),
-      el('span', { class: 'person-role', text: personRole(user) }),
+      el('span', { class: 'person-role', text: window.PAGE.roleLabel(user.role) }),
       el('span', { class: 'group-go', 'aria-hidden': 'true' }));
   }
 
@@ -60,15 +60,15 @@
     if (!res.ok) return;
     const d = res.body;
     const u = d.user;
-    const roleOf = (x) => { const c = x.customRoleId ? (d.roles || []).find((r) => r.id === x.customRoleId) : null; return c ? (c.emoji ? `${c.emoji} ${c.name}` : c.name) : window.PAGE.roleLabel(x.role); };
     const posLabel = (pid) => { const p = d.positions.find((x) => x.id === pid); return p ? window.PAGE.positionLabel(p) : null; };
     const section = (heading, ...children) => el('section', { class: 'person-section' }, el('h3', { text: heading }), ...children);
     const when = (a) => `${formatDate(a.eventDate, d.today.slice(0, 4))}${a.startTime ? ` · ${a.startTime}` : ''}`;
     const status = 'mustChangePassword' in u ? statusOf(u) : null; // the owner: activ / trebuie să-și schimbe parola / dezactivat
-    $('person-body').replaceChildren(
-      el('p', { class: 'team-meta' }, el('span', { class: `pill role-pill role-${u.role}`, text: roleOf(u) }),
+    $('person-body').replaceChildren(...[
+      el('p', { class: 'team-meta' }, el('span', { class: `pill role-pill role-${u.role}`, text: window.PAGE.roleLabel(u.role) }),
         status ? el('span', { class: `pill status-pill status-${status}`, text: t(`team.status.${status}`) })
           : (u.active ? null : el('span', { class: 'pill status-pill status-inactive', text: t('team.person.inactive') }))),
+      (u.duties || []).length ? el('p', { class: 'muted person-duties', text: u.duties.map((d) => t(`team.duty.${d}`)).join(' · ') }) : null,
       'lastLoginAt' in u ? el('p', { class: 'muted person-last-login', text: lastLogin(u.lastLoginAt) }) : null,
       'email' in u ? section(t('team.person.contactHeading'),
         el('p', { class: 'person-line' }, el('a', { href: `mailto:${u.email}`, text: u.email })),
@@ -86,7 +86,8 @@
           el('span', { class: 'muted', text: `${when(a)} · ${window.PAGE.positionLabel({ name: a.positionName, emoji: a.positionEmoji })}` }),
           el('span', { class: `pill assign-pill assign-${window.PAGE.assignStatus(a)}`, text: t(`assign.status.${window.PAGE.assignStatus(a)}`) }),
           a.note ? el('span', { class: 'person-note', text: a.note }) : null)))
-        : el('p', { class: 'muted', text: t('team.person.noUpcoming') })));
+        : el('p', { class: 'muted', text: t('team.person.noUpcoming') })),
+    ].filter(Boolean));
     renderActions(state.users.find((x) => x.id === id));
     $('person-heading').textContent = u.name;
     $('person-close').textContent = t('team.person.close');
@@ -94,46 +95,9 @@
   }
   $('person-close').addEventListener('click', () => $('person-dialog').close());
 
-  // Oaspeți (ROLE-GUEST) at the top: an active guest has no role yet; one click gives the
-  // Member role, "Alt rol" opens the person's edit dialog.
-  const isWaitingGuest = (user) => user.role === 'guest' && user.active;
-  function renderGuests() {
-    const guests = state.users.filter(isWaitingGuest);
-    $('guests').hidden = !guests.length;
-    $('guests-count').textContent = guests.length ? `(${guests.length})` : '';
-    // the list renders again (a reload): the focused "Dă rolul Membru" keeps the focus
-    const active = document.activeElement;
-    const focused = active && active.classList.contains('guest-give') ? active.closest('[data-guest]').dataset.guest : null;
-    $('guest-list').replaceChildren(...guests.map((user) => el('li', { class: `team-row guest-row${user.id === state.highlightGuest ? ' highlight' : ''}`, 'data-guest': String(user.id) },
-      el('div', { class: 'team-main' },
-        personRow(user),
-        el('p', { class: 'hint guest-email', text: user.email })),
-      el('div', { class: 'guest-actions' },
-        el('button', { type: 'button', class: 'secondary guest-give', 'data-icon': 'check', 'aria-label': t('team.guests.giveFor', { name: user.name }), text: t('team.guests.give'), onclick: (event) => giveMember(user, event.currentTarget) }),
-        el('button', { type: 'button', class: 'secondary', 'data-icon': 'edit', 'aria-label': t('team.guests.otherFor', { name: user.name }), text: t('team.guests.other'), onclick: () => openEdit(user) })))));
-    const again = focused && document.querySelector(`#guest-list [data-guest="${focused}"] .guest-give`);
-    if (again) again.focus();
-  }
-
-  async function giveMember(user, button) {
-    button.disabled = true;
-    try {
-      const res = await api(`/api/team/${user.id}`, { method: 'PATCH', body: { role: 'member' } });
-      if (!res.ok) return say('page-message', res.body.error || t('common.networkError'), 'error');
-      replaceUser({ ...user, ...res.body.user });
-      if (rolesEditor) rolesEditor.reload();
-      say('page-message', t('team.guests.done', { name: res.body.user.name, role: window.PAGE.roleName('member') }), 'success');
-    } catch (err) {
-      say('page-message', t('common.networkError'), 'error');
-    } finally {
-      button.disabled = false;
-    }
-  }
-
   function render() {
     setTitle('team.pageTitle');
-    renderGuests();
-    renderMembers($('team'), state.users.filter((user) => !isWaitingGuest(user)),
+    renderMembers($('team'), state.users,
       (user) => el('li', { class: `team-row${user.active ? '' : ' inactive'}`, 'data-status': statusOf(user) }, personRow(user)));
   }
 
@@ -202,9 +166,7 @@
     }
     state.users = res.body.users;
     state.positions = res.body.positions || [];
-    state.roles = res.body.roles || [];
-    state.builtins = res.body.builtins || [];
-    renderRoleOptions();
+    state.accountUrl = res.body.accountUrl;
     state.baseUrl = res.body.baseUrl;
     state.emailEnabled = Boolean(res.body.emailEnabled);
     $('status').hidden = true;
@@ -241,6 +203,7 @@
   // card the secondary one; without: the card alone.
   $('add-person').addEventListener('click', () => {
     $('add-form').reset();
+    addRole.set(null);
     say('add-message', '', 'error');
     $('add-submit-email').hidden = !state.emailEnabled;
     $('add-email-hint').hidden = !state.emailEnabled;
@@ -257,15 +220,13 @@
   $('add-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const byEmail = state.emailEnabled && event.submitter && event.submitter.id === 'add-submit-email';
-    const role = new FormData($('add-form')).get('add-role');
     const positionIds = [...document.querySelectorAll('#add-positions input:checked')].map((box) => Number(box.value));
     $('add-submit').disabled = true;
     $('add-submit-email').disabled = true;
     try {
-      const res = await api('/api/team', { method: 'POST', body: { name: $('add-name').value, email: $('add-email').value, role, positionIds } });
+      const res = await api('/api/team', { method: 'POST', body: { name: $('add-name').value, email: $('add-email').value, ...addRole.value(), positionIds } });
       if (!res.ok) return say('add-message', res.body.error || t('common.networkError'), 'error');
       await load();
-      if (rolesEditor) rolesEditor.reload();
       $('add-dialog').close();
       if (byEmail && await sendLink('invite', res.body.user)) return;
       // No email (or it failed: the page message says so): the card with the temporary password.
@@ -278,17 +239,11 @@
     }
   });
 
-  function renderRoleHelp() {
-    $('edit-role-help').textContent = roleHelpOf($('edit-role').value);
-  }
-  $('edit-role').addEventListener('change', renderRoleHelp);
-
   function openEdit(user) {
     state.editing = user;
     $('edit-name').value = user.name;
     $('edit-email').value = user.email;
-    $('edit-role').value = roleValue(user);
-    renderRoleHelp();
+    editRole.set(user);
     $('edit-positions').replaceChildren(...state.positions.filter((p) => p.active || (user.positionIds || []).includes(p.id)).map((p) => el('label', { class: 'checkbox' },
       el('input', { type: 'checkbox', name: 'edit-position', value: String(p.id), checked: (user.positionIds || []).includes(p.id) ? 'checked' : null }),
       el('span', { text: window.PAGE.positionLabel(p) }))));
@@ -300,13 +255,12 @@
   $('edit-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const user = state.editing;
-    const res = await api(`/api/team/${user.id}`, { method: 'PATCH', body: { name: $('edit-name').value, email: $('edit-email').value, role: $('edit-role').value } });
+    const res = await api(`/api/team/${user.id}`, { method: 'PATCH', body: { name: $('edit-name').value, email: $('edit-email').value, ...(user.roleFromAccount ? {} : editRole.value()) } });
     if (!res.ok) return say('edit-message', res.body.error || t('common.networkError'), 'error');
     const positionIds = [...document.querySelectorAll('#edit-positions input:checked')].map((box) => Number(box.value));
     const pos = await api(`/api/team/${user.id}/positions`, { method: 'PUT', body: { positionIds } });
     if (!pos.ok) return say('edit-message', pos.body.error || t('common.networkError'), 'error');
     replaceUser(pos.body.user);
-    if (rolesEditor) rolesEditor.reload();
     $('edit-dialog').close();
     say('page-message', t('team.saved', { name: res.body.user.name }), 'success');
   });
@@ -333,7 +287,6 @@
         render();
         $('confirm-dialog').close();
         say('page-message', t('team.removed', { name: user.name }), 'success');
-        if (rolesEditor) rolesEditor.reload(); // a role's people count
         return;
       }
       const res = await api(`/api/team/${user.id}/${path}`, { method: 'POST' });
@@ -402,61 +355,70 @@
     $('result-message').value = '';
   });
 
-  // A person's role as shown: a role the owner created (its emoji and name) or a built-in one.
-  const customOf = (user) => (user.customRoleId ? state.roles.find((r) => r.id === user.customRoleId) : null);
-  const personRole = (user) => { const c = customOf(user); return c ? (c.emoji ? `${c.emoji} ${c.name}` : c.name) : window.PAGE.roleLabel(user.role); };
-  const roleValue = (user) => (user.customRoleId ? `custom:${user.customRoleId}` : user.role);
-
-  // The role choices: the built-in ones (the emoji before each name, PAGE.roleLabel) and the
-  // roles the owner created (Echipa → Roluri) after them.
-  const BUILT_IN = ['presenter', 'leader', 'operator', 'member', 'guest'];
-  let rolesEditor = null; // Echipa → Roluri (the owner): its counts follow the people's roles
-  function renderRoleOptions() {
-    const select = $('edit-role');
-    const current = select.value;
-    select.replaceChildren(...BUILT_IN.map((role) => el('option', { value: role, text: window.PAGE.roleLabel(role) })),
-      ...state.roles.map((r) => el('option', { value: `custom:${r.id}`, text: r.emoji ? `${r.emoji} ${r.name}` : r.name })));
-    if (current) select.value = current;
-    // the built-in radios of "Persoană nouă": the names / emoji the owner chose, the rights they have
-    for (const role of BUILT_IN) {
-      const option = document.querySelector(`#add-form input[name="add-role"][value="${role}"]`);
-      const box = option && option.parentElement.querySelector('span');
-      if (!box) continue;
-      box.replaceChildren(el('strong', null, el('span', { class: 'role-emoji', 'aria-hidden': 'true', text: window.PAGE.roleEmoji(role) }), ' ', el('span', { text: window.PAGE.roleName(role) })),
-        el('span', { class: 'hint', text: roleHelpOf(role) }));
+  // --- the role and its ticks (TEAM-ROLES, lib/roles.js) -----------------------------------
+  // One role (Lider, Operator, Membru) and what the person may do. Set at the church account:
+  // shown here, changed there. Owner is given only at the account.
+  const ROLES = ['leader', 'operator', 'member'];
+  const DUTIES = ['songs', 'live', 'projector', 'team', 'school'];
+  const STARTING = { leader: ['songs', 'live', 'team'], operator: ['songs', 'live', 'projector'], member: [] };
+  function roleBox(container, prefix) {
+    let role = 'member';
+    let duties = [];
+    let locked = false;
+    const tidy = (list) => DUTIES.filter((d) => list.includes(d) && !(d === 'school' && list.includes('songs')));
+    function toggle(duty, on) {
+      duties = on ? [...duties, duty] : duties.filter((d) => d !== duty);
+      if (on && duty === 'projector' && !duties.includes('live')) duties.push('live');
+      if (!on && duty === 'live') duties = duties.filter((d) => d !== 'projector');
+      duties = tidy(duties);
+      render();
+      const box = container.querySelector(`[data-duty="${duty}"]`);
+      if (box) box.focus();
     }
-    const checked = new FormData($('add-form')).get('add-role');
-    $('add-custom-roles').replaceChildren(...state.roles.map((r) => el('label', { class: 'role-option' },
-      el('input', { type: 'radio', name: 'add-role', value: `custom:${r.id}`, checked: checked === `custom:${r.id}` ? 'checked' : null }),
-      el('span', null,
-        el('strong', null, el('span', { class: 'role-emoji', 'aria-hidden': 'true', text: r.emoji || '' }), r.emoji ? ' ' : '', el('span', { text: r.name })),
-        el('span', { class: 'hint', text: roleHelpOf(`custom:${r.id}`) })))));
+    function render() {
+      const select = el('select', { id: `${prefix}-role`, disabled: locked ? 'disabled' : null, onchange: () => {
+        role = select.value;
+        duties = [...STARTING[role]];
+        render();
+        $(`${prefix}-role`).focus();
+      } }, ...ROLES.map((r) => el('option', { value: r, text: window.PAGE.roleLabel(r) })));
+      select.value = role;
+      container.replaceChildren(
+        el('label', null, el('span', { text: t('team.roleLabel') }), select),
+        locked ? el('p', { class: 'hint role-locked' }, el('span', { text: `${t('team.rolesFromAccount')} ` }), state.accountUrl ? el('a', { href: state.accountUrl, text: t('team.openAccount') }) : null)
+          : el('p', { class: 'hint', id: `${prefix}-role-help`, text: t(`team.roleHelp.${role}`) }),
+        ...(role === 'member' ? [] : [el('fieldset', { class: 'role-choice duty-choice', id: `${prefix}-duties`, disabled: locked ? 'disabled' : null },
+          el('legend', { text: t('team.dutiesLabel') }),
+          ...DUTIES.filter((d) => d !== 'school' || !duties.includes('songs')).map((d) => el('label', { class: 'role-option' },
+            el('input', { type: 'checkbox', 'data-duty': d, checked: duties.includes(d) ? 'checked' : null, onchange: (event) => toggle(d, event.target.checked) }),
+            el('span', null, el('strong', { text: t(`team.duty.${d}`) }), el('span', { class: 'hint', text: t(`team.dutyHelp.${d}`) })))))]));
+    }
+    return {
+      render,
+      value: () => ({ role, duties }),
+      set(user) {
+        role = user ? user.role : 'member';
+        duties = user ? [...user.duties] : [];
+        locked = Boolean(user && user.roleFromAccount);
+        render();
+      },
+    };
   }
-  function roleHelpOf(value) {
-    const match = /^custom:(\d+)$/.exec(value);
-    const builtin = (state.builtins || []).find((b) => b.role === value);
-    // a built-in role whose rights the owner changed: say what it can do now
-    if (!match && builtin && builtin.customized) return t('customRoles.help', { perms: builtin.perms.length ? builtin.perms.map((p) => t(`customRoles.permsShort.${p}`)).join(', ') : t('customRoles.noRights') });
-    if (!match) return t(`team.roleHelp.${value}`);
-    const r = state.roles.find((x) => x.id === Number(match[1]));
-    if (!r) return '';
-    const perms = r.perms.length ? r.perms.map((p) => t(`customRoles.permsShort.${p}`)).join(', ') : t('customRoles.noRights');
-    return `${t(`customRoles.bases.${r.base}`)}. ${t('customRoles.help', { perms })}`;
-  }
-  renderRoleOptions();
+  const addRole = roleBox($('add-role-box'), 'add');
+  const editRole = roleBox($('edit-role-box'), 'edit');
 
   document.addEventListener('i18n:change', () => {
     if (ownerPage) render();
-    renderRoleOptions();
-    renderRoleHelp();
+    addRole.render();
+    editRole.render();
     if (state.result) renderResult();
   });
 
-  // --- the owner's parts: the people, then Poziții · Roluri · Absențe from "Administrează" ----
+  // --- the owner's parts: the people, then Poziții · Absențe from "Administrează" ----
 
-  const TABS = ['people', 'positions', 'roles', 'unavail'];
-  const TITLES = { people: 'team.heading', positions: 'team.tabs.positions', roles: 'team.tabs.roles', unavail: 'team.tabs.unavailability' };
-  const INFO_KEYS = { people: 'team.intro', positions: 'positions.intro', roles: 'customRoles.intro', unavail: 'team.unavailIntro' };
+  const TABS = ['people', 'positions', 'unavail'];
+  const TITLES = { people: 'team.heading', positions: 'team.tabs.positions', unavail: 'team.tabs.unavailability' };
+  const INFO_KEYS = { people: 'team.intro', positions: 'positions.intro', unavail: 'team.unavailIntro' };
   let openTab = 'people';
   // the "i" next to the title: the explanation of the open part (the directory for the others)
   let ownerPage = false;
@@ -503,7 +465,6 @@
     }
     state.users = res.body.users;
     state.positions = res.body.positions || [];
-    state.roles = res.body.roles || [];
     $('status').hidden = true;
     renderDirectory();
   }
@@ -529,21 +490,10 @@
     }
     window.POSITIONS_EDITOR.mount($('positions-editor'));
     document.addEventListener('positions:people', () => load()); // the people's chips follow
-    // a role changed or deleted: the people's roles may have changed too (reload the list)
-    rolesEditor = window.ROLES_EDITOR.mount($('roles-editor'), { intro: false, onChange: (roles) => { state.roles = roles; renderRoleOptions(); load(); } });
     await load();
-    // ?guest=<id> (the "joined with the church account" notice): their row among the Oaspeți,
-    // with "Dă rolul Membru" ready; a person who has a role by now: their edit dialog.
-    // ?person=<id>: straight to the person's edit dialog.
-    const query = new URLSearchParams(window.location.search);
-    const wanted = state.users.find((u) => u.id === Number(query.get('guest') || query.get('person')));
-    const row = wanted && query.get('guest') && isWaitingGuest(wanted) ? document.querySelector(`#guest-list [data-guest="${wanted.id}"]`) : null;
-    if (row) {
-      state.highlightGuest = wanted.id; // kept when the list renders again
-      row.classList.add('highlight');
-      row.scrollIntoView({ block: 'center' });
-      row.querySelector('.guest-give').focus();
-    } else if (wanted) openEdit(wanted);
+    // ?person=<id> (the "joined with the church account" notice): the person's edit dialog
+    const wanted = state.users.find((u) => u.id === Number(new URLSearchParams(window.location.search).get('person')));
+    if (wanted && wanted.role !== 'owner') openEdit(wanted);
     const asked = new URLSearchParams(window.location.search).get('tab');
     if (TABS.includes(asked) && asked !== 'people') {
       showTab(asked, { focus: false });

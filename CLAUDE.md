@@ -11,12 +11,13 @@ Working name: `worship-app`. The public name may change — keep it in ONE place
 - **Admin** = the customer account: one church (or group) that owns its data, manages its
   team and, later, pays the subscription. In code: table `admins`, key `admin_id`.
 - **User** = a person with their own login (email + password), belonging to one admin.
-- **User roles** (never call a role "admin"): `owner` (created at setup, manages everything),
-  `presenter` (prepares events, runs the songs live), `leader` (worship leader: the same, plus
-  the team's schedule and guides), `operator` (projector: starts and ends events),
-  `member` (worship team: views setlists and lyrics), `guest` (new people from the church
-  account: reads only; what a guest may call is the allowlist in `lib/guest.js`).
-  The owner can also create custom roles: a base role plus a list of rights (`PERMS` in `lib/roles.js`).
+- **User roles** (never call a role "admin"; the same four in every church app, TEAM-ROLES): `owner`
+  (everything), `leader` and `operator` (what is ticked for the person), `member` (follows, changes
+  nothing). The ticks (`DUTIES` in `lib/roles.js`): `songs`, `live`, `projector`, `team`, `school`;
+  guards read the rights they bring (`PERMS`). Role and ticks are set at the church account
+  (`church_roles`); in Echipa only for people whose role is not set there. `users.role` in the
+  database is not this role: it is the page an event opens on (`presenter` = the live page,
+  `leader` = big lyrics, `operator` = the console) and the owner mark.
 - Do not use the word "church" in code identifiers; UI text may say "biserica" where natural.
 
 ## Stack (do not change without explicit approval)

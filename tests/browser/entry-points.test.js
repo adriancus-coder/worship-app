@@ -143,7 +143,7 @@ module.exports = {
     await wait(300);
     check(new URL(m.url()).pathname === `/events/${E}`, 'member: the live page redirects to the event');
 
-    // --- the owner as presenter (EN, 1024) ----------------------------------------------------------
+    // --- the owner as leader (EN, 1024) ----------------------------------------------------------
     const o = pages.owner;
     await app.api(app.cookies.owner, 'PUT', '/api/me/locale', { locale: 'en' });
     await o.request.put(`${app.url}/api/me/locale`, { data: { locale: 'en' } });
@@ -152,18 +152,18 @@ module.exports = {
     await o.waitForSelector('#app-shell .shell-label:not(:empty)');
     await o.click('.shell-more');
     await o.waitForSelector('#shell-panel:not([hidden])');
-    check((await o.textContent('#shell-panel [data-view-as="presenter"]')).trim() === 'Presenter', 'EN: "Vezi ca" offers Presenter (never the internal word)');
+    check((await o.textContent('#shell-panel [data-view-as="leader"]')).trim() === 'Leader' && !(await o.locator('#shell-panel [data-view-as="presenter"]').count()), 'EN: "Vezi ca" offers Leader; a page is not a role');
     await o.click('#shell-panel [data-fold="view-as"] > summary');
-    await o.click('#shell-panel [data-view-as="presenter"]');
-    await o.waitForFunction(() => /presenter/i.test((document.getElementById('view-as-bar') || {}).textContent || '') && document.querySelector('#now .now-card'), null, { timeout: 8000 });
+    await o.click('#shell-panel [data-view-as="leader"]');
+    await o.waitForFunction(() => /leader/i.test((document.getElementById('view-as-bar') || {}).textContent || '') && document.querySelector('#now .now-card'), null, { timeout: 8000 });
     const vc = await card(o);
-    check(vc.primary === 'Go live' && /\/live\?from=home$/.test(vc.href), 'owner as presenter: "Go live" -> the live page', vc);
+    check(vc.primary === 'Big lyrics' && /\/live\?view=lyrics&from=home$/.test(vc.href), 'owner as leader: "Big lyrics" -> the live page with them open', vc);
     await o.goto(`${app.url}/events/${E}/operator`);
     await o.waitForSelector('#live:not([hidden])', { timeout: 5000 }).catch(() => {});
-    check(/\/live$/.test(new URL(o.url()).pathname), 'owner as presenter: the console redirects too');
+    check(/\/live$/.test(new URL(o.url()).pathname), 'owner as leader: the console redirects too');
     await o.goto(`${app.url}/screens`);
     await wait(300);
-    check(new URL(o.url()).pathname === '/app', 'owner as presenter: /screens redirects');
+    check(new URL(o.url()).pathname === '/app', 'owner as leader: /screens redirects');
     await o.click('#view-as-bar .view-as-back');
     await o.waitForFunction(() => { const b = document.getElementById('view-as-bar'); return b && b.hidden; });
     check(true, 'back to the owner');

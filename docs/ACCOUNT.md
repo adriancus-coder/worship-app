@@ -22,30 +22,26 @@ session and are not touched by any of this.
   while `LOCAL_SIGNIN` is on (the default).
 - **Who comes in** (`lib/account/members.js`). The token's `sub` is stored on the person
   (`users.account_sub`). The first time, the person is found by **verified** email and linked
-  once (their role stays); after that only by `sub` (an email change at the account service
-  follows here). Roles, positions and rights stay in this app.
+  once; after that only by `sub` (an email change at the account service follows here).
+  Positions stay in this app.
 - **New people are created on their first sign-in** (ACCOUNT-AUTOCREATE). The owner adds
   people only at cont.sanctuaryvoice.com: someone whose token lists this app for a church
   this app knows (its church key) and has no user here yet is created in that church
-  (the first listed key known here) as a **Guest** (`guest`, ROLE-GUEST; no custom role, no
+  (the first listed key known here) with the role the token gives them there, else as a **Member** (no
   rights), with the name and email from the token, linked by `sub`, and logged. Every
   owner of that church gets an in-app notification "… a intrat în echipă" (kind `joined`,
-  owners only; no push, no email) whose link (`/team?guest=<id>`) shows that person among
-  the Guests at the top of Echipa, with "Dă rolul Membru" ready.
-  Nobody ever gets owner rights this way, and an existing user's role never changes.
-- **The Guest role** (`guest`, migration 071, `lib/guest.js`). Below every other role, no
-  rights, not configurable in Echipa → Roluri. A Guest sees the events, their setlists, the
-  songs (lyrics, keys, chords), their own schedule and follows live; changes only their own
-  settings (language, theme, notation, profile, password / passkeys, notifications, push)
-  and answers their own invitations / unavailable days. Everything else is refused **on the
-  server**: `requireUser` lets a guest call only those writes, and no team directory,
-  everyone's unavailability, positions, guides or song proposals; every 403 a guest gets
-  says `{ code: 'guest' }` with "Ești oaspete: … Cere unui administrator al bisericii un
-  rol." The live socket refuses their commands (no live right). The pages hide the
-  controls, Echipa / Ghiduri / Propuneri are gone, and every page shows the line "Ești
-  oaspete; cere unui administrator al bisericii un rol." The owner gives a role in Echipa
-  (Oaspeți at the top: "Dă rolul Membru" in one click, or "Alt rol") and may put someone
-  back to Guest. People already in the team keep their roles.
+  owners only; no push, no email) whose link (`/team?person=<id>`) opens that person's
+  role in Echipa.
+- **The role comes from the account** (TEAM-ROLES, `lib/account/members.js` `syncRole`). The
+  claim `church_roles` (scope `roles`): church key → `{ role, duties }`, role one of `owner`,
+  `leader`, `operator`, `member`, duties among `songs`, `live`, `projector`, `team`, `school`
+  (`translation` is Sanctuary Voice's: ignored here). Read at every sign-in and background
+  refresh; the open session has the new rights at once. A church left out of the claim has no
+  role set at the account: the role here stays and Echipa can change it. A role that came from
+  the account is read-only in Echipa (409 `role_from_account`), with the link there. Kept as it
+  is for now: fewer rights while the church has a live event (applied at the next sign-in or
+  refresh after it); always: the platform owner and a church's last owner. An owner added from the account
+  (`users.owner_added`) is an owner of that church, never the platform owner.
 - **The browser that comes back without our cookie** (LOGIN-FIRST-TRY). On iPhone / iPad the
   app on the home screen opens cont.* in a Safari view with its own cookies, and
   `/auth/callback` arrives there. `/login` in that app starts with `/auth/login?app=1`; the
@@ -101,8 +97,8 @@ session and are not touched by any of this.
   one of its people (`lib/account/members.js`): an `admins` row with the claim's name, the
   key as `account_key`, the default settings, the server's media quota, `demo_until` and
   `created_from_account = 1` (migration 072). In such a church only, a new person whom
-  `app_roles` names `admin` becomes its owner; everyone else starts as a Guest as before,
-  and nobody's role ever changes later. `demo_until` follows `church_info` at every sign-in
+  `app_roles` names `admin` becomes its owner; everyone else starts as a Member
+  unless `church_roles` says otherwise. `demo_until` follows `church_info` at every sign-in
   and every background refresh (a longer demo, or none, applies at once). After that day
   (Europe/Oslo) nobody of the church signs in: the account service leaves it out of `apps`
   and logs its people out; here account sign-in shows "Demo încheiat"
@@ -168,8 +164,8 @@ dashboard.
 `scripts/test-account.js` (part of `npm run check`, marker `ACCOUNT-SIGNIN`) runs the real
 server against a real local OpenID Connect provider set up like the account service
 (`tests/support/account-provider.js`, `oidc-provider`, dev dependency): sign-in, first
-match by email, a new person created as a Guest (ACCOUNT-AUTOCREATE), every action refused to a Guest and what they may still do (ROLE-GUEST), refusals, the owners' notice, church not listed, refresh during a live event, both
+match by email, a new person created as a Member (ACCOUNT-AUTOCREATE), every action refused to a Member and
+what they may still do, the role from the account (TEAM-ROLES-04 … 09), refusals, the owners' notice, church not listed, refresh during a live event, both
 sign-outs, settings unset, demo churches (DEMO-CHURCH), provider down, partial settings, `LOCAL_SIGNIN=false`, export.
-`scripts/test-lib.js` checks migration 071 (existing users unchanged) and the guest rules;
-`tests/browser/guest.test.js` walks the app as a Guest at 360 px and 1280 px and the owner's
-one-click role (`GUEST_SHOTS=<dir>` keeps screenshots).
+`scripts/test-lib.js` checks migration 076 (nobody gains or loses a right) and the ticks;
+`tests/browser/roles.test.js` walks Echipa and the profile (`ROLES_SHOTS=<dir>` keeps screenshots).
