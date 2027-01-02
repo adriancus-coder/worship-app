@@ -421,7 +421,7 @@
         },
         dutyHelp: {
           songs: 'Biblioteca, evenimentele, media.',
-          live: 'Conduce cântările la eveniment. Proiectorul îl folosește doar cât i se dă controlul.',
+          live: 'Conduce versurile pentru echipă. Proiectorul îl folosește doar cât i se dă controlul.',
           projector: 'Pornește și încheie evenimentul, consola, ecranele. Include și Live.',
           team: 'Programează oamenii, vede motivul absențelor, scrie ghidurile.',
           school: 'Adaugă și editează numai cântările Școlii duminicale.',
@@ -2992,7 +2992,7 @@
         },
         dutyHelp: {
           songs: 'The library, the events, the media.',
-          live: 'Leads the songs at the event. Uses the projector only while control is handed over.',
+          live: 'Leads the lyrics for the team. Uses the projector only while control is handed over.',
           projector: 'Starts and ends the event, the console, the screens. Includes Live.',
           team: 'Schedules people, sees why someone is away, writes the guides.',
           school: 'Adds and edits only the Sunday school’s songs.',
