@@ -114,7 +114,7 @@ module.exports = {
         const list = document.getElementById('team');
         return {
           above: Boolean(guests.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING),
-          names: [...guests.querySelectorAll('.guest-row .person-open')].map((b) => b.textContent),
+          names: [...guests.querySelectorAll('.guest-row .person-open .team-name')].map((b) => b.textContent),
           inList: [...list.querySelectorAll('.person-open')].some((b) => /Oaspete Nou/.test(b.textContent)),
           highlighted: Boolean(document.querySelector('.guest-row.highlight')),
           focused: document.activeElement && document.activeElement.classList.contains('guest-give'),

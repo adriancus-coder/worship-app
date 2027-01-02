@@ -4,7 +4,7 @@
 // (Limbă, Notație, Temă, tabs, live mode switches) wrap into rows instead of overlapping or
 // clipping; every option keeps its full label, is at least 44 px high and lies inside its
 // container (bounding boxes checked); the selected option keeps the selection fill + check.
-// More sheet at 320 / 375 / 768 / 1024 / 1180, RO and EN; events tabs, the arrange sheet's
+// More sheet at 320 / 375 / 768 / 1024 / 1180, RO and EN; the arrange sheet's
 // tabs and the live mode switches too.
 
 const SEL = '.lang-switch, .notation-switch, .mode-switch, .source-buttons, .video-tabs, .tabs, .notation-choice, .choice-group';
@@ -48,6 +48,8 @@ module.exports = {
       const p = await signIn('owner', { width, lang, height: width === 768 ? 1024 : undefined });
       await p.click('.shell-more');
       await p.waitForSelector('#shell-panel:not([hidden])');
+      await p.click('#shell-panel [data-fold="look"] > summary');
+      await p.click('#shell-panel [data-fold="view-as"] > summary');
       await p.waitForTimeout(300);
       const groups = await audit(p);
       const viewAs = groups.find((g) => /view-as-switch/.test(g.name));
@@ -63,11 +65,6 @@ module.exports = {
       });
       check(selected.fill && selected.bold && selected.check, `${tag} the selected role keeps the selection fill + check + bold`, selected);
       await p.keyboard.press('Escape');
-      // events tabs
-      await p.goto(`${app.url}/events`);
-      await p.waitForSelector('.tabs');
-      const tabs = (await audit(p)).filter((g) => g.problems.length);
-      check(!tabs.length, `${tag} events tabs: no clipping / overlap`, tabs);
       // the arrange sheet's tabs (below 900 px)
       await p.goto(`${app.url}/events/${E}/edit`);
       await p.waitForSelector('#items .item-main');

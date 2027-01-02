@@ -18,6 +18,7 @@ module.exports = {
     await m.waitForSelector('#app-shell .shell-label:not(:empty)');
     const before = await colours(m);
     await m.click('.shell-more');
+    await m.click('.shell-panel.visible [data-fold="look"] > summary');
     await m.waitForSelector('.shell-panel.visible [data-palette-choice="warm"]');
     const labels = await m.$$eval('[data-palette-choice]', (l) => l.map((b) => [b.textContent, b.getAttribute('aria-pressed')].join(':')));
     check(labels.join() === 'Albastră:true,Neagră:false,Caldă:false', '"Nuanță": Albastră (selected) · Neagră · Caldă', labels);

@@ -27,6 +27,7 @@ module.exports = {
       await p.goto(`${app.url}/app`);
       const buttons = await openMenu(p);
       check(buttons.length === 6 && buttons[5] === `custom:${role.id}:false:🎒 Școala duminicală`, `${tag} the switch: the four built-in roles, then "🎒 Școala duminicală"`, buttons);
+      await p.click('#shell-panel [data-fold="view-as"] > summary');
       await p.click(`#shell-panel [data-view-as="custom:${role.id}"]`);
       await p.waitForURL('**/app');
       await p.waitForSelector('#view-as-bar:not([hidden])');
@@ -54,6 +55,7 @@ module.exports = {
     const q = await signIn('owner', { width: 1024, lang: 'ro' });
     await q.goto(`${app.url}/app`);
     await openMenu(q);
+    await q.click('#shell-panel [data-fold="view-as"] > summary');
     await q.click(`#shell-panel [data-view-as="custom:${role.id}"]`);
     await q.waitForSelector('#view-as-bar:not([hidden])');
     await app.api(owner, 'DELETE', `/api/roles/${role.id}`);

@@ -45,13 +45,13 @@ module.exports = {
       await o.waitForSelector('#team .team-row');
       const head = await o.evaluate(() => ({
         current: (document.querySelector('#app-shell .shell-item[aria-current="page"]') || {}).dataset && document.querySelector('#app-shell .shell-item[aria-current="page"]').dataset.section,
-        tabs: [...document.querySelectorAll('#team-tabs [role="tab"]')].map((b) => b.textContent), add: !document.getElementById('add-person').hidden,
+        tabs: [...document.querySelectorAll('#team-tabs .group-row')].map((b) => b.textContent), add: !document.getElementById('add-person').hidden,
         emails: document.querySelectorAll('#team .team-name').length,
       }));
-      check(head.current === 'team' && head.tabs.length === 4 && head.add && head.emails > 0, `${tag} owner: Echipa marked in the nav, tabs ${head.tabs.join(' · ')}, the people`, head);
+      check(head.current === 'team' && head.tabs.length === 3 && head.add && head.emails > 0, `${tag} owner: Echipa marked in the nav, "Administrează": ${head.tabs.join(' · ')}, the people`, head);
       // the "i" next to the title: the explanation of the open tab in a dialog; no paragraph under the title
-      const tabsRow = await o.evaluate(() => { const tabs = [...document.querySelectorAll('#team-tabs [role="tab"]')].map((b) => b.getBoundingClientRect().top); return { oneRow: Math.max(...tabs) - Math.min(...tabs) < 2, intro: Boolean(document.getElementById('team-intro')), listTop: document.querySelector('#team .team-row').getBoundingClientRect().top }; });
-      check(tabsRow.oneRow && !tabsRow.intro && tabsRow.listTop < (width < 600 ? 260 : 220), `${tag} owner: the four tabs on one row, no intro paragraph, the list starts high (top ${Math.round(tabsRow.listTop)} px)`, tabsRow);
+      const tabsRow = await o.evaluate(() => { return { intro: Boolean(document.getElementById('team-intro')), listTop: document.querySelector('#team .team-row').getBoundingClientRect().top }; });
+      check(!tabsRow.intro && tabsRow.listTop < (width < 600 ? 260 : 220), `${tag} owner: no intro paragraph, the list starts high (top ${Math.round(tabsRow.listTop)} px)`, tabsRow);
       await o.click('#team-info');
       await o.waitForSelector('#info-dialog[open]');
       check(/(parolă temporară|temporary password)/.test(await o.textContent('#info-dialog-text')), `${tag} owner: the "i" opens the Persoane explanation`, await o.textContent('#info-dialog-text'));
@@ -68,6 +68,9 @@ module.exports = {
       await o.click('.positions-add button');
       await o.waitForSelector('.position-row:has-text("Vioară")');
       check(/tab=positions/.test(o.url()), `${tag} owner: a position added on the Poziții tab (the tab is in the URL)`);
+      await o.click('#tab-people'); // back to the people
+      await o.waitForSelector('#people-panel:not([hidden])');
+      check(!/tab=/.test(o.url()) && await o.evaluate(() => document.activeElement.id) === 'tab-positions', `${tag} owner: back to the people, the focus on the row it came from`);
       await o.click('#tab-unavail');
       await o.waitForSelector('#unavail-panel:not([hidden])');
       const un = await o.evaluate(() => ({ rows: [...document.querySelectorAll('#unavail-all .unavail-all-row')].map((r) => r.textContent), mine: Boolean(document.getElementById('u-add')) }));

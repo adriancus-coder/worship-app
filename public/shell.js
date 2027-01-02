@@ -31,6 +31,9 @@
     refresh: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5',
     bell: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
     sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
+    globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
+    look: 'M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z',
+    eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5M8 7h8M8 11h6',
   };
 
@@ -222,6 +225,7 @@
   const backdrop = el('div', { class: 'shell-backdrop', hidden: true });
   const panel = el('div', { class: 'shell-panel', id: 'shell-panel', role: 'dialog', 'aria-modal': 'true', hidden: true });
   const handle = el('div', { class: 'shell-handle', 'aria-hidden': 'true' }, el('span'));
+  const whoInitials = el('span', { class: 'person-initials shell-who-initials', 'aria-hidden': 'true' });
   const whoName = el('h2', { class: 'shell-who-name', id: 'shell-panel-title' });
   const whoRole = el('p', { class: 'shell-who-role' });
   const closeButton = el('button', { type: 'button', class: 'shell-close', text: '✕' });
@@ -231,6 +235,16 @@
     const heading = el('h3', { class: 'shell-section-title', 'data-key': key });
     const box = el('section', { class: 'shell-section' }, heading, ...children);
     return box;
+  };
+
+  // A row whose choices open under it: icon, label, what is chosen now, chevron. Its choices are
+  // rarely changed, so they do not fill the sheet.
+  const fold = (name, iconName, label, ...children) => {
+    const value = el('span', { class: 'shell-row-value' });
+    const box = el('details', { class: 'shell-fold', 'data-fold': name },
+      el('summary', { class: 'shell-row' }, icon(iconName), label, value, icon('chevron')),
+      el('div', { class: 'shell-fold-body' }, ...children));
+    return { box, value };
   };
 
   // A row that opens a page: icon, label, chevron.
@@ -289,6 +303,7 @@
       button.textContent = t(`theme.${button.dataset.themeChoice}`);
       button.setAttribute('aria-pressed', String(button.dataset.themeChoice === pref));
     }
+    renderLook();
   }
 
   // Nuanță: Albastră · Neagră · Caldă — the shade of the colours, applied and saved like the theme.
@@ -314,12 +329,21 @@
       button.textContent = t(`theme.palette.${button.dataset.paletteChoice}`);
       button.setAttribute('aria-pressed', String(button.dataset.paletteChoice === palette));
     }
+    renderLook();
+  }
+  // "Aspect": the theme and the shade in one row, "Întunecat · Albastră"
+  const lookLabel = el('span', { class: 'shell-row-label' });
+  const look = fold('look', 'look', lookLabel,
+    el('div', { class: 'shell-setting shell-setting-stack' }, themeLabel, themeSwitch),
+    el('div', { class: 'shell-setting shell-setting-stack' }, paletteLabel, paletteSwitch));
+  function renderLook() {
+    look.value.textContent = [...themeButtons, ...paletteButtons].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent).join(' · ');
   }
 
   // "Vezi aplicația ca": Proprietar · Lider · Operator · Membru and the church's own roles
   // (an owner only). Choosing one reloads to Acasă as that role; the bar above the page
   // brings the owner back.
-  const viewAsLabel = el('span', { class: 'shell-setting-label', id: 'shell-view-as-label' });
+  const viewAsLabel = el('span', { class: 'shell-row-label', id: 'shell-view-as-label' });
   const viewAsButton = (value) => el('button', {
     type: 'button', 'data-view-as': value, 'aria-pressed': 'false',
     onclick: () => {
@@ -336,7 +360,9 @@
     viewAsButtons = wanted.map(viewAsButton);
     viewAsSwitch.replaceChildren(...viewAsButtons);
   }
-  const viewAsRow = el('div', { class: 'shell-setting shell-setting-stack', hidden: true }, viewAsLabel, viewAsSwitch);
+  const viewAs = fold('view-as', 'eye', viewAsLabel, viewAsSwitch);
+  const viewAsRow = viewAs.box;
+  viewAsRow.hidden = true;
 
   const logoutLabel = el('span', { class: 'shell-row-label' });
   const logout = el('button', {
@@ -415,21 +441,17 @@
   const navSection = section('shell.sections.navigation', el('ul', { class: 'shell-rows' }, ...navLinks.map((p) => p.item)));
   panel.append(
     handle,
-    el('header', { class: 'shell-panel-head' }, el('div', { class: 'shell-who' }, whoName, whoRole), closeButton),
+    el('header', { class: 'shell-panel-head' }, whoInitials, el('div', { class: 'shell-who' }, whoName, whoRole), closeButton),
     el('div', { class: 'shell-panel-body' },
       navSection,
-      section('shell.sections.preferences',
-        el('div', { class: 'shell-setting' }, langLabel, langSwitch),
-        el('div', { class: 'shell-setting' }, notationLabel, notationSlot),
-        el('div', { class: 'shell-setting shell-setting-stack' }, themeLabel, themeSwitch),
-        el('div', { class: 'shell-setting shell-setting-stack' }, paletteLabel, paletteSwitch),
-        viewAsRow),
-      section('shell.sections.account',
-        installRow,
-        newsRow,
-        el('ul', { class: 'shell-rows' }, ...accountLinks.map((p) => p.item)),
-        logout,
-        versionRow)));
+      section('shell.sections.account', el('ul', { class: 'shell-rows' }, ...accountLinks.map((p) => p.item))),
+      section('shell.sections.preferences', el('div', { class: 'shell-rows' },
+        el('div', { class: 'shell-setting' }, icon('globe'), langLabel, langSwitch),
+        el('div', { class: 'shell-setting' }, icon('library'), notationLabel, notationSlot),
+        look.box,
+        viewAsRow)),
+      section('shell.sections.app', el('div', { class: 'shell-rows' }, newsRow, installRow, versionRow)),
+      el('div', { class: 'shell-rows shell-rows-last' }, logout)));
 
   // Chord notation: the page's own switch module when it has one (song pages), else a small
   // one here that saves the same preference.
@@ -493,6 +515,7 @@
     for (const heading of panel.querySelectorAll('.shell-section-title')) heading.textContent = t(heading.dataset.key);
     langLabel.textContent = t('shell.language');
     notationLabel.textContent = t('notation.label');
+    lookLabel.textContent = t('shell.look');
     themeLabel.textContent = t('theme.label');
     renderTheme();
     paletteLabel.textContent = t('theme.palette.label');
@@ -511,6 +534,7 @@
     }
     if (me) {
       whoName.textContent = me.user.name;
+      whoInitials.textContent = me.user.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
       // who the account really is (also while "Vezi aplicația ca" shows another role): the
       // platform's owner, or the account's own role
       const who = me.platformAccount
@@ -522,7 +546,10 @@
       // a real owner (also while viewing as someone else) may switch the view
       viewAsRow.hidden = me.user.realRole !== 'owner';
       const current = me.user.viewAs || 'owner';
-      for (const b of viewAsButtons) b.setAttribute('aria-pressed', String(b.dataset.viewAs === current));
+      for (const b of viewAsButtons) {
+        b.setAttribute('aria-pressed', String(b.dataset.viewAs === current));
+        if (b.dataset.viewAs === current) viewAs.value.textContent = b.textContent;
+      }
     } else {
       whoName.textContent = t('shell.more');
     }
@@ -560,8 +587,8 @@
   }
 
   function focusables() {
-    return [...panel.querySelectorAll('a[href], button:not([disabled]), input, select, [tabindex]:not([tabindex="-1"])')]
-      .filter((node) => !node.closest('[hidden]') && node.getClientRects().length);
+    return [...panel.querySelectorAll('a[href], button:not([disabled]), summary, input, select, [tabindex]:not([tabindex="-1"])')]
+      .filter((node) => !node.closest('[hidden]') && (node.matches('summary') || !node.closest('details:not([open])')) && node.getClientRects().length);
   }
 
   function open(value) {
@@ -590,6 +617,7 @@
       backdrop.hidden = true;
       panel.hidden = true;
       panel.style.transform = '';
+      for (const box of panel.querySelectorAll('details[open]')) box.open = false; // the sheet opens short again
     };
     if (reducedMotion()) hide();
     else hideTimer = setTimeout(hide, ANIMATION_MS);

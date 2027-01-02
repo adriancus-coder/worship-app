@@ -9,23 +9,29 @@
 </head>
 <body data-shell="events" class="list-page">
   <main class="wide">
-    <div class="page-head">
+    <div class="page-head airy-head">
       <h1 data-i18n="events.heading"></h1>
       <div class="page-head-actions">
-        <button type="button" id="new-event" hidden data-icon="plus" data-i18n="events.newEvent"></button>
-        <button type="button" id="plan-events" class="secondary" hidden data-icon="calendar" data-i18n="plan.open"></button>
+        <button type="button" id="plan-events" class="secondary round-action" hidden data-icon="calendar" data-i18n-aria-label="plan.open"></button>
+        <button type="button" id="new-event" class="round-action" hidden data-icon="plus" data-i18n-aria-label="events.newEvent"></button>
       </div>
     </div>
 
     <p id="plan-done" class="message success" role="status" aria-live="polite" hidden></p>
-    <div class="tabs" role="tablist" data-i18n-aria-label="events.tabsLabel">
-      <button type="button" role="tab" id="tab-upcoming" aria-controls="events-panel" aria-selected="true" data-i18n="events.tabUpcoming"></button>
-      <button type="button" role="tab" id="tab-past" aria-controls="events-panel" aria-selected="false" tabindex="-1" data-i18n="events.tabPast"></button>
-    </div>
-
-    <div id="events-panel" role="tabpanel" data-list-pane="events.listPane">
+    <!-- One list: the next event on its card, the ones after it, then the past ones (public/events.js) -->
+    <div id="events-panel" class="airy-pane" data-list-pane="events.listPane">
       <p id="status" class="muted pane-state" role="status" aria-live="polite" data-i18n="events.loading"></p>
-      <ul id="events" class="event-list"></ul>
+      <div id="events-next"></div>
+      <section id="events-upcoming" class="group" aria-labelledby="events-upcoming-heading" hidden>
+        <h2 id="events-upcoming-heading" class="group-title" data-i18n="events.tabUpcoming"></h2>
+        <ul id="events" class="group-card event-list"></ul>
+        <button type="button" class="secondary group-more" id="events-more" hidden></button>
+      </section>
+      <section id="events-past" class="group" aria-labelledby="events-past-heading" hidden>
+        <h2 id="events-past-heading" class="group-title" data-i18n="events.tabPast"></h2>
+        <ul id="past" class="group-card event-list"></ul>
+        <button type="button" class="secondary group-more" id="past-more" hidden></button>
+      </section>
     </div>
 
     <!-- "+ Eveniment nou" (public/event-new.js): the event is created only after the form:

@@ -36,8 +36,8 @@ module.exports = {
     // the person gets it in Echipa
     await o.click('#tab-people');
     const person = o.locator('#team .team-row', { hasText: 'Membru' });
-    await person.locator('.team-menu-button').click(); // the actions sit in the row's "⋯" menu
-    await person.locator('button:has-text("Editează")').click();
+    await person.locator('.person-open').click(); // the actions are at the end of the person's card
+    await o.click('#person-actions button:has-text("Editează")');
     await o.waitForSelector('#edit-dialog[open]');
     const options = await o.$$eval('#edit-role option', (l) => l.map((x) => x.textContent));
     check(options.includes('🎚️ Tehnician sunet'), 'the role select offers the new role', options);
