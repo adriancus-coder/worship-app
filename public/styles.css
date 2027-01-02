@@ -1021,7 +1021,8 @@ body.is-dragging-list { user-select: none; -webkit-user-select: none; }
 .ideas-add { flex: none; }
 
 .add-bar { display: flex; flex-wrap: wrap; gap: 8px; }
-.add-bar > button, .add-bar > .menu { flex: 1 1 96px; min-width: 0; } /* "+ Cântare · Din poză · Altele ▾" on one row, from 360 */
+.add-bar > button, .add-bar > .menu { flex: 1 1 96px; min-width: 0; } /* "+ Cântare · Altele ▾" on one row, from 320 */
+.add-bar > #photo-button { flex: 1 1 100%; } /* "Încarcă poza cu cântări": its own row under them */
 .add-bar > button[data-add="song"] { flex-grow: 1.6; } /* the primary one is the wider */
 .add-bar > button, .add-bar > .menu > button { white-space: nowrap; }
 .add-bar > .menu > button { width: 100%; }

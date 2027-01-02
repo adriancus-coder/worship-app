@@ -1699,7 +1699,7 @@
     const on = state.event.status !== 'finished';
     const button = $('photo-button');
     const slot = $('photo-slot');
-    if (state.editing) $('add-more').before(button);
+    if (state.editing) $('add-more').after(button);
     else slot.prepend(button);
     button.dataset.i18n = state.editing ? 'songPhoto.button' : 'songPhoto.slotButton';
     button.textContent = t(button.dataset.i18n);
