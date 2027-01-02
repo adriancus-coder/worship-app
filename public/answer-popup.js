@@ -65,7 +65,6 @@
 
   async function check(tries = 0) {
     if (dialog && dialog.open) return;
-    if (window.WHATS_NEW && window.WHATS_NEW.ready) await window.WHATS_NEW.ready; // "Ce e nou" first
     const res = await api('/api/my-invitations').catch(() => null);
     if (!res || !res.ok) return;
     const skip = new Set(later());
