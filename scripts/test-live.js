@@ -1934,13 +1934,14 @@ async function main() {
 
   await step('"Ce e nou": the releases in the person\'s language, signed in only', async () => {
     assert.strictEqual((await api('GET', '/api/whats-new', null)).status, 401);
+    const { RELEASES } = require('../lib/whats-new');
     const news = await api('GET', '/api/whats-new', member);
     // `latest` is the newest release of all; the first one shown is the newest with something for a
     // member (none at all once the last release is older than the days kept)
     const first = news.body.releases[0];
-    assert.deepStrictEqual([news.status, typeof news.body.latest, !first || (first.id <= news.body.latest && Array.isArray(first.items))], [200, 'string', true]);
+    assert.deepStrictEqual([news.status, typeof news.body.latest, !first || (RELEASES.some((r) => r.id === first.id && r.date === first.date) && Array.isArray(first.items))], [200, 'string', true]);
     assert.ok(news.body.releases.every((r) => r.items.length > 0), 'only releases with something for this person');
-    assert.ok(news.body.releases.every((r, i, all) => i === 0 || all[i - 1].id > r.id), 'newest first');
+    assert.ok(news.body.releases.every((r, i, all) => i === 0 || all[i - 1].date >= r.date), 'newest first');
   });
 
   await step('attendance: "Trimite invitația" asks the whole team once; Vin / Poate / Nu pot, changeable; the leader is told; "Vin" starts confirmed on a position', async () => {

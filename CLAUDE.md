@@ -72,7 +72,10 @@ Working name: `worship-app`. The public name may change — keep it in ONE place
 - Diagnostic/debug tools are never removed unless Adrian explicitly confirms.
 - With every change a person notices, add an entry on top of `lib/whats-new.js` (RO + EN):
   people read it in "Mai mult → Ce e nou"; it never opens by itself (Adrian, 2027-01-01). The new
-  `id` must be later than the top one (the ids already run ahead of the calendar). Every item says whom it is for (`for`:
+  entry's `date` is the current day from the system (`TZ=Europe/Oslo date +%F`), never the last
+  entry's date plus one day; several entries may share a date. If it goes live on a later day, update
+  it before the merge. `id` is only a unique name (`<date>-<short-name>`), never changed afterwards.
+  Every item says whom it is for (`for`:
   `'all'`, or rights / roles): each person sees only what is new for their role.
 - Before implementing a feature, ask Adrian whom it is for (which roles / pages), unless the
   request already says so, so the same thing is not built twice for different roles.
