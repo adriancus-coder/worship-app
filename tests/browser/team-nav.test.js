@@ -48,7 +48,7 @@ module.exports = {
         tabs: [...document.querySelectorAll('#team-tabs .group-row')].map((b) => b.textContent), add: !document.getElementById('add-person').hidden,
         emails: document.querySelectorAll('#team .team-name').length,
       }));
-      check(head.current === 'team' && head.tabs.length === 3 && head.add && head.emails > 0, `${tag} owner: Echipa marked in the nav, "Administrează": ${head.tabs.join(' · ')}, the people`, head);
+      check(head.current === 'team' && head.tabs.length === 2 && head.add && head.emails > 0, `${tag} owner: Echipa marked in the nav, "Administrează": ${head.tabs.join(' · ')}, the people`, head);
       // the "i" next to the title: the explanation of the open tab in a dialog; no paragraph under the title
       const tabsRow = await o.evaluate(() => { return { intro: Boolean(document.getElementById('team-intro')), listTop: document.querySelector('#team .team-row').getBoundingClientRect().top }; });
       check(!tabsRow.intro && tabsRow.listTop < (width < 600 ? 260 : 220), `${tag} owner: no intro paragraph, the list starts high (top ${Math.round(tabsRow.listTop)} px)`, tabsRow);

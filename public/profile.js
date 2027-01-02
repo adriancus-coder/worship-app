@@ -41,7 +41,34 @@
     }
   });
 
-  document.addEventListener('i18n:change', () => { render(); say(''); });
+  // "Un eveniment se deschide pe": the live page, the big lyrics or (with the projector) the
+  // console. Not for the owner, who always opens the live page, nor without the live right.
+  let page = null;
+  let pages = [];
+  function renderLivePage() {
+    $('live-page').hidden = !pages.length;
+    $('live-page-choice').replaceChildren(...pages.map((p) => el('button', {
+      type: 'button', 'data-page': p, 'aria-pressed': String(p === page), text: t(`profile.livePage.${p}`), onclick: () => choosePage(p),
+    })));
+  }
+  async function choosePage(next) {
+    if (next === page) return;
+    const res = await api('/api/me/live-page', { method: 'PUT', body: { page: next } }).catch(() => ({ ok: false, body: {} }));
+    $('live-page-message').className = `message${res.ok ? '' : ' error'}`;
+    $('live-page-message').textContent = res.ok ? '' : res.body.error || t('common.networkError');
+    if (!res.ok) return;
+    page = next;
+    renderLivePage();
+    $('live-page-choice').querySelector(`[data-page="${next}"]`).focus();
+  }
+  window.SHELL.me.then((me) => {
+    if (!me || me.user.realRole === 'owner' || !window.PAGE.can(me, 'live')) return;
+    page = me.user.role;
+    pages = ['presenter', 'leader', ...(window.PAGE.can(me, 'screens') ? ['operator'] : [])];
+    renderLivePage();
+  });
+
+  document.addEventListener('i18n:change', () => { render(); renderLivePage(); say(''); });
 
   (async () => {
     const res = await api('/api/me/profile');

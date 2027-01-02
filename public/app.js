@@ -330,12 +330,11 @@
   function tiles() {
     const { members: people, songs: songCount, days } = state.home.tiles;
     const team = state.home.team || [];
-    const guest = state.me.user.role === 'guest'; // no team page for a guest (lib/guest.js)
     const day = (date) => { const text = window.PAGE.dateBlock(date).weekday.toLocaleLowerCase(); return text.charAt(0).toLocaleUpperCase() + text.slice(1); };
     const month = new Intl.DateTimeFormat(window.I18N.lang === 'en' ? 'en-GB' : 'ro-RO', { timeZone: 'UTC', month: 'long' }).format(new Date(`${days[0].date}T12:00:00Z`));
     const busy = days.filter((d) => d.events).map((d) => formatDate(d.date));
     return [
-      el(guest ? 'div' : 'a', { class: 'home-tile home-tile-team', href: guest ? null : '/team' },
+      el('a', { class: 'home-tile home-tile-team', href: '/team' },
         el('span', { class: 'home-tile-tag', text: t('home.team') }),
         el('span', { class: 'home-tile-name', text: state.me.admin.name }),
         el('span', { class: 'home-tile-sub', text: members(people) }),

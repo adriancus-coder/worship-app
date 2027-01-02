@@ -77,7 +77,6 @@
       return res.ok ? res.json() : null;
     })
     // the built-in roles the owner renamed (Echipa → Roluri): every page's labels read them
-    .then((me) => { if (me && window.PAGE && window.PAGE.setRoleNames) window.PAGE.setRoleNames(me.roleNames); return me; })
     .catch(() => null);
 
   document.addEventListener('i18n:change', (event) => {
@@ -91,7 +90,7 @@
   // --- "Vezi aplicația ca": the persistent bar while an owner views the app as another role --
   // The only thing on the page that keeps working with owner rights is "Revino la proprietar".
 
-  const VIEW_AS_ROLES = ['presenter', 'leader', 'operator', 'member'];
+  const VIEW_AS_ROLES = ['leader', 'operator', 'member'];
   function setViewAs(role) {
     return fetch('/api/me/view-as', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role }) })
       .then((res) => { if (res.ok) window.location.assign('/app'); });
@@ -105,30 +104,15 @@
     viewAsBar.hidden = !active;
     body.classList.toggle('has-view-as', active);
     if (!active) return;
-    const custom = me.user.viewAs.startsWith('custom:') && me.user.customRole;
-    viewAsText.textContent = t('shell.viewAsBar', { role: custom ? custom.name : t(`roles.${me.user.viewAs}`) });
+    viewAsText.textContent = t('shell.viewAsBar', { role: t(`team.roles.${me.user.viewAs}`) });
     viewAsBack.textContent = t('shell.viewAsBack');
   }
   mePromise.then((me) => renderViewAs(me));
   document.addEventListener('i18n:change', () => mePromise.then((me) => renderViewAs(me)));
 
-  // --- Oaspete (ROLE-GUEST): one line on every page while the person has no role ----------
-  // The server refuses everything a guest may not do (lib/guest.js); the pages hide those
-  // controls, and this says why.
-  const guestBar = el('p', { class: 'guest-bar', id: 'guest-bar', role: 'note', hidden: true });
-  body.prepend(guestBar);
-  function renderGuest(me) {
-    const guest = Boolean(me && me.user.role === 'guest');
-    guestBar.hidden = !guest;
-    body.classList.toggle('is-guest', guest);
-    if (guest) guestBar.textContent = `👋 ${t('team.guestNote')}`;
-  }
-  mePromise.then((me) => renderGuest(me));
-  document.addEventListener('i18n:change', () => mePromise.then((me) => renderGuest(me)));
-
   // --- a demo church (DEMO-CHURCH): "Demo până la <data>" on every page -----------------
   // The date comes from the church account; after it nobody of the church signs in.
-  const demoBar = el('p', { class: 'guest-bar demo-bar', id: 'demo-bar', role: 'note', hidden: true });
+  const demoBar = el('p', { class: 'demo-bar', id: 'demo-bar', role: 'note', hidden: true });
   body.prepend(demoBar);
   function renderDemo(me) {
     const until = me && me.admin && /^\d{4}-\d{2}-\d{2}$/.test(me.admin.demoUntil || '') ? me.admin.demoUntil : null;
@@ -260,15 +244,15 @@
     // perm: the right that shows the row (lib/roles.js); roles: the roles that see it
     { id: 'media', href: '/media', key: 'shell.media', icon: 'media', perm: 'media' },
     { id: 'screens', href: '/screens', key: 'shell.screens', icon: 'screens', perm: 'screens' },
-    { id: 'guides', href: '/guides', key: 'shell.guides', icon: 'book', roles: ['owner', 'presenter', 'leader', 'operator', 'member'] }, // not a guest (lib/guest.js)
+    { id: 'guides', href: '/guides', key: 'shell.guides', icon: 'book', roles: ['owner', 'presenter', 'leader', 'operator', 'member'] },
     { id: 'settings', href: '/settings', key: 'shell.settings', icon: 'settings', perm: 'screens' }, // the owner (every right) and the projector's people
     // The platform owner only (the churches on this server).
     { id: 'platform', href: '/platform', key: 'shell.platform', icon: 'platform', roles: ['owner'], platform: true },
   ].map(pageRow);
   const accountLinks = [
-    { id: 'notifications', href: '/notifications', key: 'shell.notifications', icon: 'bell', badge: rowBadge, roles: ['owner', 'presenter', 'leader', 'operator', 'member', 'guest'] },
-    { id: 'profile', href: '/profile', key: 'shell.profile', icon: 'team', roles: ['owner', 'presenter', 'leader', 'operator', 'member', 'guest'] },
-    { id: 'password', href: '/change-password', key: 'shell.password', icon: 'password', roles: ['owner', 'presenter', 'leader', 'operator', 'member', 'guest'] },
+    { id: 'notifications', href: '/notifications', key: 'shell.notifications', icon: 'bell', badge: rowBadge, roles: ['owner', 'presenter', 'leader', 'operator', 'member'] },
+    { id: 'profile', href: '/profile', key: 'shell.profile', icon: 'team', roles: ['owner', 'presenter', 'leader', 'operator', 'member'] },
+    { id: 'password', href: '/change-password', key: 'shell.password', icon: 'password', roles: ['owner', 'presenter', 'leader', 'operator', 'member'] },
   ].map(pageRow);
   const pageLinks = [...navLinks, ...accountLinks];
 
@@ -340,8 +324,7 @@
     look.value.textContent = [...themeButtons, ...paletteButtons].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent).join(' · ');
   }
 
-  // "Vezi aplicația ca": Proprietar · Lider · Operator · Membru and the church's own roles
-  // (an owner only). Choosing one reloads to Acasă as that role; the bar above the page
+  // "Vezi aplicația ca": Owner · Lider · Operator · Membru (an owner only). Choosing one reloads to Acasă as that role; the bar above the page
   // brings the owner back.
   const viewAsLabel = el('span', { class: 'shell-row-label', id: 'shell-view-as-label' });
   const viewAsButton = (value) => el('button', {
@@ -351,15 +334,8 @@
       if (value !== current) setViewAs(value === 'owner' ? null : value);
     },
   });
-  let viewAsButtons = ['owner', ...VIEW_AS_ROLES].map(viewAsButton);
+  const viewAsButtons = ['owner', ...VIEW_AS_ROLES].map(viewAsButton);
   const viewAsSwitch = el('div', { class: 'choice-group view-as-switch', role: 'group', 'aria-labelledby': 'shell-view-as-label' }, ...viewAsButtons);
-  // the custom roles join the switch once /api/auth/me names them
-  function viewAsCustom(roles) {
-    const wanted = ['owner', ...VIEW_AS_ROLES, ...roles.map((r) => `custom:${r.id}`)];
-    if (viewAsButtons.map((b) => b.dataset.viewAs).join() === wanted.join()) return;
-    viewAsButtons = wanted.map(viewAsButton);
-    viewAsSwitch.replaceChildren(...viewAsButtons);
-  }
   const viewAs = fold('view-as', 'eye', viewAsLabel, viewAsSwitch);
   const viewAsRow = viewAs.box;
   viewAsRow.hidden = true;
@@ -506,8 +482,6 @@
 
   function render(me) {
     for (const item of links) item.label.textContent = t(`nav.${item.id}`);
-    // a guest does not see the team (lib/guest.js): no Echipa on the bar
-    for (const item of links) if (item.id === 'team') item.link.parentElement.hidden = Boolean(me && me.user.role === 'guest');
     nav.setAttribute('aria-label', t('nav.label'));
     moreLabel.textContent = t('shell.more');
     closeButton.setAttribute('aria-label', t('shell.close'));
@@ -527,11 +501,7 @@
     for (const p of pageLinks) p.label.textContent = t(p.key);
     if (notationGroup.renderSwitch) notationGroup.renderSwitch();
     viewAsLabel.textContent = t('shell.viewAs');
-    if (me && me.customRoles) viewAsCustom(me.customRoles);
-    for (const b of viewAsButtons) {
-      const custom = b.dataset.viewAs.startsWith('custom:') ? (me.customRoles || []).find((r) => `custom:${r.id}` === b.dataset.viewAs) : null;
-      b.textContent = custom ? `${custom.emoji ? `${custom.emoji} ` : ''}${custom.name}` : window.PAGE && window.PAGE.roleName ? window.PAGE.roleName(b.dataset.viewAs) : t(`team.roles.${b.dataset.viewAs}`);
-    }
+    for (const b of viewAsButtons) b.textContent = t(`team.roles.${b.dataset.viewAs}`);
     if (me) {
       whoName.textContent = me.user.name;
       whoInitials.textContent = me.user.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
@@ -539,7 +509,7 @@
       // platform's owner, or the account's own role
       const who = me.platformAccount
         ? t('shell.platformOwnerRole', { appName: document.documentElement.dataset.appName || '' })
-        : (me.user.customRole ? me.user.customRole.name : ((me.roleNames || {})[me.user.realRole || me.user.role] || {}).name || t(`roles.${me.user.realRole || me.user.role}`));
+        : t(`team.roles.${me.user.realRole === 'owner' ? 'owner' : me.user.teamRole}`);
       whoRole.textContent = t('shell.roleAt', { role: who, adminName: me.admin.name });
       const perms = me.user.perms || [];
       for (const p of pageLinks) p.item.hidden = !(p.perm ? perms.includes(p.perm) : p.roles.includes(me.user.role)) || (p.platform && !me.platformOwner);

@@ -3,7 +3,6 @@
 const express = require('express');
 const { can } = require('../lib/roles');
 const { signInFeatures } = require('../lib/sign-in-features');
-const { isGuest, guestPageHidden } = require('../lib/guest');
 
 // Library, media and screens pages: owner and leader.
 
@@ -59,7 +58,6 @@ function createPagesRouter({ db, auth, config, email, sendPage }) {
     req.session = auth.getSession(req);
     if (!req.session) return res.redirect('/login');
     if (req.session.user.mustChangePassword && req.path !== '/change-password') return res.redirect('/change-password');
-    if (isGuest(req.session.user) && guestPageHidden(req.path)) return res.redirect('/app'); // lib/guest.js
     next();
   };
 

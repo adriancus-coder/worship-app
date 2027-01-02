@@ -38,9 +38,10 @@ async function startTestProvider(options) {
   const port = options.port || await freePort();
   const issuer = `http://127.0.0.1:${port}`;
   // sub -> { sub, name, email, emailVerified, churches (array | null), disabled, churchInfo?,
-  // appRoles? }. churchInfo: church key -> { name, demo_until, live_minutes_per_day }, sent as
+  // appRoles?, churchRoles? }. churchInfo: church key -> { name, demo_until, live_minutes_per_day }, sent as
   // `church_info` for the listed keys it names (none given: no claim, as an account service
-  // from before DEMO-CHURCH); appRoles: church key -> 'guest' | 'member' | 'admin'.
+  // from before DEMO-CHURCH); appRoles: church key -> 'guest' | 'member' | 'admin';
+  // churchRoles: church key -> { role, duties } (TEAM-ROLES, none given: no claim).
   const people = new Map();
   let current = null;
 
@@ -61,7 +62,7 @@ async function startTestProvider(options) {
       backchannel_logout_uri: options.backchannelLogoutUri,
       backchannel_logout_session_required: true,
     }],
-    claims: { openid: ['sub'], profile: ['name', 'locale'], email: ['email', 'email_verified'], access: ['apps', 'church_info'], roles: ['app_roles'] },
+    claims: { openid: ['sub'], profile: ['name', 'locale'], email: ['email', 'email_verified'], access: ['apps', 'church_info'], roles: ['app_roles', 'church_roles'] },
     scopes: ['openid', 'offline_access'],
     conformIdTokenClaims: false,
     responseTypes: ['code'],
@@ -101,6 +102,7 @@ async function startTestProvider(options) {
           ...(person.churches !== null ? { apps: { [options.clientId]: person.churches } } : {}),
           ...claimFor(person, 'churchInfo', 'church_info'),
           ...claimFor(person, 'appRoles', 'app_roles'),
+          ...claimFor(person, 'churchRoles', 'church_roles'),
         }),
       };
     },

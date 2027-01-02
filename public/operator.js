@@ -120,7 +120,7 @@
   function renderBanner() {
     const holder = live() && state.snap.holder;
     const mode = !live() ? 'notLive' : (holdsIt() ? 'split' : (holder ? 'together' : 'nobody'));
-    const name = holder ? `${holder.name || t('live.modes.someone')} (${window.PAGE.roleName(holder.role)})` : t('live.modes.nobody');
+    const name = holder ? holder.name || t('live.modes.someone') : t('live.modes.nobody');
     $('mode-banner').dataset.mode = mode;
     $('mode-title').textContent = t(`operator.banner.${mode}`, { name });
     $('mode-detail').textContent = t(`operator.banner.${mode}Detail`, { name });

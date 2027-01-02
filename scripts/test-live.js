@@ -294,12 +294,13 @@ async function main() {
     for (const [url, status] of [['/rehearse', 302], ['/live', 200], ['/operator', 302], ['/edit', 200]]) { // the console is the operator's; the old rehearsal link redirects
       assert.strictEqual((await fetch(`${base()}/events/${ev.id}${url}`, { headers: { Cookie: presenter }, redirect: 'manual' })).status, status, `presenter ${url}`);
     }
-    // the team: a presenter can be created and given the role; the label never leaks the internal word
-    const prez = await api('POST', '/api/team', owner, { name: 'Prez', email: 'prez2@x.ro', role: 'presenter' });
+    // the team: an operator without the projector tick is created and changed; the page name is not a role
+    const prez = await api('POST', '/api/team', owner, { name: 'Prez', email: 'prez2@x.ro', role: 'operator', duties: ['songs', 'live'] });
     assert.strictEqual(prez.status, 201, JSON.stringify(prez.body));
     assert.strictEqual((await api('PATCH', `/api/team/${prez.body.user.id}`, owner, { name: 'Prez', role: 'leader' })).status, 200);
-    assert.strictEqual((await api('PATCH', `/api/team/${prez.body.user.id}`, owner, { name: 'Prez', role: 'presenter' })).status, 200);
-    assert.strictEqual((await api('GET', '/api/team', owner)).body.users.filter((u) => u.role === 'presenter').length, 2, 'listed with the role');
+    assert.strictEqual((await api('PATCH', `/api/team/${prez.body.user.id}`, owner, { name: 'Prez', role: 'presenter' })).status, 400);
+    assert.strictEqual((await api('PATCH', `/api/team/${prez.body.user.id}`, owner, { name: 'Prez', role: 'operator', duties: ['songs', 'live'] })).status, 200);
+    assert.strictEqual((await api('GET', '/api/team', owner)).body.users.filter((u) => u.role === 'operator' && !u.duties.includes('projector')).length, 2, 'listed with the role and its ticks');
     assert.strictEqual((await api('POST', '/api/screens/auto-claim', operator, { name: 'Fereastra operatorului' })).status, 201);
     assert.strictEqual((await api('GET', '/api/team', operator)).status, 403);
     const opSettings = await api('GET', '/api/settings', operator);
@@ -1091,12 +1092,16 @@ async function main() {
     await takeProjector(op.socket, lead.socket);
     await takeProjector(ownerSocket, op.socket);
     await emit(ownerSocket, 'live:leave', {});
-    reply = await send(lead.socket, { type: 'projector.request' });
+    // (TEAM-ROLES: the leader has no projector right, so with nobody to answer it stays where it is)
+    assert.strictEqual((await send(lead.socket, { type: 'projector.request' })).code, 'nobodyToAnswer');
+    reply = await opSend({ type: 'projector.request' });
     assert.deepStrictEqual([reply.ok, reply.handover], [true, undefined], 'taken at once');
     snap = await memberAt(version);
-    assert.deepStrictEqual([holderOf(snap), snap.mode], [['leader', 'Lider'], 'split']);
+    assert.deepStrictEqual([holderOf(snap), snap.mode], [['operator', 'Operator'], 'split']);
     await settle();
-    assert.deepStrictEqual([events.leader.at(-1).type, events.leader.at(-1).byUserId, events.operator.at(-1).type, events.operator.at(-1).by], ['taken', ids.leader, 'taken', 'Lider']);
+    assert.deepStrictEqual([events.leader.at(-1).type, events.leader.at(-1).byUserId, events.operator.at(-1).type, events.operator.at(-1).by], ['taken', ids.operator, 'taken', 'Operator']);
+    assert.strictEqual((await send(lead.socket, { type: 'projector.source', source: 'black' })).code, 'notHolder', 'the projection only while it is theirs');
+    await takeProjector(lead.socket, op.socket);
     assert.strictEqual((await emit(ownerSocket, 'live:join', { eventId: ev.id })).ok, true);
     // the emergency: the leader holds it and is in the room; the operator asks and, without
     // waiting for an answer, takes it at once; the leader cannot (not an operator); without a
@@ -2228,9 +2233,8 @@ async function main() {
     const page = (url, cookie) => fetch(base() + url, { headers: { Cookie: cookie }, redirect: 'manual' }).then((r) => r.status);
     assert.strictEqual((await viewAs(leader, 'member')).status, 403, 'only an owner');
     assert.strictEqual((await viewAs(owner, 'owner')).status, 400, 'not a view-as role');
-    assert.strictEqual((await viewAs(owner, 'presenter')).status, 200, 'presenter is a view-as role');
-    assert.strictEqual((await api('GET', '/api/auth/me', owner)).body.user.role, 'presenter');
-    assert.strictEqual((await api('GET', '/api/screens', owner)).status, 403, 'as presenter: no screens');
+    assert.strictEqual((await viewAs(owner, 'presenter')).status, 400, 'a page, not a role');
+    assert.strictEqual((await viewAs(owner, 'custom:1')).status, 400, 'custom roles are gone');
     assert.strictEqual((await viewAs(owner, 'member')).status, 200);
     let me = (await api('GET', '/api/auth/me', owner)).body;
     assert.deepStrictEqual([me.user.role, me.user.realRole, me.user.viewAs, me.platformOwner], ['member', 'owner', 'member', false], 'the effective role is member');
@@ -2258,18 +2262,6 @@ async function main() {
     assert.deepStrictEqual([me.user.role, me.user.viewAs, me.platformOwner], ['owner', null, true]);
     assert.strictEqual((await api('GET', '/api/team', owner)).status, 200);
     assert.strictEqual((await api('GET', '/api/platform/admins', owner)).status, 200);
-    // a custom role: its base and its rights; another admin's or a missing one is refused
-    const schoolRole = (await api('POST', '/api/roles', owner, { name: 'Școala duminicală', emoji: '🎒', base: 'member', perms: ['school'] })).body.role;
-    assert.strictEqual((await viewAs(owner, `custom:${schoolRole.id}`)).status, 200, 'a custom role of the admin');
-    me = (await api('GET', '/api/auth/me', owner)).body;
-    assert.deepStrictEqual([me.user.role, me.user.realRole, me.user.viewAs, me.user.perms, me.user.customRole && me.user.customRole.name, (me.customRoles || []).some((r) => r.id === schoolRole.id)],
-      ['member', 'owner', `custom:${schoolRole.id}`, ['school'], 'Școala duminicală', true], 'as the school role: member experience, the school right, the role named, the switch still lists the roles');
-    assert.strictEqual((await api('POST', '/api/songs', owner, { title: 'Ca școala', sections: [{ type: 'verse', content: 'x' }] })).body.song.collection, 'school', 'as the school role: a new song lands in the school library');
-    assert.strictEqual((await api('GET', '/api/team', owner)).status, 403, 'as the school role: no team');
-    assert.strictEqual((await viewAs(owner, 'custom:999999')).status, 400, 'a missing custom role');
-    assert.strictEqual((await viewAs(owner, 'custom:x')).status, 400);
-    assert.strictEqual((await viewAs(owner, null)).status, 200);
-    await api('DELETE', `/api/roles/${schoolRole.id}`, owner);
     // a password change clears it
     await viewAs(owner, 'member');
     assert.strictEqual((await api('POST', '/api/me/password', owner, { current: PASSWORD, password: `${PASSWORD}-x` })).status, 200);
@@ -2308,77 +2300,60 @@ async function main() {
     assert.strictEqual((await fetch(base() + img, { headers: { Cookie: member } })).status, 404, 'the photo goes with the guide');
   });
 
-  await step('custom roles: the owner creates one with chosen rights, a person gets it, every guard (API, pages, sockets) follows the rights; changes apply at once; delete -> member', async () => {
+  await step('TEAM-ROLES-03 a role with its ticks: every guard (API, pages, sockets) follows them at once; the page an event opens on is the person\'s own; why someone is away is not for everyone', async () => {
     const page = (url, cookie) => fetch(base() + url, { headers: { Cookie: cookie }, redirect: 'manual' }).then((r) => r.status);
-    assert.strictEqual((await api('GET', '/api/roles', leader)).status, 403, 'owner only');
-    assert.strictEqual((await api('POST', '/api/roles', owner, { name: 'X', base: 'owner', perms: [] })).status, 400, 'never an owner');
-    const made = await api('POST', '/api/roles', owner, { name: 'Media', emoji: '🎚️', base: 'member', perms: ['media'] });
-    assert.strictEqual(made.status, 201);
-    const roleId = made.body.role.id;
-    const memberId = (await api('GET', '/api/team', owner)).body.users.find((u) => u.email === 'membru@x.ro').id;
-    assert.strictEqual((await api('PATCH', `/api/team/${memberId}`, owner, { role: 'custom:999' })).status, 400, 'an unknown role');
-    assert.strictEqual((await api('PATCH', `/api/team/${memberId}`, owner, { role: `custom:${roleId}` })).body.user.customRoleId, roleId);
-    let me = (await api('GET', '/api/auth/me', member)).body.user;
-    assert.deepStrictEqual([me.role, me.perms, me.liveRole, me.customRole && me.customRole.name], ['member', ['media'], 'member', 'Media']);
-    assert.strictEqual((await api('GET', '/api/media', member)).status, 200, 'media: yes');
-    assert.strictEqual(await page('/media', member), 200);
-    assert.strictEqual((await api('POST', '/api/events', member, { name: 'X', eventDate: day(6) })).status, 403, 'events: no');
-    assert.strictEqual((await api('POST', '/api/songs', member, { title: 'X', sections: [{ type: 'verse', content: 'a' }] })).status, 403, 'library: no');
+    const users = async () => (await api('GET', '/api/team', owner)).body.users;
+    const memberId = (await users()).find((u) => u.email === 'membru@x.ro').id;
+    const meOf = async () => (await api('GET', '/api/auth/me', member)).body.user;
+    const give = (body) => api('PATCH', `/api/team/${memberId}`, owner, body);
+    assert.strictEqual((await api('GET', '/api/roles', owner)).status, 404, 'no role editor any more');
+    assert.strictEqual((await give({ role: 'owner' })).status, 400, 'Owner comes from the church account');
+    assert.strictEqual((await give({ role: 'operator', duties: ['root'] })).status, 400);
+    // live without the projector
+    assert.deepStrictEqual((await give({ role: 'operator', duties: ['live', 'songs'] })).body.user.duties, ['songs', 'live']);
+    let me = await meOf();
+    assert.deepStrictEqual([me.teamRole, me.duties, me.role, me.perms, me.liveRole], ['operator', ['songs', 'live'], 'presenter', ['library', 'events', 'media', 'live'], 'presenter']);
+    const evR = (await api('POST', '/api/events', member, { name: 'Roluri', eventDate: day(7) })).body.event;
+    assert.ok(evR && evR.id, 'events: yes');
+    assert.strictEqual(await page(`/events/${evR.id}/live`, member), 200);
     assert.strictEqual((await api('GET', '/api/screens', member)).status, 403, 'screens: no');
     assert.strictEqual((await api('GET', '/api/team', member)).status, 403, 'the team stays the owner\'s');
-    // changed at once: live + screens, opens like an operator
-    const changed = await api('PUT', `/api/roles/${roleId}`, owner, { base: 'operator', perms: ['screens'] });
-    assert.deepStrictEqual(changed.body.role.perms, ['live', 'screens'], 'screens brings live');
-    me = (await api('GET', '/api/auth/me', member)).body.user;
-    assert.deepStrictEqual([me.role, me.perms, me.liveRole], ['operator', ['live', 'screens'], 'operator']);
-    assert.strictEqual((await api('GET', '/api/screens', member)).status, 200, 'screens: yes');
-    assert.strictEqual((await api('GET', '/api/media', member)).status, 200, 'the media list for the pickers (live)');
-    assert.strictEqual((await api('POST', '/api/media/url', member, { url: 'https://example.org/a.mp4', title: 'x' })).status, 403, 'media writes: no');
-    const evR = (await api('POST', '/api/events', owner, { name: 'Roluri', eventDate: day(7) })).body.event;
-    assert.strictEqual(await page(`/events/${evR.id}/operator`, member), 200, 'the console opens');
-    assert.strictEqual(await page(`/events/${evR.id}/edit`, member), 302, 'no events right: no editor');
-    assert.strictEqual((await api('POST', `/api/events/${evR.id}/start`, member)).status, 200, 'live: starts the event');
-    const sock = await joined(member, evR.id);
-    const reply = await emit(sock.socket, 'live:command', { eventId: evR.id, type: 'clock.set', show: false, expectedVersion: sock.state.version });
-    assert.ok(reply.ok, `live commands: yes (${JSON.stringify(reply)})`);
-    sock.socket.close();
-    assert.strictEqual((await api('POST', `/api/events/${evR.id}/end`, member)).status, 200);
-    // the directory names the role for everyone
-    const dir = (await api('GET', '/api/team/directory', leader)).body;
-    assert.ok(dir.roles.some((r) => r.id === roleId && r.name === 'Media') && dir.users.find((u) => u.id === memberId).customRoleId === roleId);
-    // deleted: back to member
-    assert.strictEqual((await api('DELETE', `/api/roles/${roleId}`, owner)).status, 200);
-    me = (await api('GET', '/api/auth/me', member)).body.user;
-    assert.deepStrictEqual([me.role, me.perms, me.customRole], ['member', [], null]);
-    assert.strictEqual((await api('GET', '/api/screens', member)).status, 403);
+    const room = await joined(member, evR.id);
+    assert.strictEqual((await emit(room.socket, 'live:command', { eventId: evR.id, type: 'event.start' })).code, 'forbidden', 'the start is the projector\'s');
+    assert.strictEqual((await emit(room.socket, 'live:command', { eventId: evR.id, type: 'item.mark', itemId: 1, done: true })).code, 'badPosition', 'live commands reach the store');
+    // their own page: big lyrics yes, the console only with the projector
+    assert.strictEqual((await api('PUT', '/api/me/live-page', member, { page: 'operator' })).status, 403);
+    assert.strictEqual((await api('PUT', '/api/me/live-page', member, { page: 'member' })).status, 400);
+    assert.strictEqual((await api('PUT', '/api/me/live-page', member, { page: 'leader' })).status, 200);
+    assert.strictEqual((await api('PUT', '/api/me/live-page', owner, { page: 'leader' })).status, 403, 'the owner opens the live page');
+    await give({ role: 'leader', duties: ['team', 'projector'] });
+    me = await meOf();
+    assert.deepStrictEqual([me.teamRole, me.duties, me.role, me.liveRole], ['leader', ['live', 'projector', 'team'], 'leader', 'operator'], 'the projector brings live; the chosen page stays');
+    assert.strictEqual((await api('GET', '/api/screens', member)).status, 200, 'screens: yes, at once');
+    assert.strictEqual((await api('POST', '/api/songs', member, { title: 'X', sections: [{ type: 'verse', content: 'a' }] })).status, 403, 'songs: no');
+    assert.strictEqual((await api('GET', '/api/unavailability', member)).status, 200, 'the team tick schedules');
+    room.socket.close();
+    // only the Sunday school's songs
+    await give({ role: 'operator', duties: ['school'] });
+    const school = await api('POST', '/api/songs', member, { title: 'Școala', sections: [{ type: 'verse', content: 'x' }] });
+    assert.strictEqual(school.body.song.collection, 'school');
+    await api('DELETE', `/api/songs/${school.body.song.id}`, member);
+    // why someone is away: themselves, the owner, the team tick
+    const away = await api('POST', '/api/me/unavailability', presenter, { dateFrom: day(20), note: 'Motiv privat' });
+    assert.strictEqual(away.status, 201, JSON.stringify(away.body));
+    const reason = async (cookie) => {
+      const listed = (await api('GET', '/api/team/directory', cookie)).body.users.find((u) => u.unavailability.some((x) => x.dateFrom === day(20)));
+      const card = (await api('GET', `/api/team/directory/${listed.id}`, cookie)).body.user.unavailability.find((x) => x.dateFrom === day(20));
+      return [listed.unavailability.find((x) => x.dateFrom === day(20)).note, card.note];
+    };
+    assert.deepStrictEqual(await reason(member), [null, null], 'not for everyone');
+    for (const cookie of [presenter, owner, leader]) assert.deepStrictEqual(await reason(cookie), ['Motiv privat', 'Motiv privat']);
+    await api('DELETE', `/api/me/unavailability/${away.body.range ? away.body.range.id : away.body.id}`, presenter);
+    // back to a member: nothing ticked
+    assert.deepStrictEqual((await give({ role: 'member', duties: ['live'] })).body.user.duties, []);
+    me = await meOf();
+    assert.deepStrictEqual([me.teamRole, me.role, me.perms], ['member', 'member', []]);
     await api('DELETE', `/api/events/${evR.id}`, owner);
-  });
-
-  await step('built-in roles editable by the owner only: name, emoji, rights; every guard follows at once; the owner never changes; back to the default', async () => {
-    assert.strictEqual((await api('PUT', '/api/roles/builtin/presenter', leader, { perms: [] })).status, 403, 'owner only');
-    assert.strictEqual((await api('PUT', '/api/roles/builtin/owner', owner, { perms: [] })).status, 404, 'never the owner');
-    assert.strictEqual((await api('PUT', '/api/roles/builtin/presenter', owner, { perms: ['root'] })).status, 400);
-    assert.strictEqual((await api('POST', '/api/events', presenter, { name: 'Înainte', eventDate: day(77) })).status, 201, 'a presenter creates events by default');
-    const out = await api('PUT', '/api/roles/builtin/presenter', owner, { name: 'Moderator', emoji: '🎤', perms: ['library'] });
-    assert.deepStrictEqual([out.status, out.body.builtin.perms, out.body.builtin.customized], [200, ['library'], true]);
-    assert.strictEqual((await api('POST', '/api/events', presenter, { name: 'După', eventDate: day(78) })).status, 403, 'no events right any more, at once');
-    const me = (await api('GET', '/api/auth/me', presenter)).body;
-    assert.deepStrictEqual([me.user.role, me.user.perms, me.user.liveRole, me.roleNames.presenter], ['presenter', ['library'], 'member', { name: 'Moderator', emoji: '🎤' }]);
-    // a member gets the guides right: writes a guide
-    await api('PUT', '/api/roles/builtin/member', owner, { perms: ['guides'] });
-    const g = await api('POST', '/api/guides', member, { title: 'Primirea oaspeților' });
-    assert.strictEqual(g.status, 201, 'members may write guides now');
-    await api('DELETE', `/api/guides/${g.body.guide.id}`, member);
-    // the owner viewing as a presenter sees the reshaped rights
-    await api('PUT', '/api/me/view-as', owner, { role: 'presenter' });
-    assert.deepStrictEqual((await api('GET', '/api/auth/me', owner)).body.user.perms, ['library']);
-    await api('PUT', '/api/me/view-as', owner, { role: null });
-    // back to the default
-    const reset = await api('DELETE', '/api/roles/builtin/presenter', owner);
-    assert.deepStrictEqual([reset.body.builtin.customized, reset.body.builtin.name], [false, null]);
-    await api('DELETE', '/api/roles/builtin/member', owner);
-    assert.strictEqual((await api('POST', '/api/events', presenter, { name: 'Iar', eventDate: day(79) })).status, 201, 'the default rights again');
-    assert.deepStrictEqual((await api('GET', '/api/auth/me', presenter)).body.roleNames, {});
   });
 
   await step('platform: its owner creates and manages churches; everyone else 403', async () => {
