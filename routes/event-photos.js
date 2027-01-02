@@ -6,6 +6,7 @@ const { createEventStore } = require('../lib/events');
 const { seesAllEvents } = require('../lib/roles');
 const { toWebp } = require('../lib/guides');
 const { createEventPhotoStore } = require('../lib/event-photos');
+const { createEventLog } = require('../lib/event-log');
 
 // "Trimite poza" (lib/event-photos.js): a photo of the song list for the operator.
 //   GET  /api/events/:id/photos            { photos, canSettle }; event roles: all; others: their own
@@ -15,6 +16,7 @@ const { createEventPhotoStore } = require('../lib/event-photos');
 //   PUT  /api/events/:id/photos/:pid       { done: boolean } - the event roles
 function createEventPhotosRouter({ db, auth, config, logger, live, storage, notifications }) {
   const router = express.Router();
+  const log = createEventLog(db, logger); // "Registru": who did what
   const events = createEventStore(db);
   const photos = createEventPhotoStore(db, config.DATA_DIR);
   const body = express.json({ limit: '8mb' }); // one photo, resized in the browser
@@ -79,6 +81,7 @@ function createEventPhotosRouter({ db, auth, config, logger, live, storage, noti
     if (webp.length > room) return res.status(507).json({ error: req.t('errors.diskFull', { free: `${Math.floor(room / (1024 * 1024))} MB`, pct: config.DISK_MIN_FREE_PCT }) });
     const photo = photos.add(req.adminId, found.event.id, req.user.id, webp, req.body.note);
     storage.refreshSoon();
+    log.add(req.adminId, photo.eventId, req.user.id, 'photoSent');
     logger.info(`Photo #${photo.id} (${webp.length} bytes) sent to the operator for event #${photo.eventId} by user #${req.user.id} (admin #${req.adminId})`);
     notifications.onEventPhoto(req.adminId, found.event, photo).catch((e) => logger.error('photo notification failed', e));
     live.noticeAll(req.adminId, photo.eventId, { type: 'photo', by: req.user.name, byUserId: req.user.id }); // an open console shows it at once
@@ -92,6 +95,7 @@ function createEventPhotosRouter({ db, auth, config, logger, live, storage, noti
     const done = (req.body || {}).done;
     if (typeof done !== 'boolean') return res.status(400).json({ error: req.t('errors.badRequest') });
     photos.settle(req.adminId, photo.eventId, photo.id, req.user.id, done);
+    log.add(req.adminId, photo.eventId, req.user.id, done ? 'photoDone' : 'photoReopened');
     logger.info(`Photo #${photo.id} of event #${photo.eventId} ${done ? 'settled' : 'opened again'} by user #${req.user.id} (admin #${req.adminId})`);
     live.noticeAll(req.adminId, photo.eventId, { type: 'photo', byUserId: req.user.id });
     res.json(payload(req, photo.eventId));

@@ -3739,6 +3739,18 @@ button.event-photo-zoom { display: block; width: 100%; padding: 0; border-radius
 .event-photo-frame.is-large img { width: auto; max-width: none; max-height: none; }
 .event-photo-view > .form-actions { margin: 0; flex-direction: column; }
 .event-photo-view > .form-actions > button { flex: none; width: 100%; }
+/* "Registru" (public/event-log.js): the head and the note stay, the lines scroll */
+dialog.event-log-view { width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+dialog.event-log-view[open] { display: flex; flex-direction: column; gap: 12px; }
+.event-log-start { font-weight: 600; overflow-wrap: anywhere; }
+.event-log-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.event-log-body h3 { margin: 12px 0 4px; font-size: 1rem; color: var(--text-muted); }
+.event-log-body h3:first-child { margin-top: 0; }
+.event-log-list { list-style: none; margin: 0; padding: 0; }
+.event-log-list > li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); line-height: 1.4; }
+.event-log-list > li:last-child { border-bottom: 0; }
+.event-log-list time { flex: none; min-width: 3rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.event-log-list p { min-width: 0; overflow-wrap: anywhere; }
 /* the event page is read as much as it is changed: the row's tools stay quiet */
 .event-page .item-tools { gap: 0; }
 .event-page .item-tools > .icon-button { background: none; color: var(--text-muted); }

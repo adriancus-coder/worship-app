@@ -10,6 +10,7 @@ const { validateSections, createSongStore } = require('../lib/songs');
 const { matchSongs, isSure } = require('../lib/song-match');
 const { createAssignmentStore } = require('../lib/assignments');
 const { createSuggestStore } = require('../lib/suggest');
+const { createEventLog } = require('../lib/event-log');
 
 const WHEN = ['upcoming', 'past'];
 const PLAN_MAX = 60; // "Planifică": events per request
@@ -24,6 +25,7 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
   const events = createEventStore(db);
   const assignments = createAssignmentStore(db); // a copy of an event copies its team (pending)
   const settings = createAdminSettings(db);
+  const log = createEventLog(db, logger); // "Registru": who did what
   const canEdit = requirePerm('events');
   const suggest = createSuggestStore(db);
   const songs = createSongStore(db);
@@ -113,6 +115,7 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
 
     const id = events.create(req.adminId, req.user.id, value, { sourceId });
     if (sourceId !== null) assignments.copyFrom(req.adminId, sourceId, id, req.user.id);
+    log.add(req.adminId, id, req.user.id, 'created');
     logger.info(`Event #${id} created by user #${req.user.id} (admin #${req.adminId})${sourceId ? ` from #${sourceId}` : ''}`);
     live.eventChanged(req.adminId, id); // open home pages show it at once
     respond(req, res, id, 201);
@@ -166,6 +169,7 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     const id = events.create(req.adminId, req.user.id, value, { sourceId });
     if (sourceId !== null) assignments.copyFrom(req.adminId, sourceId, id, req.user.id);
     const ideas = programme === 'random' ? events.appendSongs(req.adminId, id, suggest.randomSongs(req.adminId, { eventId: id, today: today(req), themes }).songs) : 0;
+    log.add(req.adminId, id, req.user.id, 'created');
     logger.info(`Event #${id} created by user #${req.user.id} (admin #${req.adminId}): ${programme}${sourceId ? ` of #${sourceId}` : ''}${ideas ? `, ${ideas} random songs${themes.length ? ` (${themes.join(', ')})` : ''}` : ''}`);
     live.eventChanged(req.adminId, id);
     res.status(201).json({ ...events.get(req.adminId, id, { t: req.t }), today: defaults.today });
@@ -205,6 +209,7 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     const was = itemId ? events.itemSections(req.adminId, found.event.id, itemId) : [];
     if (!itemId || !events.setItemLyrics(req.adminId, found.event.id, itemId, sections)) return res.status(404).json({ error: req.t('errors.songNotFound') });
     live.setlistChanged(req.adminId, found.event.id, before, movedIds(was, events.itemSections(req.adminId, found.event.id, itemId)));
+    log.addItem(req.adminId, found.event.id, req.user.id, sections ? 'lyricsEdited' : 'lyricsReset', itemId);
     logger.info(`Event #${found.event.id} item #${itemId}: lyrics ${sections ? 'edited for this event' : 'back to the library'} by user #${req.user.id} (admin #${req.adminId})`);
     res.json(events.itemLyrics(req.adminId, found.event.id, itemId));
   };
@@ -262,7 +267,10 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
       return { id, name: value.name, eventDate: value.eventDate };
     }))();
     logger.info(`${created.length} event(s) planned${items ? ' from a planner photo' : ''} by user #${req.user.id} (admin #${req.adminId}): ${programme}${sourceId ? ` of #${sourceId}` : ''}${themes.length ? ` (${themes.join(', ')})` : ''}`);
-    for (const ev of created) live.eventChanged(req.adminId, ev.id);
+    for (const ev of created) {
+      log.add(req.adminId, ev.id, req.user.id, 'created');
+      live.eventChanged(req.adminId, ev.id);
+    }
     res.status(201).json({ created: created.length, events: created });
   });
 
@@ -385,6 +393,7 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     const before = live.setlistBefore(req.adminId, found.event.id);
     events.applyFrom(req.adminId, found.event.id, source.event.id);
     live.setlistChanged(req.adminId, found.event.id, before);
+    log.add(req.adminId, found.event.id, req.user.id, 'programmeCopied', { name: source.event.name });
     logger.info(`Event #${found.event.id}: setlist copied from #${source.event.id} by user #${req.user.id} (admin #${req.adminId})`);
     respond(req, res, found.event.id);
   });
@@ -396,6 +405,7 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     const before = live.setlistBefore(req.adminId, found.event.id);
     events.clearItems(req.adminId, found.event.id);
     live.setlistChanged(req.adminId, found.event.id, before);
+    log.add(req.adminId, found.event.id, req.user.id, 'programmeCleared');
     logger.info(`Event #${found.event.id}: setlist cleared by user #${req.user.id} (admin #${req.adminId})`);
     respond(req, res, found.event.id);
   });
@@ -406,6 +416,8 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     const { error, value } = validateEventMeta(req.body, req.t);
     if (error) return res.status(400).json({ error });
     events.updateMeta(req.adminId, found.event.id, value);
+    const fields = ['name', 'eventDate', 'startTime', 'notes'].filter((key) => (found.event[key] || '') !== (value[key] || ''));
+    if (fields.length) log.add(req.adminId, found.event.id, req.user.id, 'details', { fields });
     live.eventChanged(req.adminId, found.event.id);
     respond(req, res, found.event.id);
   });
@@ -432,8 +444,10 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     const song = Number.isInteger(songId) && songId > 0 ? events.findSong(req.adminId, songId) : null;
     if (!song || song.collection !== 'school') return res.status(400).json({ error: req.t('errors.schoolSongOnly') });
     const before = live.setlistBefore(req.adminId, found.event.id);
+    const was = log.programme(req.adminId, found.event.id);
     const itemId = events.appendSchoolSong(req.adminId, found.event.id, song);
     live.setlistChanged(req.adminId, found.event.id, before);
+    log.programmeChanged(req.adminId, found.event.id, req.user.id, was);
     logger.info(`School song #${song.id} added to event #${found.event.id} by user #${req.user.id} (admin #${req.adminId})`);
     res.status(201).json({ itemId, who: SCHOOL_WHO, ...events.get(req.adminId, found.event.id, { t: req.t }), today: today(req) });
   });
@@ -443,8 +457,10 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     if (found.event.status === 'finished') return res.status(409).json({ code: 'eventFinished', error: req.t('errors.schoolEventClosed') });
     const itemId = /^\d{1,15}$/.test(req.params.itemId) ? Number(req.params.itemId) : null;
     const before = live.setlistBefore(req.adminId, found.event.id);
+    const was = log.programme(req.adminId, found.event.id);
     if (!itemId || !events.removeSchoolSong(req.adminId, found.event.id, itemId)) return res.status(404).json({ error: req.t('errors.itemNotFound') });
     live.setlistChanged(req.adminId, found.event.id, before);
+    log.programmeChanged(req.adminId, found.event.id, req.user.id, was);
     respond(req, res, found.event.id);
   });
 
@@ -456,9 +472,11 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     if (found.event.status === 'finished') return res.status(409).json({ code: 'eventFinished', error: req.t('errors.schoolEventClosed') });
     const itemId = /^\d{1,15}$/.test(req.params.itemId) ? Number(req.params.itemId) : null;
     const before = live.setlistBefore(req.adminId, found.event.id);
+    const was = log.programme(req.adminId, found.event.id);
     const gone = itemId && (anyScope ? events.removeAnyItem(req.adminId, found.event.id, itemId) : (events.removeOperatorItem(req.adminId, found.event.id, itemId) ? 'projector' : null));
     if (!gone) return res.status(404).json({ error: req.t('errors.itemNotFound') });
     live.setlistChanged(req.adminId, found.event.id, before);
+    log.programmeChanged(req.adminId, found.event.id, req.user.id, was);
     logger.info(`Event #${found.event.id}: item #${itemId} (${gone}) removed from the console by user #${req.user.id} (admin #${req.adminId})`);
     respond(req, res, found.event.id);
   }
@@ -472,8 +490,10 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     if (found.event.status === 'finished') return res.status(409).json({ code: 'eventFinished', error: req.t('errors.schoolEventClosed') });
     const itemId = /^\d{1,15}$/.test(req.params.itemId) ? Number(req.params.itemId) : null;
     const before = live.setlistBefore(req.adminId, found.event.id);
+    const was = log.programme(req.adminId, found.event.id);
     if (!itemId || !events.shareItem(req.adminId, found.event.id, itemId)) return res.status(404).json({ error: req.t('errors.itemNotFound') });
     live.setlistChanged(req.adminId, found.event.id, before);
+    log.programmeChanged(req.adminId, found.event.id, req.user.id, was);
     logger.info(`Event #${found.event.id}: item #${itemId} put into the Program by user #${req.user.id} (admin #${req.adminId})`);
     respond(req, res, found.event.id);
   });
@@ -492,8 +512,10 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     const options = validateSongOptions(req.body || {}, 1, req.t, song);
     if (options.error) return res.status(400).json({ error: options.error });
     const before = live.setlistBefore(req.adminId, found.event.id);
+    const was = log.programme(req.adminId, found.event.id);
     events.setItemOptions(req.adminId, found.event.id, itemId, { transpose: options.value.transpose, arrangement: options.value.arrangement });
     live.setlistChanged(req.adminId, found.event.id, before);
+    log.programmeChanged(req.adminId, found.event.id, req.user.id, was);
     respond(req, res, found.event.id);
   });
 
@@ -510,9 +532,11 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     // proiector" before the start), at the end, after the team's Program; else shared
     const scope = (req.body || {}).scope === 'projector' ? 'projector' : 'shared';
     const before = live.setlistBefore(req.adminId, found.event.id);
+    const was = log.programme(req.adminId, found.event.id);
     if (scope === 'projector') events.addOperatorItem(req.adminId, found.event.id, { type: 'song', songId: song.id, title: song.title, body: null, reference: null, url: null, durationMin: null }, null, 'projector');
     else events.appendSongs(req.adminId, found.event.id, [song]);
     live.setlistChanged(req.adminId, found.event.id, before);
+    log.programmeChanged(req.adminId, found.event.id, req.user.id, was);
     logger.info(`Event #${found.event.id}: song #${song.id} appended (${scope}) by user #${req.user.id} (admin #${req.adminId})`);
     respond(req, res, found.event.id, 201);
   });
@@ -524,8 +548,10 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
     if (!found) return;
     const ids = Array.isArray((req.body || {}).ids) ? req.body.ids.map(Number) : null;
     const before = live.setlistBefore(req.adminId, found.event.id);
+    const was = log.programme(req.adminId, found.event.id);
     if (!ids || !events.reorderItems(req.adminId, found.event.id, ids)) return res.status(400).json({ error: req.t('errors.invalidItems') });
     live.setlistChanged(req.adminId, found.event.id, before);
+    log.programmeChanged(req.adminId, found.event.id, req.user.id, was);
     respond(req, res, found.event.id);
   });
 
@@ -537,8 +563,10 @@ function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }
       (mediaId) => events.findBackground(req.adminId, mediaId));
     if (error) return res.status(400).json({ error });
     const before = live.setlistBefore(req.adminId, found.event.id);
+    const was = log.programme(req.adminId, found.event.id);
     events.replaceItems(req.adminId, found.event.id, value);
     live.setlistChanged(req.adminId, found.event.id, before);
+    log.programmeChanged(req.adminId, found.event.id, req.user.id, was);
     respond(req, res, found.event.id);
   });
 

@@ -201,6 +201,7 @@
     $('edit-link').href = keepFrom(`/events/${ev.id}/edit`);
     // "Retrage din live": a live event back to planned without ending it (event roles)
     $('withdraw-button').hidden = !(ev.status === 'live' && can(state.me, 'screens')); // ending is the operator's (and the owner's)
+    $('log-button').hidden = !(state.me && state.me.user.role === 'owner');
     renderToolsMenu();
   }
 
@@ -1384,6 +1385,8 @@
     quick.opened = false;
     renderQuickDetails();
   });
+
+  $('log-button').addEventListener('click', () => window.EVENT_LOG.open(eventId));
 
   $('withdraw-button').addEventListener('click', async () => {
     if (!window.confirm(t('live.withdrawConfirm'))) return;

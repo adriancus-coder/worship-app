@@ -1276,6 +1276,36 @@ test('item lyrics (migration 051): a song item\'s own sections replace the libra
   mem.close();
 });
 
+test('event log (migration 077): repeats are one line; a handover names who got it; another church writes nothing; the lines go 30 days after the event', () => {
+  const { createEventLog } = require('../lib/event-log');
+  const Database = require('better-sqlite3');
+  const { runMigrations } = require('../lib/db');
+  const mem = new Database(':memory:');
+  mem.pragma('foreign_keys = ON');
+  runMigrations(mem);
+  mem.exec("INSERT INTO admins (id, name, created_at) VALUES (1, 'A', 0), (2, 'B', 0)");
+  mem.exec("INSERT INTO users (id, admin_id, email, name, password_hash, role, created_at) VALUES (1, 1, 'a@x', 'Ana', 'h', 'owner', 0), (2, 1, 'o@x', 'Op', 'h', 'operator', 0)");
+  mem.exec("INSERT INTO events (id, admin_id, name, event_date, created_at, updated_at) VALUES (1, 1, 'E', '2027-01-03', 0, 0)");
+  const log = createEventLog(mem);
+  const T = Date.UTC(2027, 0, 3, 10);
+  log.add(1, 1, 1, 'start', null, T);
+  log.add(1, 1, 1, 'start', null, T + 1000); // a repeat
+  log.add(1, 1, 1, 'start', null, T + 11 * 60000);
+  log.add(2, 1, 1, 'end', null, T); // not that church's event
+  log.add(1, 1, null, 'end', null, T); // the server itself
+  log.liveCommand(1, 1, 1, { type: 'handover.accept' }, { changed: true, handoverEvent: { type: 'accepted', toUserId: 2 } });
+  log.liveCommand(1, 1, 2, { type: 'projector.take' }, { changed: true, handoverEvent: { type: 'taken', emergency: true } });
+  log.liveCommand(1, 1, 2, { type: 'worship.next' }, { changed: false });
+  assert.deepStrictEqual(log.list(1, 1).reverse().map((e) => [e.name, e.action, e.detail]), [
+    ['Ana', 'start', null], ['Ana', 'start', null], ['Ana', 'projectorGiven', { name: 'Op' }], ['Op', 'projectorEmergency', null]]);
+  assert.deepStrictEqual(log.list(2, 1), []);
+  mem.exec('DELETE FROM users WHERE id = 2');
+  assert.strictEqual(log.list(1, 1)[0].name, 'Op', 'the name stays after the account is gone');
+  assert.strictEqual(log.cleanup(Date.UTC(2027, 1, 2, 12)), 0, '30 days after: still there');
+  assert.strictEqual(log.cleanup(Date.UTC(2027, 1, 3, 12)), 4);
+  mem.close();
+});
+
 test('live permissions: the event roles alike in both modes (start / end: owner and operator); member nothing', () => {
   const { permission } = require('../lib/live');
   const E = ['owner', 'presenter', 'leader', 'operator'];
@@ -2582,6 +2612,7 @@ testAsync('platform deletion: refused while active, the exact name, pending -> c
     db.prepare("INSERT INTO notifications (admin_id, user_id, kind, title, event_id, created_at) VALUES (?, ?, 'assigned', 'T', ?, 0)").run(a, userId, eventId);
     db.prepare("INSERT INTO notification_prefs (user_id, admin_id, kind, enabled) VALUES (?, ?, 'reminder', 0)").run(userId, a);
     db.prepare("INSERT INTO event_photos (admin_id, event_id, sent_by, file, created_at) VALUES (?, ?, ?, 'e-0000000000000000.webp', 0)").run(a, eventId, userId);
+    db.prepare("INSERT INTO event_log (admin_id, event_id, user_id, user_name, action, created_at) VALUES (?, ?, ?, 'U', 'start', 0)").run(a, eventId, userId);
     db.prepare("INSERT INTO song_proposals (admin_id, event_id, song_id, proposed_by, created_at) VALUES (?, ?, ?, ?, 0)").run(a, eventId, songId, userId);
     db.prepare("INSERT INTO song_themes (song_id, admin_id, position, name, name_norm) VALUES (?, ?, 0, 'Paști', 'pasti')").run(songId, a);
     db.prepare('INSERT INTO live_shown (event_id, admin_id, item_id, step) VALUES (?, ?, 1, 0)').run(eventId, a);

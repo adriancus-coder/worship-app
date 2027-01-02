@@ -43,6 +43,8 @@ const { createNotificationsRouter } = require('./routes/notifications');
 const { createProposalsRouter } = require('./routes/proposals');
 const { createEventPhotosRouter } = require('./routes/event-photos');
 const { createEventPhotoStore } = require('./lib/event-photos');
+const { createEventLogRouter } = require('./routes/event-log');
+const { createEventLog } = require('./lib/event-log');
 const { createPlatformRouter } = require('./routes/platform');
 const { createPwaRouter } = require('./routes/pwa');
 const { createLiveHub } = require('./socket/live');
@@ -90,11 +92,14 @@ logger.info(email.enabled ? `Email: enabled, from ${config.EMAIL_FROM}` : 'Email
 const invites = createInviteService({ db, config, logger, email }); // invitation / reset links
 const SESSION_CLEANUP_MS = 60 * 60 * 1000;
 const eventPhotos = createEventPhotoStore(db, config.DATA_DIR);
+const eventLog = createEventLog(db, logger);
 function cleanupSessions() {
   const removed = auth.deleteExpiredSessions();
   if (removed > 0) logger.info(`Deleted ${removed} expired session(s)`);
   const photos = eventPhotos.cleanup();
   if (photos > 0) logger.info(`Deleted ${photos} photo(s) of past events`);
+  const lines = eventLog.cleanup();
+  if (lines > 0) logger.info(`Deleted ${lines} register line(s) of past events`);
 }
 cleanupSessions();
 setInterval(cleanupSessions, SESSION_CLEANUP_MS).unref();
@@ -168,6 +173,7 @@ app.use(createMeRouter({ db, auth, config, logger, live }));
 app.use(createSongsRouter({ db, auth, config, logger, live, storage }));
 app.use(createResurseRouter({ db, auth, logger, live }));
 app.use(createEventsRouter({ db, auth, logger, live, ai, photos: eventPhotos }));
+app.use(createEventLogRouter({ db, auth }));
 app.use(createBridgeRouter({ db, auth, logger, bridge }));
 app.use(createSvPanelRouter({ auth, svPanel }));
 app.use(createHomeRouter({ db, auth }));

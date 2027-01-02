@@ -21,6 +21,7 @@ const { requireRole } = require('../lib/auth');
 const { createEventStore } = require('../lib/events');
 const { requirePerm } = require('../lib/roles');
 const { BridgeError } = require('../lib/bridge/client');
+const { createEventLog } = require('../lib/event-log');
 
 // BridgeError code -> HTTP status. Everything else is a bad gateway (SV / transport).
 const STATUS_BY_CODE = {
@@ -32,6 +33,7 @@ const STATUS_BY_CODE = {
 
 function createBridgeRouter({ db, auth, logger, bridge }) {
   const router = express.Router();
+  const log = createEventLog(db, logger); // "Registru": who did what
   const events = createEventStore(db);
   const canEdit = requirePerm('screens'); // the translation bridge: the owner and the operator
   const ownerOnly = requireRole('owner');
@@ -87,6 +89,7 @@ function createBridgeRouter({ db, auth, logger, bridge }) {
       const result = body.svEventId !== undefined
         ? await bridge.connectPaired(req.adminId, event.id, { svEventId: body.svEventId })
         : await bridge.connect(req.adminId, event.id, { svBaseUrl: body.svBaseUrl, code: body.code });
+      log.add(req.adminId, event.id, req.user.id, 'translationOn');
       logger.info(`Bridge connected for event #${event.id} by user #${req.user.id} (admin #${req.adminId}${body.svEventId !== undefined ? ', paired' : ''})`);
       res.json(result);
     } catch (err) {
@@ -143,6 +146,7 @@ function createBridgeRouter({ db, auth, logger, bridge }) {
     const event = loadEvent(req, res);
     if (!event) return;
     await bridge.disconnect(req.adminId, event.id);
+    log.add(req.adminId, event.id, req.user.id, 'translationOff');
     logger.info(`Bridge disconnected for event #${event.id} by user #${req.user.id} (admin #${req.adminId})`);
     res.json(bridge.status(req.adminId, event.id));
   }));

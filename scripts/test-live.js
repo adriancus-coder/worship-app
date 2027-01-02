@@ -2256,6 +2256,57 @@ async function main() {
     assert.strictEqual(fs.readdirSync(folder).length, 0, 'the files go with the event');
   });
 
+  await step('event log: who started it and who did what, for the owner only; a verse is no line, another song is; repeats are one; gone with the event', async () => {
+    const song = (await api('POST', '/api/songs', owner, { title: 'Din registru', sections: [{ type: 'verse', content: 'Unu' }, { type: 'chorus', content: 'Doi' }] })).body.song.id;
+    const evL = (await api('POST', '/api/events', owner, { name: 'Cu registru', eventDate: day(3), startTime: '10:00' })).body.event;
+    const url = `/api/events/${evL.id}/log`;
+    const log = async () => (await api('GET', url, owner)).body;
+    const lines = async () => (await log()).entries.reverse().map((e) => [e.name, e.action, ...(e.detail ? [e.detail] : [])]);
+    const ownerName = (await api('GET', '/api/auth/me', owner)).body.user.name;
+    for (const other of [leader, operator, member]) assert.strictEqual((await api('GET', url, other)).status, 403, 'the owner only');
+    const put = (items) => api('PUT', `/api/events/${evL.id}/items`, leader, { items });
+    await put([{ type: 'song', songId: song }, { type: 'prayer', body: 'Pentru bolnavi' }, { type: 'verse', reference: 'Psalmul 23' }]);
+    const items = (await api('GET', `/api/events/${evL.id}`, leader)).body.items;
+    const same = (it) => ({ id: it.id, type: it.type, songId: it.songId, title: it.title, body: it.body, reference: it.reference, transpose: it.transpose });
+    await put(items.map(same)); // nothing changed: no line
+    await put([same(items[2]), { ...same(items[0]), transpose: 2 }]);
+    await api('PUT', `/api/events/${evL.id}`, leader, { name: 'Cu registru', eventDate: day(3), startTime: '11:00' });
+    const leaderName = (await api('GET', '/api/auth/me', leader)).body.user.name;
+    assert.deepStrictEqual(await lines(), [
+      [ownerName, 'created'],
+      [leaderName, 'itemsAdded', { items: ['Din registru', { type: 'prayer' }, 'Psalmul 23'] }],
+      [leaderName, 'itemsRemoved', { items: [{ type: 'prayer' }] }],
+      [leaderName, 'itemsEdited', { items: ['Din registru'] }],
+      [leaderName, 'itemsMoved'],
+      [leaderName, 'details', { fields: ['startTime'] }],
+    ]);
+    assert.strictEqual((await log()).started, null, 'not started yet');
+    const from = (await lines()).length;
+    const op = await joined(operator, evL.id);
+    const say = async (cmd) => { const r = await emit(op.socket, 'live:command', { eventId: evL.id, ...cmd }); assert.ok(r.ok, JSON.stringify([cmd, r])); };
+    await say({ type: 'event.start' });
+    await say({ type: 'projector.goto', itemId: items[0].id, step: 0 });
+    await say({ type: 'projector.next' }); // its first section: no line
+    await say({ type: 'projector.next' });
+    await say({ type: 'projector.source', source: 'black' });
+    await say({ type: 'clock.set', show: true, scale: 1.2 });
+    await say({ type: 'clock.set', scale: 1.4 });
+    await say({ type: 'operator.addItem', target: 'projector', item: { type: 'announcement', title: 'Agapă' } });
+    await say({ type: 'event.end' });
+    op.socket.close();
+    const operatorName = (await api('GET', '/api/auth/me', operator)).body.user.name;
+    const after = (await lines()).slice(from);
+    assert.ok(after.every((l) => l[0] === operatorName));
+    assert.deepStrictEqual(after.map((l) => l.slice(1)), [
+      ['start'], ['projectorAt', { items: ['Din registru'] }], ['projectorSource', { source: 'black' }], ['projectorSettings', { what: 'clock' }],
+      ['itemsAddedProjector', { items: ['Agapă'] }], ['end'],
+    ]);
+    assert.strictEqual((await log()).started.name, operatorName);
+    await api('DELETE', `/api/events/${evL.id}`, owner);
+    assert.strictEqual((await api('GET', url, owner)).status, 404, 'gone with the event');
+    await api('DELETE', `/api/songs/${song}`, owner);
+  });
+
   await step('view as: an owner sees the app as member / operator / leader (every guard follows), back restores all; a leader cannot', async () => {
     const viewAs = (cookie, role) => api('PUT', '/api/me/view-as', cookie, { role });
     const page = (url, cookie) => fetch(base() + url, { headers: { Cookie: cookie }, redirect: 'manual' }).then((r) => r.status);

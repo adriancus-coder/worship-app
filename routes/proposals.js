@@ -5,6 +5,7 @@ const asyncRoute = require('../lib/async-route');
 const { createEventStore } = require('../lib/events');
 const { seesAllEvents } = require('../lib/roles');
 const { createProposalStore } = require('../lib/proposals');
+const { createEventLog } = require('../lib/event-log');
 
 // Song proposals (lib/proposals.js):
 //   GET  /api/events/:id/proposals              members: their own; event roles: all, with names
@@ -15,6 +16,7 @@ const { createProposalStore } = require('../lib/proposals');
 // console sends), the shared setlist otherwise.
 function createProposalsRouter({ db, auth, logger, live, notifications }) {
   const router = express.Router();
+  const log = createEventLog(db, logger); // "Registru": who did what
   const events = createEventStore(db);
   const proposals = createProposalStore(db);
 
@@ -86,8 +88,10 @@ function createProposalsRouter({ db, auth, logger, live, notifications }) {
       itemId = out.itemId;
     } else {
       const before = live.setlistBefore(req.adminId, found.event.id);
+      const was = log.programme(req.adminId, found.event.id);
       itemId = events.addOperatorItem(req.adminId, found.event.id, { type: 'song', songId: proposal.songId, title: '', body: '', reference: '', url: '', durationMin: null }, null, 'shared');
       live.setlistChanged(req.adminId, found.event.id, before);
+      log.programmeChanged(req.adminId, found.event.id, req.user.id, was);
     }
     const settled = proposals.settle(req.adminId, found.event.id, proposal.id, { status: 'added', decidedBy: req.user.id, target, itemId });
     logger.info(`Proposal #${proposal.id} added (${target}, ${position}) by user #${req.user.id} (admin #${req.adminId})`);
@@ -102,6 +106,7 @@ function createProposalsRouter({ db, auth, logger, live, notifications }) {
     const proposal = openProposal(req, res, found);
     if (!proposal) return;
     const settled = proposals.settle(req.adminId, found.event.id, proposal.id, { status: 'declined', decidedBy: req.user.id, note: (req.body || {}).note });
+    log.add(req.adminId, found.event.id, req.user.id, 'proposalDeclined', { items: [proposal.songTitle] });
     logger.info(`Proposal #${proposal.id} declined by user #${req.user.id} (admin #${req.adminId})`);
     notifications.onProposalDecided(req.adminId, found.event, settled).catch((err) => logger.error('proposal decision notification failed', err));
     res.json({ proposal: settled, ...payload(req, found) });
