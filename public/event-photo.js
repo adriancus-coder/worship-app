@@ -7,6 +7,7 @@
 // written next to it. The photo is read by the AI (POST /api/events/songs/photo); the dialog
 // shows what it read and the song found for it, to check. A song it is not sure of says so; one
 // that is not in the library is looked up with the usual search (also on resursecrestine.ro).
+// "Versuri" on a line opens the song found, to read its words; closing it goes back to the list.
 // Only "Pune N cântări în program" changes the programme, and "Salvează" keeps it.
 //
 //   EVENT_PHOTO.create({ eventId, canPut(), songIds(), pickSong(query) -> Promise<song | null>,
@@ -65,6 +66,29 @@
       return n ? t('songPhoto.keyMoved', { key: shown(key), original: shown(row.song.song_key) }) : t('songPhoto.keySame', { key: shown(key) });
     }
 
+    // The words of the song found, over the list: nothing chosen there changes.
+    const peek = $('photo-song-dialog');
+    const peekStatus = $('photo-song-status');
+    let peeking = 0;
+    async function openSong(song, key) {
+      const turn = ++peeking;
+      $('photo-song-title').textContent = song.title;
+      $('photo-song-key').textContent = key || '';
+      $('photo-song-words').replaceChildren();
+      peekStatus.className = 'muted';
+      peekStatus.textContent = t('events.loading');
+      peek.showModal();
+      const res = await api(`/api/songs/${song.id}`).catch(() => null);
+      if (turn !== peeking) return; // closed meanwhile
+      if (!res || !res.ok) {
+        peekStatus.className = 'message error';
+        peekStatus.textContent = (res && res.body && res.body.error) || t('common.networkError');
+        return;
+      }
+      peekStatus.textContent = '';
+      $('photo-song-words').replaceChildren(...window.SONG_RENDER.sectionsView(res.body.song.sections, { textOnly: true, headingLevel: 3 }));
+    }
+
     function rowNode(row, i) {
       const on = included(row);
       const search = el('button', {
@@ -100,7 +124,12 @@
           onchange: (event) => { row.song = row.options.find((o) => o.id === Number(event.target.value)); row.include = null; render(); list.children[i].querySelector('.photo-song').focus(); },
         }, row.options.map((o) => el('option', { value: String(o.id), text: o.title, selected: o.id === row.song.id })))
         : null;
-      return el('li', { class: `plan-photo-row photo-row${on || !row.song ? '' : ' off'}` }, el('div', { class: 'photo-found' }, main, search), ...notes, guesses);
+      const words = row.song ? el('button', {
+        type: 'button', class: 'secondary photo-words', 'data-icon': 'list', text: t('songPhoto.words'), 'aria-label': t('songPhoto.wordsFor', { title: row.song.title }),
+        onclick: () => openSong(row.song, keyHint(row)),
+      }) : null;
+      return el('li', { class: `plan-photo-row photo-row${on || !row.song ? '' : ' off'}` }, el('div', { class: 'photo-found' }, main, search),
+        el('div', { class: 'photo-facts' }, el('div', { class: 'photo-notes' }, ...notes), words), guesses);
     }
 
     function render() {
@@ -233,6 +262,8 @@
     $('photo-add').addEventListener('click', add);
     $('photo-cancel').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => { state.reading += 1; });
+    for (const close of [$('photo-song-close'), $('photo-song-x')]) close.addEventListener('click', () => peek.close());
+    peek.addEventListener('close', () => { peeking += 1; });
     document.addEventListener('i18n:change', () => { if (dialog.open) render(); });
     document.addEventListener('notation:change', () => { if (dialog.open) render(); });
 

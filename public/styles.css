@@ -3760,6 +3760,10 @@ dialog.photo-dialog { width: min(560px, calc(100vw - 24px)); }
 .photo-found { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .photo-dialog > .form-actions { position: sticky; bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px 12px; background: var(--background); }
 .photo-found > .photo-search { flex: none; }
+.photo-facts { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.photo-notes { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-width: 0; align-self: center; }
+.photo-facts > .photo-words { flex: none; }
+#photo-song-status:empty { display: none; }
 .photo-dialog #photo-add { flex: 1 1 100%; }
 .photo-mode { display: flex; margin: 0 0 10px; }
 .photo-mode > button { flex: 1 1 auto; }
