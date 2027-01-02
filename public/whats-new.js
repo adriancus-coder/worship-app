@@ -34,7 +34,7 @@
       el('h2', { id: 'whats-new-title', text: t('whatsNew.allTitle') }),
       ...releases.map((r) => el('section', { class: 'whats-new-release' },
         el('h3', { text: r.title }),
-        el('p', { class: 'whats-new-date', text: formatDate(r.id, String(new Date().getFullYear())) }),
+        el('p', { class: 'whats-new-date', text: formatDate(r.date, String(new Date().getFullYear())) }),
         el('ul', { class: 'whats-new-list' }, ...r.items.map((item) => el('li', { text: item }))))));
     if (!dialog.open) dialog.showModal();
     dialog.querySelector('#whats-new-close').focus();

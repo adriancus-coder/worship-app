@@ -3,7 +3,7 @@
 const express = require('express');
 const { releasesFor, latest } = require('../lib/whats-new');
 
-// GET /api/whats-new  { latest, releases: [{ id, title, items }] } in the request language,
+// GET /api/whats-new  { latest, releases: [{ id, date, title, items }] } in the request language,
 // newest first (the last 10), only what is new for this person's role / rights: what
 // public/whats-new.js lists from the menu. `latest` is the newest release of all.
 function createWhatsNewRouter({ auth }) {
