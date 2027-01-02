@@ -4,7 +4,7 @@
 // (viewing) a tap on a song row shows the whole song and a tap on a section opens "⤢ Versuri
 // mari" there, swiping on into the next song (whose row opens); inside the big view a tap on
 // the text ("Toată cântarea", the tool too on wide screens) lists the sections and a tap on one goes there, back to
-// the large view; the editor keeps its preview as it was (no tap targets). A member at 375,
+// the large view; the same while editing, with nothing unsaved. A member at 375,
 // the leader at 1024; the leader's live big view has the whole-song tool too. Before the
 // start, the leader's "Versuri mari" opens the first song big and the live page's rows read
 // the songs the same way.
@@ -91,13 +91,13 @@ module.exports = {
     await app.api(app.cookies.owner, 'POST', `/api/events/${E}/withdraw`, {});
     await l.context().close();
 
-    // the editor: the preview is not a tap target
+    // the editor: the same, while nothing is unsaved
     const o = await signIn('owner', { width: 1024, lang: 'ro' });
     await o.goto(`${app.url}/events/${E}/edit`);
     await o.waitForSelector('#items .item-main');
     await o.locator('#items .item-main').first().click();
     await o.waitForSelector('#detail .detail-sections .song-section');
-    check(!(await o.locator('#detail .detail-sections.is-tappable').count()) && !(await o.locator('#detail .now-song-hint').count()), 'the editor: the preview as before (no tap targets, no hint)');
+    check(await o.locator('#detail .detail-sections.is-tappable').count() === 1, 'editing, nothing unsaved: a section opens the big view here too');
     // the leader's live big view: the whole-song tool, a tap moves live
     await app.api(app.cookies.owner, 'POST', `/api/events/${E}/start`, {});
     await o.goto(`${app.url}/events/${E}/live?view=full`);

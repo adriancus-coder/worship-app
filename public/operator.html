@@ -51,6 +51,8 @@
              column (the choice is kept on the device; open proposals count on "Adaugă"). -->
         <section class="op-setlist" aria-labelledby="op-setlist-heading" data-sticky-fit>
           <h2 id="op-setlist-heading" class="sr-only" data-i18n="operator.leftLabel"></h2>
+          <!-- the photos of the song list sent from the event page (public/event-photos.js) -->
+          <div id="photos-in" class="photos-in" aria-live="polite" hidden></div>
           <div class="tabs op-left-tabs" role="tablist" data-i18n-aria-label="operator.leftLabel">
             <button type="button" role="tab" id="op-tab-program" aria-controls="op-list" aria-selected="true" data-i18n="operator.setlistHeading"></button>
             <button type="button" role="tab" id="op-tab-add" aria-controls="op-add" aria-selected="false" tabindex="-1"><span data-i18n="operator.addTab"></span> <span class="tab-count" id="op-add-count"></span></button>
@@ -187,6 +189,7 @@
   <script src="/programme-strip.js"></script>
   <script src="/sv-panel.js"></script>
   <script src="/event-about.js"></script>
+  <script src="/event-photos.js"></script>
   <script src="/operator.js"></script>
 </body>
 </html>

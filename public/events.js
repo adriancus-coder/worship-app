@@ -24,7 +24,7 @@
   }
 
   function eventHref(event) {
-    return canEdit(state.me) ? `/events/${event.id}/edit` : `/events/${event.id}`;
+    return `/events/${event.id}`; // edited right there until it starts (public/event.js)
   }
 
   // "Planificat" is the usual state of a coming event, "Încheiat" of a past one: only live is said

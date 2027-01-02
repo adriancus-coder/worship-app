@@ -2581,6 +2581,7 @@ testAsync('platform deletion: refused while active, the exact name, pending -> c
     db.prepare("INSERT INTO push_subscriptions (admin_id, user_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, 'p', 'a', 0)").run(a, userId, `https://push.test/${a}`);
     db.prepare("INSERT INTO notifications (admin_id, user_id, kind, title, event_id, created_at) VALUES (?, ?, 'assigned', 'T', ?, 0)").run(a, userId, eventId);
     db.prepare("INSERT INTO notification_prefs (user_id, admin_id, kind, enabled) VALUES (?, ?, 'reminder', 0)").run(userId, a);
+    db.prepare("INSERT INTO event_photos (admin_id, event_id, sent_by, file, created_at) VALUES (?, ?, ?, 'e-0000000000000000.webp', 0)").run(a, eventId, userId);
     db.prepare("INSERT INTO song_proposals (admin_id, event_id, song_id, proposed_by, created_at) VALUES (?, ?, ?, ?, 0)").run(a, eventId, songId, userId);
     db.prepare("INSERT INTO song_themes (song_id, admin_id, position, name, name_norm) VALUES (?, ?, 0, 'Paști', 'pasti')").run(songId, a);
     db.prepare('INSERT INTO live_shown (event_id, admin_id, item_id, step) VALUES (?, ?, 1, 0)').run(eventId, a);

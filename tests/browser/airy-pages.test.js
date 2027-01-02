@@ -37,7 +37,7 @@ module.exports = {
       await p.click('#tab-upcoming');
       await p.waitForSelector('a.next-card');
       await p.click('.next-card');
-      await p.waitForURL(/\/events\/\d+\/edit/);
+      await p.waitForURL(/\/events\/\d+/);
       check(true, `${tag} the card opens the event`);
 
       if (lang === 'ro') for (let n = 1; n <= 9; n++) await app.api(owner, 'POST', '/api/team', { name: `Ștefan ${n}`, email: `s${n}@x.ro`, role: 'member' });

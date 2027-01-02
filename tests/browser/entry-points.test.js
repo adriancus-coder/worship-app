@@ -25,9 +25,9 @@ module.exports = {
     // no button (the event's name opens the event page)
     const planned = {
       owner: [null, null, /Începe programul/],
-      presenter: [null, null, /Pregătește/],
-      leader: [null, null, /Pregătește/],
-      operator: [null, null, /Pregătește/],
+      presenter: [null, null, /Live/],
+      leader: [null, null, /Live/],
+      operator: [null, null, /Începe programul/],
       member: [null, null, null],
     };
     const pages = {};
@@ -40,7 +40,7 @@ module.exports = {
       await p.goto(`${app.url}/events/${E}`);
       await p.waitForSelector('#items .item-main');
       const row = await eventRow(p);
-      if (eventPrimary) check(row.length && eventPrimary.test(row[0]) && row[0].startsWith('*'), `${role} planned: the event page's primary "${row[0]}"`, row);
+      if (eventPrimary) check(row.length && eventPrimary.test(row[0]) && !row.some((x) => /Pregătește/.test(x)) && await p.isVisible('#add-bar'), `${role} planned: "${row[0]}" first; the programme is edited right here`, row);
       else check(row.length === 0 && await p.isHidden('#event-actions'), `${role} planned: no action on the event page (the programme is the page)`, row);
       const a = await layoutAudit(p, 'main');
       check(!a.overflow && !a.small.length, `${role}: no overflow, targets >= 44 px`, a);

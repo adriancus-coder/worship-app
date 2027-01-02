@@ -19,7 +19,7 @@ const realDate = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) &
 // Events and setlists, scoped to req.adminId. Writes: the 'events' right; start / end /
 // withdraw: the 'live' right (lib/roles.js). Members see every event as soon as it exists.
 // Another admin's event does not exist here: 404.
-function createEventsRouter({ db, auth, logger, live, ai = null }) {
+function createEventsRouter({ db, auth, logger, live, ai = null, photos = null }) {
   const router = express.Router();
   const events = createEventStore(db);
   const assignments = createAssignmentStore(db); // a copy of an event copies its team (pending)
@@ -413,6 +413,7 @@ function createEventsRouter({ db, auth, logger, live, ai = null }) {
   router.delete('/api/events/:id', canEdit, (req, res) => {
     const found = load(req, res);
     if (!found) return;
+    if (photos) photos.removeFiles(req.adminId, found.event.id); // the rows go with the event
     events.remove(req.adminId, found.event.id);
     live.eventChanged(req.adminId, found.event.id);
     logger.info(`Event #${found.event.id} deleted by user #${req.user.id} (admin #${req.adminId})`);
