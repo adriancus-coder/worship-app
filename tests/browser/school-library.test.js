@@ -54,12 +54,15 @@ module.exports = {
     await p.waitForSelector('#songs li');
     const church = await p.evaluate(() => ({ pressed: document.querySelector('#collection-switch [aria-pressed="true"]').dataset.collection, rows: [...document.querySelectorAll('#songs li')].map((li) => li.textContent), href: document.getElementById('new-song').getAttribute('href') }));
     check(church.pressed === 'main' && !church.rows.some((x) => /copii/i.test(x)) && church.href === '/songs/new', 'the library opens on the church\'s: no school songs; "Cântare nouă" plain', church);
+    await p.click('#library-filters'); // phones: the library switch is in the filters
     await p.click('#collection-switch [data-collection="school"]');
     await p.waitForFunction(() => document.querySelectorAll('#songs li').length === 2);
     const schoolTab = await p.evaluate(() => ({ url: location.search, rows: [...document.querySelectorAll('#songs li')].map((li) => li.querySelector('.song-title').textContent), href: document.getElementById('new-song').getAttribute('href'), exportHref: document.getElementById('export-library').getAttribute('href') }));
     check(/collection=school/.test(schoolTab.url) && schoolTab.rows.length === 2 && schoolTab.href === '/songs/new?collection=school' && /collection=school/.test(schoolTab.exportHref), 'the school tab: its two songs, the URL, "Cântare nouă" and the export aimed there', schoolTab);
     const a = await layoutAudit(p, '#library-collections');
     check(!a.overflow && !a.small.length, 'the switch 375: no overflow, targets >= 44 px', a);
+    await p.click('#filters-done');
+    check(await p.textContent('#filters-on-text') === 'Școala duminicală', 'the list says it is the school\'s');
     // the editor: the choice, preselected from the tab
     await p.click('#new-song');
     await p.waitForSelector('#song-key-collection-label');

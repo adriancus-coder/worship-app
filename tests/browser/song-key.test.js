@@ -92,7 +92,9 @@ module.exports = {
       const tagged = await o.$$eval('#songs li', (l2) => l2.filter((li) => li.querySelector('.tag-no-key')).map((li) => li.querySelector('.song-title').textContent));
       check(JSON.stringify(tagged) === JSON.stringify(['Import fără ton']), `${tag} library: only the keyless song carries the "fără ton" tag`, tagged);
       check((await o.getAttribute('#filter-no-key', 'aria-pressed')) === 'false', `${tag} the filter is a selection control (aria-pressed)`);
+      if (width < 900) await o.click('#library-filters');
       await o.click('#filter-no-key');
+      if (width < 900) await o.click('#filters-done');
       await o.waitForFunction(() => document.querySelectorAll('#songs li').length === 1);
       check((await o.textContent('#songs .song-title')) === 'Import fără ton' && /noKey=1/.test(o.url()), `${tag} "Fără ton" lists the keyless songs; the filter is in the URL`);
       await o.reload();
@@ -119,8 +121,14 @@ module.exports = {
     check((await m.textContent('#song-key-box .song-key-value')) === E && await m.locator('#song-key-box button').count() === 0, `member: sees "Ton: ${E}", no Schimbă`);
     await m.goto(`${app.url}/library`);
     await m.waitForFunction(() => document.querySelectorAll('#songs li').length >= 4);
+    await m.click('#library-filters');
     await m.click('#filter-no-key');
+    await m.click('#filters-done');
     await wait(500);
+    check(await m.textContent('#filters-on-text') === 'Fără ton' && /Filtre: Fără ton/.test(await m.getAttribute('#library-filters', 'aria-label')), 'phone: the filter that is on is named above the list and on the button');
     check((await m.locator('#songs li').count()) === 1, 'member: the "Fără ton" filter works too');
+    await m.click('#filters-clear');
+    await m.waitForFunction(() => document.querySelectorAll('#songs li').length >= 4);
+    check(await m.isHidden('#filters-on') && !/noKey/.test(m.url()), '"Arată toate" clears it');
   },
 };

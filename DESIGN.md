@@ -48,6 +48,21 @@ decoration.
 - **Song page**: title, key, lyrics; everything else in the "⋯" panel (`#song-more`).
 - **Panels, dialogs, menus**: the sheet's colour with a 1 px border.
 
+## Airy and easy to use
+Adrian's two goals (2 January 2027), on phones first; Acasă and Biblioteca are the model.
+- Side margin 20 px, the page title 2 rem on its own row with at most two round icon actions, 20 px
+  under it, 36 px between groups. Space separates first, then a fill; a border is the last choice.
+- Acasă starts with three tiles (`.home-tile`, Adrian, 2 Jan 2027): the team, tall, on the left; the next
+  days and the songs on the right; each opens its page. Then "Urmează". During a service the live card comes first.
+- One card per screen (`.now-card`), for what matters now; lists are plain rows, 64 px (72 px with a
+  second line), and the whole row opens the item. On a card, keys and answers stand on `--background`.
+- The main action of a page is top right; a round icon button (`.round-action`) only for what
+  everybody knows (plus, bell, search, filter), always with a name for a screen reader.
+- One search field above a list. Filters open from the icon in it, in a sheet; what is on is said
+  above the list, with "Arată toate". From 900 px there is room for them in a row.
+- A count stands for names when one tap shows the names (the team on Acasă).
+- The live pages, the console and the follow page stay compact: speed comes first there.
+
 ## Layout
 What a page is for comes first. The head is one bar: back, the title with one line of facts, the
 actions, "⋯". Facts that matter less (notes, summaries, the usual state, counts of 0) never push
@@ -55,7 +70,7 @@ the main list down: on wide screens they stand in the side column, on phones aft
 rare tools are in "⋯". A button is as wide as its words, a tab row too. The event page is the
 model (`public/event.html`).
 
-The same on every page: Acasă opens with the songs; Biblioteca and Media with their list (upload
+The same on every page: Acasă opens with the next service on its card; Biblioteca and Media with their list (upload
 forms behind "Adaugă"); live and the console have one row on top. An explanation is behind the
 "i" by its heading (`data-info-tip`), not a paragraph. Never say twice what a button says.
 

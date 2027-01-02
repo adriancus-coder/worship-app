@@ -32,11 +32,17 @@
         <div class="input-row search-row">
           <input type="search" id="q" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"
             maxlength="200" aria-describedby="q-hint" aria-controls="songs">
+          <!-- phones and tablets: the tools below open as a sheet (public/library.js) -->
+          <button type="button" class="secondary library-filters" id="library-filters" data-icon="filter" aria-haspopup="dialog" data-i18n-aria-label="library.filters"></button>
           <button type="submit" class="secondary" id="online-search" hidden data-icon="search" data-i18n-aria-label="online.searchBoth"><span class="online-long" data-i18n="online.searchBoth"></span><span class="online-short" data-i18n="online.searchShort"></span></button>
         </div>
         <span class="sr-only" id="q-hint"></span>
       </form>
-      <div class="library-tools">
+      <p id="filters-on" class="filters-on" role="status" hidden>
+        <span id="filters-on-text"></span>
+        <button type="button" class="secondary" id="filters-clear" data-icon="close" data-i18n="library.filtersClear"></button>
+      </p>
+      <div class="library-tools" id="library-tools">
         <!-- Which library (migration 060): the church's or the Sunday school's (a selection) -->
         <div class="library-collections" id="library-collections">
           <span class="sr-only" id="collection-label" data-i18n="library.collectionLabel"></span>
@@ -80,6 +86,13 @@
         <ul id="online-results" class="song-list"></ul>
       </section>
     </div>
+
+    <dialog id="filters-sheet" class="filters-sheet" aria-labelledby="filters-heading">
+      <div class="filters-sheet-head">
+        <h2 id="filters-heading" data-i18n="library.filters"></h2>
+        <button type="button" class="secondary" id="filters-done" data-icon="check" data-i18n="library.filtersDone"></button>
+      </div>
+    </dialog>
 
     <dialog id="online-preview" class="preview-dialog" aria-labelledby="preview-title">
       <div class="preview-dialog-head">

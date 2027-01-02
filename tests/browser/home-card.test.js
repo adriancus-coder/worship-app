@@ -33,6 +33,10 @@ module.exports = {
     check(!(await m.locator('#now .now-items').count()), 'folded, it stays folded on this device');
     await m.click('#now .now-program-toggle');
     await m.waitForSelector('#now .now-items');
+    const counts = await m.textContent('#now .now-team-counts');
+    check(/^Vin: 1 · Poate: 1 · Nu pot: 1 · Fără răspuns: \d+$/.test(counts) && !(await m.$('#now .now-answer')), 'phone: the team is one row, a count per answer', counts);
+    await m.click('#now .now-team-toggle');
+    await m.waitForSelector('#now .now-answer');
     const card = await m.evaluate(() => ({
       items: [...document.querySelectorAll('#now .now-item')].map((li) => ({ title: li.querySelector('.now-item-title').textContent, key: li.querySelector('.now-item-key') ? li.querySelector('.now-item-key').textContent : null, keyButton: Boolean(li.querySelector('button.now-item-key')) })),
       people: [...document.querySelectorAll('#now .now-answer')].map((p) => ({ text: p.textContent, status: [...p.classList].find((c) => /^now-answer-/.test(c)).replace('now-answer-', '') })),
@@ -50,7 +54,7 @@ const line = (status) => (card.people.find((p) => p.status === status) || {}).te
     const o = await signIn('owner', { width: 1024, lang: 'ro' });
     await laterAnswers(o); // the owner's own invitation pop-up is not this test's
     await o.waitForSelector('#now .now-items');
-    check(await o.isVisible('#now .now-key-hint') && !(await o.$('#now .now-keys')), 'owner: "Atinge gama…", the choice waits for a song');
+    check(/schimbă gama/.test(await o.getAttribute('#now .now-item-key >> nth=0', 'aria-label')) && !(await o.$('#now .now-key-hint')) && !(await o.$('#now .now-keys')), 'owner: the key is a button that says what it does, no hint line; the choice waits for a song');
     await o.click('#now .now-item .now-item-key >> nth=0');
     await o.waitForSelector('#now .now-keys');
     const where = await o.evaluate(() => { const li = document.querySelector('#now .now-item.is-picked'); const row = li && li.querySelector('.now-key-row'); const badge = li && li.querySelector('.now-item-key').getBoundingClientRect(); return { inRow: Boolean(row), underBadge: row ? row.getBoundingClientRect().top >= badge.bottom : false, first: li === document.querySelector('#now .now-item'), wide: row ? row.scrollWidth <= row.clientWidth + 1 : false }; });
