@@ -82,6 +82,9 @@ module.exports = {
     check(/adăugat/.test(item) && (await credentials(p)).length === 1 && /de acum intri cu Face ID/.test(await p.textContent('#passkey-message')), 'added: the device is listed, the authenticator holds one key', item);
     const list = (await app.api(app.cookies.owner, 'GET', '/api/me/passkeys')).body.passkeys;
     check(list.length === 1 && list[0].name === 'other' && list[0].lastUsedAt === null, 'GET /api/me/passkeys: one key, not used yet', list);
+    await p.click('#passkey-add');
+    await p.waitForSelector('#passkey-message.error');
+    check((await p.textContent('#passkey-message')) === 'Cheia aceasta e deja înregistrată.', 'added again on the same device: said in the person\'s language, not the browser\'s English', await p.textContent('#passkey-message'));
     const a = await layoutAudit(p, '#passkeys');
     check(!a.overflow && !a.small.length, 'the profile section 390: no overflow, targets >= 44 px', a);
     await logout(p);
@@ -117,6 +120,13 @@ module.exports = {
     await wait(300);
     check(await d2.$('#passkey-offer .home-offer') === null, 'after "Adaugă" the card does not come back');
     await d2.context().close();
+    // the device holds a key but this browser does not remember it (the home-screen app)
+    await p.goto(`${base}/app`);
+    await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('wa_passkey_device:')).forEach((k) => localStorage.removeItem(k)));
+    await p.reload();
+    await p.click('#passkey-offer-add');
+    await p.waitForFunction(() => /Ai deja Face ID/.test(document.querySelector('#passkey-offer .message')?.textContent || ''), null, { timeout: 10000 });
+    check(true, '"Adaugă" where the key is already there: "Ai deja Face ID", no error');
     await p.goto(`${base}/app`);
     await p.waitForSelector('#status[hidden]', { state: 'attached', timeout: 10000 });
     await wait(300);
@@ -187,5 +197,38 @@ module.exports = {
     check(/nu are o cheie|Intră cu parola/.test(await p.textContent('#passkey-message')) && /\/login/.test(p.url()), 'the authenticator still holds the key, the server does not: a clear message, still on the login page');
     await wait(100);
     for (const page of [p, v, i]) await page.context().close();
+
+    // --- only the church account signs in (LOCAL_SIGNIN=false): no offer to add a key --------
+    const left = await device(390); // an old key, made while the app's own sign-in was on
+    const [name, value] = app.cookies.owner.split(';')[0].split('=');
+    await left.context().addCookies([{ name, value, url: base }]);
+    await left.goto(`${base}/profile`);
+    await left.click('#passkey-add');
+    await left.waitForSelector('#passkey-list .passkey-item');
+    await app.stop();
+    Object.assign(module.exports.app.env, { ACCOUNT_ISSUER: 'http://127.0.0.1:9', ACCOUNT_CLIENT_ID: 'worship', ACCOUNT_CLIENT_SECRET: 'x', LOCAL_SIGNIN: 'false' });
+    await app.start();
+    const off = await device(390);
+    await off.context().addCookies([{ name, value, url: base }]);
+    await off.goto(`${base}/app`);
+    await off.waitForSelector('#status[hidden]', { state: 'attached', timeout: 10000 });
+    await wait(300);
+    check(new URL(off.url()).pathname === '/app' && await off.$('#passkey-offer .home-offer') === null, 'only the church account signs in: Home does not offer Face ID');
+    await off.context().close();
+    await left.goto(`${base}/profile`);
+    await left.waitForSelector('#passkey-list .passkey-item');
+    check(/^(Face ID vechi|Old Face ID)$/.test(await left.textContent('#passkeys-heading')) && await left.isHidden('#passkey-add') && await left.isHidden('#passkey-unsupported'), 'the profile: the old key can only be removed');
+    if (process.env.SHOTS) await left.locator('#passkeys').screenshot({ path: path.join(process.env.SHOTS, 'old-key.png') });
+    await left.evaluate(() => { window.PublicKeyCredential.signalUnknownCredential = (o) => { window.signalled = o; return new Promise(() => {}); }; });
+    await left.click('#passkey-list .passkey-remove');
+    await left.click('#passkey-list .passkey-remove');
+    await left.waitForSelector('#passkey-message.success');
+    const signalled = await left.evaluate(() => window.signalled);
+    check(signalled && signalled.rpId === 'localhost' && Boolean(signalled.credentialId) && (await app.api(app.cookies.owner, 'GET', '/api/me/passkeys')).body.passkeys.length === 0, 'removed from the server, and the device is asked to drop it', signalled);
+    await left.reload();
+    await left.waitForSelector('#profile-form:not([hidden])');
+    await wait(300);
+    check(await left.isHidden('#passkeys'), 'no old key: nothing about Face ID in the profile');
+    await left.context().close();
   },
 };

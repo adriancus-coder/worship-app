@@ -404,7 +404,8 @@
   // "Data viitoare intri cu Face ID?": once per device, for a person who signed in with the
   // password on a device that has Face ID / a fingerprint and no key of theirs yet
   // (public/passkeys.js deviceState). "Adaugă" makes the key here and now; "Nu acum" is
-  // remembered on the device. A key made elsewhere and synced here answers "already there".
+  // remembered on the device. Never while only the church account signs people in (signsIn).
+  // A key made elsewhere and synced here answers "already there".
   function renderPasskeyOffer() {
     const box = $('passkey-offer');
     const pk = window.PASSKEYS;
@@ -511,7 +512,7 @@
     state.me = await window.SHELL.me;
     if (!state.me) throw new Error('me');
     // Face ID / a fingerprint here? (asked once; the offer card waits for the answer)
-    if (window.PASSKEYS && window.PASSKEYS.supported()) window.PASSKEYS.platformAvailable().then((ok) => { state.passkeyDevice = ok; if (ok && state.home) renderPasskeyOffer(); });
+    if (window.PASSKEYS && window.PASSKEYS.signsIn() && window.PASSKEYS.supported()) window.PASSKEYS.platformAvailable().then((ok) => { state.passkeyDevice = ok; if (ok && state.home) renderPasskeyOffer(); });
     await load();
     watch();
   })().catch(() => {
