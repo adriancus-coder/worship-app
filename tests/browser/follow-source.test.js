@@ -39,18 +39,35 @@ module.exports = {
       await m.waitForFunction((b) => document.getElementById('slide').textContent.replace(/\s+/g, ' ').slice(0, 80) !== b, before, { timeout: 5000 }).catch(() => {});
       const afterOp = await slideText(m);
       check(afterOp !== before, `${tag} the operator moves: the member sees it`, { before, afterOp });
+      // the operator jumps to another song: the projector waits, black, for a section; the song
+      // has not ended, so the phone shows where it waits. Only "Sfârșit" says the song is over.
+      const [G, , SIX] = app.seed.items;
+      const ENDED = /Sfârșitul cântării|End of the song/;
+      await app.command({ type: 'projector.goto', itemId: SIX, step: 0, wait: true }, 'operator');
+      await wait(400);
+      const waits = (await app.state()).projector;
+      check(waits.itemId === SIX && waits.waiting, `${tag} the operator taps another song: the projector waits for a section`, waits);
+      const jumped = await m.textContent('#slide');
+      check(!ENDED.test(jumped) && await m.$('#slide .follow-section') !== null, `${tag} the phone shows the new song's words, not "Sfârșitul cântării"`, { jumped: jumped.slice(0, 160) });
+      check(await m.$eval('#big-open', (b) => !b.hidden), `${tag} and the big lyrics stay available`);
+      await app.command({ type: 'projector.goto', itemId: SIX, step: 0 }, 'operator');
+      await app.command({ type: 'worship.endItem', target: 'projector' }, 'operator');
+      check(await m.waitForFunction(() => /Sfârșitul cântării|End of the song/.test(document.getElementById('slide').textContent), null, { timeout: 5000 }).then(() => true, () => false), `${tag} "Sfârșit" pressed: the phone says the song is over`);
+      await app.command({ type: 'projector.goto', itemId: G, step: 1 }, 'operator');
+      await wait(400);
+      const afterOp2 = await slideText(m);
       // the leader moves: nothing changes while following the projector
       await app.command({ type: 'worship.next' }, 'leader');
       await app.command({ type: 'worship.next' }, 'leader');
       await wait(600);
-      check(await slideText(m) === afterOp, `${tag} the leader's moves do not move a phone following the projector`);
+      check(await slideText(m) === afterOp2, `${tag} the leader's moves do not move a phone following the projector`);
       // the member chooses the leader: straight to the leader's place, then follows the leader
       await m.click('#options-open');
       await m.click('#follow-source [data-source="worship"]');
       await m.click('#options-close');
       await wait(300);
       const atLeader = await slideText(m);
-      check(atLeader !== afterOp && await pressed() === 'worship', `${tag} "Liderul / Prezentatorul": the phone jumps to the leader's place`, { atLeader });
+      check(atLeader !== afterOp2 && await pressed() === 'worship', `${tag} "Liderul / Prezentatorul": the phone jumps to the leader's place`, { atLeader });
       await app.command({ type: 'projector.next' }, 'operator');
       await wait(600);
       check(await slideText(m) === atLeader, `${tag} now the operator's moves do not move it`);
