@@ -10,7 +10,7 @@
 <body data-shell="events" class="list-page">
   <main class="wide event-page">
     <!-- One bar: back, the name with its date, the actions, "⋯" (Editează programul once it
-         is live or over, Detalii, Retrage din live, Șterge). What matters less (the notes, the team's answers) is in #event-about. -->
+         is live or over, Detalii, Retrage din live, Registru, Șterge). What matters less (the notes, the team's answers) is in #event-about. -->
     <header class="event-head">
       <p class="back"><a id="back-link" href="/events"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="sr-only" id="back-text"></span></a></p>
       <div class="event-title">
@@ -27,6 +27,8 @@
         <a class="button secondary" id="edit-link" href="#" hidden data-icon="edit" data-i18n="setlist.edit"></a>
         <button type="button" class="secondary" id="details-button" hidden data-icon="details" data-i18n="setlist.details"></button>
         <button type="button" class="secondary" id="withdraw-button" hidden data-icon="undo" data-i18n="live.withdraw"></button>
+        <!-- "Registru": who did what (public/event-log.js); the owner only -->
+        <button type="button" class="secondary" id="log-button" hidden data-icon="list" data-i18n="eventLog.heading"></button>
         <!-- "Șterge evenimentul" lives here, last: a quiet red item, confirmed in #delete-dialog -->
         <button type="button" class="delete-link" id="delete-button" hidden><svg class="delete-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg><span data-i18n="setlist.deleteEvent"></span></button>
       </div>
@@ -330,6 +332,7 @@
   <script src="/photo.js"></script>
   <script src="/event-photos.js"></script>
   <script src="/event-photo.js"></script>
+  <script src="/event-log.js"></script>
   <script src="/event.js"></script>
 </body>
 </html>

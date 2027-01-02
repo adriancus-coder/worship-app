@@ -6,6 +6,7 @@
 
 const { LiveError, createLiveStore } = require('../lib/live');
 const { EVENT_ROLES } = require('../lib/events');
+const { createEventLog } = require('../lib/event-log');
 const { resolveLang, t: translate } = require('../lib/i18n');
 
 const ROLES = ['owner', 'presenter', 'leader', 'operator', 'member'];
@@ -31,6 +32,15 @@ const isId = (value) => Number.isInteger(value) && value > 0;
 function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
   const fire = (name, ...args) => { try { const out = hooks[name] && hooks[name](...args); if (out && out.catch) out.catch((err) => logger.error(`${name} hook failed`, err)); } catch (err) { logger.error(`${name} hook failed`, err); } };
   const store = createLiveStore(db);
+  const log = createEventLog(db, logger); // "Registru": who did what
+  // Every person's command goes through here, so the register has it.
+  function run(adminId, eventId, cmd, expected, role, context = {}) {
+    const before = cmd.type.startsWith('operator.') ? log.programme(adminId, eventId) : null;
+    const result = store.command(adminId, eventId, cmd, expected, role, context);
+    if (before) log.programmeChanged(adminId, eventId, context.userId, before);
+    else log.liveCommand(adminId, eventId, context.userId, cmd, result);
+    return result;
+  }
   // A restart forgets pending handover requests (the pages that made them reconnect fresh).
   const cleared = store.clearHandovers();
   if (cleared) logger.info(`Cleared ${cleared} pending handover request(s) at startup`);
@@ -214,7 +224,7 @@ function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
     const command = cmd.type === 'video.pause' ? { ...cmd, position: screensHub.lastVideoPosition(adminId) } : cmd;
     let result;
     try {
-      result = store.command(adminId, cmd.eventId, command, expected, role, { userId, online: online(adminId, cmd.eventId) });
+      result = run(adminId, cmd.eventId, command, expected, role, { userId, online: online(adminId, cmd.eventId) });
     } catch (err) {
       if (!(err instanceof LiveError)) throw err;
       if (err.code === 'stale') return fail(socket, ack, 'stale', { state: fullSnapshot(adminId, cmd.eventId, role, socket.data.lang) });
@@ -340,7 +350,7 @@ function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
     const other = store.liveEventId(adminId);
     if (other !== null && other !== eventId) {
       if (!endOther) return { ok: false, code: 'anotherLive', liveEventId: other };
-      store.command(adminId, other, { type: 'event.end' }, undefined, role);
+      run(adminId, other, { type: 'event.end' }, undefined, role, { userId });
       logger.info(`Event #${other} ended by user #${userId} (admin #${adminId}) to start #${eventId}`);
       if (io) {
         broadcast(adminId, other);
@@ -348,7 +358,7 @@ function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
       }
     }
     try {
-      const result = store.command(adminId, eventId, { type: 'event.start' }, undefined, role, { userId, online: io ? online(adminId, eventId) : [] });
+      const result = run(adminId, eventId, { type: 'event.start' }, undefined, role, { userId, online: io ? online(adminId, eventId) : [] });
       logger.info(`Event #${eventId} started by user #${userId} (admin #${adminId}) from the home page`);
       if (io && result.changed) {
         broadcast(adminId, eventId);
@@ -366,7 +376,7 @@ function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
   // the console sends, broadcast + notice. -> { ok, itemId } or { ok: false, code }
   function addItem(adminId, eventId, { target, position, item }, { role, userId, userName }) {
     try {
-      const result = store.command(adminId, eventId, { type: 'operator.addItem', target, position, item }, undefined, role, { userId });
+      const result = run(adminId, eventId, { type: 'operator.addItem', target, position, item }, undefined, role, { userId });
       if (io && result.changed) broadcast(adminId, eventId);
       if (io && result.notice) notice(adminId, eventId, { ...result.notice, by: userName, byUserId: userId }, null);
       return { ok: true, itemId: result.itemId || null };
@@ -386,7 +396,7 @@ function createLiveHub({ db, auth, logger, screensHub, hooks = {} }) {
   // socket (Acasă, the event page).
   function endEvent(adminId, eventId, { role, userId, withdraw = false }) {
     try {
-      const result = store.command(adminId, eventId, { type: withdraw ? 'event.withdraw' : 'event.end' }, undefined, role);
+      const result = run(adminId, eventId, { type: withdraw ? 'event.withdraw' : 'event.end' }, undefined, role, { userId });
       logger.info(`Event #${eventId} ${withdraw ? 'withdrawn from live' : 'ended'} by user #${userId} (admin #${adminId}) from a page`);
       if (io && result.changed) {
         broadcast(adminId, eventId);

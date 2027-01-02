@@ -336,6 +336,10 @@ never implement a later stage early. Mockups: claude.ai design canvas
   right is notified (kind `event_photo`); the event roles see it above the Program and on the
   console, put its songs in (settled once the programme is saved) or say "Gata". These photos
   are stored (WebP, in the church's folder) and go with the event or 30 days after it.
+- **"Registru"** (Adrian, 2 Jan 2027; migration 077, `lib/event-log.js`): who started the programme
+  and who did what at the event (the programme, the projector, the team), in the event page's "⋯".
+  Only the owner sees it. No line for every verse, only for another song. The lines go with the
+  event or 30 days after it (the length is our choice).
 - **"Detalii"** (name, date, time, notes, where the Program starts from) is a form opened by the
   "⋯" menu's "Detalii" (and after "+ Eveniment nou"), never a summary row repeating the
   header.

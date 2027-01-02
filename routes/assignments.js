@@ -10,6 +10,7 @@ const { createUnavailabilityStore } = require('../lib/unavailability');
 const { createAttendanceStore } = require('../lib/attendance');
 const { createAdminSettings } = require('../lib/admin-settings');
 const { todayIn } = require('../lib/dates');
+const { createEventLog } = require('../lib/event-log');
 
 // The team of an event (lib/assignments.js).
 //   GET  /api/events/:id/assignments            everyone of the admin (members: no notes but their own)
@@ -27,6 +28,7 @@ const { todayIn } = require('../lib/dates');
 // hooks (set later by the notifications module): onAccepted(...), onDeclined(...), onRemoved(...), onSent(...).
 function createAssignmentsRouter({ db, auth, logger, hooks = {} }) {
   const router = express.Router();
+  const log = createEventLog(db, logger); // "Registru": who did what
   const events = createEventStore(db);
   const assignments = createAssignmentStore(db);
   const positions = createPositionStore(db);
@@ -98,6 +100,7 @@ function createAssignmentsRouter({ db, auth, logger, hooks = {} }) {
     const before = assignments.list(req.adminId, found.event.id);
     const out = assignments.replace(req.adminId, found.event.id, wanted, req.user.id);
     if (out.error) return res.status(400).json({ error: req.t(`errors.${out.error === 'badRequest' ? 'badRequest' : 'assignmentInvalid'}`) });
+    if (out.added || out.removed) log.add(req.adminId, found.event.id, req.user.id, 'teamChanged');
     if (out.added || out.removed) logger.info(`Event #${found.event.id}: team +${out.added} -${out.removed} by user #${req.user.id} (admin #${req.adminId})`);
     // the people taken off a position they had been told about hear it (never one not told yet)
     if (out.removed && hooks.onRemoved && !found.event.isTemplate) {
@@ -123,6 +126,7 @@ function createAssignmentsRouter({ db, auth, logger, hooks = {} }) {
       if (ids && !rows.length) return res.status(409).json({ code: 'notPending', error: req.t('errors.assignNotPending') });
       const result = hooks.onSent ? await hooks.onSent({ req, event: found.event, rows }) : { sent: rows.length, withoutPush: 0, emailed: 0 };
       assignments.markSent(req.adminId, rows.map((r) => r.id));
+      if (rows.length) log.add(req.adminId, found.event.id, req.user.id, 'scheduleSent');
       logger.info(`Event #${found.event.id}: schedule sent to ${rows.length} person(s) by user #${req.user.id} (admin #${req.adminId})`);
       res.json({ ...payload(req, found), sent: result });
     } catch (err) {
@@ -139,6 +143,7 @@ function createAssignmentsRouter({ db, auth, logger, hooks = {} }) {
       if (found.event.isTemplate || found.event.status === 'finished') return res.status(400).json({ error: req.t('errors.badRequest') });
       const userIds = attendance.send(req.adminId, found.event.id, req.user.id, { reminder: (req.body || {}).reminder === true });
       const result = hooks.onInvited && userIds.length ? await hooks.onInvited({ req, event: found.event, userIds }) : { sent: userIds.length, withoutPush: 0, emailed: 0 };
+      if (userIds.length) log.add(req.adminId, found.event.id, req.user.id, 'invitationSent');
       logger.info(`Event #${found.event.id}: invitation sent to ${userIds.length} person(s) by user #${req.user.id} (admin #${req.adminId})`);
       res.json({ ...payload(req, found), invited: result });
     } catch (err) {
