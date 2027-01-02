@@ -43,6 +43,19 @@ module.exports = {
     check((await p.textContent('#photo-add')).trim() === 'Pune 3 cântări' && await p.isHidden('#photo-mode'), 'the button counts; no songs yet: nothing to replace');
     const a = await layoutAudit(p, '#photo-dialog');
     check(!a.overflow && !a.small.length, 'the list 375: no overflow, targets >= 44 px', a);
+    // "Versuri": the words of the song found, and back to the list as it was
+    await p.click('.photo-row:nth-child(2) .plan-photo-include');
+    await p.click('.photo-row:nth-child(3) .photo-words');
+    await p.waitForSelector('#photo-song-words .song-section');
+    const peek = await p.evaluate(() => ({ title: document.getElementById('photo-song-title').textContent, words: document.getElementById('photo-song-words').textContent }));
+    check(peek.title === 'Sfânt în G' && /Ne ridici din noaptea grea/.test(peek.words) && /Dumnezeu/.test(peek.words) && !/\[/.test(peek.words), '"Versuri" shows the whole song', peek);
+    const w = await layoutAudit(p, '#photo-song-dialog');
+    check(!w.overflow && !w.small.length, 'the song 375: no overflow, targets >= 44 px', w);
+    await p.click('#photo-song-close');
+    await p.waitForSelector('#photo-song-dialog', { state: 'hidden' });
+    check(await p.isVisible('#photo-dialog') && (await rowsOf(p)).map((r) => r.on).join() === 'true,false,true,', 'back to the list, the choices kept');
+    await p.click('.photo-row:nth-child(2) .plan-photo-include');
+    check(await p.$('.photo-row:nth-child(4) .photo-words') === null, 'no song found: nothing to open');
     // look the missing one up: the picker opens with what was written and gives the song back
     await p.click('.photo-row:nth-child(4) .photo-search');
     await p.waitForSelector('#song-dialog[open]');

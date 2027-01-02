@@ -236,6 +236,26 @@
       </div>
     </dialog>
 
+    <!-- "Versuri" on a line of that list: the words of the song found, over the list -->
+    <dialog id="photo-song-dialog" class="preview-dialog" aria-labelledby="photo-song-title">
+      <div class="preview-dialog-head">
+        <div class="preview-dialog-title">
+          <h2 id="photo-song-title"></h2>
+          <p id="photo-song-key" class="muted"></p>
+        </div>
+        <button type="button" class="shell-close preview-close-x" id="photo-song-x" data-i18n-aria-label="songPhoto.backToList">✕</button>
+      </div>
+      <div class="preview-dialog-body">
+        <p id="photo-song-status" class="muted" role="status" aria-live="polite"></p>
+        <div id="photo-song-words" class="preview-sections"></div>
+      </div>
+      <div class="preview-dialog-foot">
+        <div class="form-actions">
+          <button type="button" class="secondary" id="photo-song-close" data-icon="back" data-i18n="songPhoto.backToList"></button>
+        </div>
+      </div>
+    </dialog>
+
     <dialog id="replace-dialog" aria-labelledby="replace-heading" aria-describedby="replace-text">
       <h2 id="replace-heading"></h2>
       <p id="replace-text"></p>
