@@ -22,8 +22,11 @@ module.exports = {
     await p.click('.shell-more');
     await p.click('#shell-panel .shell-whats-new');
     await p.waitForSelector('#whats-new[open]');
-    const shape = await p.evaluate(() => ({ kicker: document.querySelector('#whats-new .answer-popup-kicker').textContent, titles: document.querySelectorAll('#whats-new h3').length }));
+    const shape = await p.evaluate(() => ({ kicker: document.querySelector('#whats-new .answer-popup-kicker').textContent, titles: document.querySelectorAll('#whats-new h3').length, dates: [...document.querySelectorAll('#whats-new .whats-new-date')].map((d) => d.textContent) }));
     check(shape.kicker === 'Ce e nou' && shape.titles === news.releases.length, 'the menu opens the list, every release for this person', shape);
+    // the weekday comes from the release's date, the real day it reached production
+    const weekday = (d) => new Intl.DateTimeFormat('ro', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
+    check(news.releases.every((r, i) => shape.dates[i].toLowerCase().startsWith(`${weekday(r.date)}, ${Number(r.date.slice(8))} `)), 'every release shows its date, the weekday worked out from it', shape.dates);
     const a = await layoutAudit(p, '#whats-new');
     check(!a.overflow && !a.small.length, 'the list 375: no overflow, targets >= 44 px', a);
     await p.click('#whats-new-close');
