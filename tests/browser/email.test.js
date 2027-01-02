@@ -27,6 +27,10 @@ module.exports = {
     const lastMail = () => outbox().slice(-1)[0];
     const linkIn = (mail, kind) => (mail && new RegExp(`${app.url}/${kind}/[0-9a-f]{64}`).exec(mail.text) || [null])[0];
     const teamRow = (p, name) => p.locator('#team .team-row', { has: p.locator(`.team-name >> text="${name}"`) });
+    // the actions are at the end of the person's card: open it, read or press one
+    const openCard = async (p, name) => { await teamRow(p, name).locator('.person-open').click(); await p.waitForSelector('#person-dialog[open] #person-actions button'); };
+    const cardActions = async (p, name) => { await openCard(p, name); const l = await p.$$eval('#person-actions button', (b) => b.map((x) => x.textContent)); await p.click('#person-close'); await p.waitForFunction(() => !document.getElementById('person-dialog').open); return l; };
+    const act = async (p, name, text) => { await openCard(p, name); await p.click(`#person-actions button:has-text("${text}")`); };
     const me = async (p) => { const r = await p.request.get(`${app.url}/api/auth/me`); return r.ok() ? r.json() : null; };
     const newPage = async (width) => {
       // a Romanian browser: the page follows Accept-Language (a fresh context defaults to English)
@@ -40,8 +44,8 @@ module.exports = {
     const owner = await signIn('owner', { width: 1024, lang: 'ro' });
     await owner.goto(`${app.url}/team`);
     await owner.waitForSelector('#team .team-row');
-    let mails = await owner.locator('#team .team-menu-list [data-icon="mail"]').count();
-    check(mails === 4, 'team rows (four people who signed in at the seed): "Trimite link de resetare" each, no "Retrimite"', mails);
+    const seeded = await cardActions(owner, 'Operator');
+    check(seeded.includes('Trimite link de resetare') && !seeded.includes('Retrimite invitația'), 'a person who signed in: "Trimite link de resetare", no "Retrimite"', seeded);
     await owner.click('#add-person');
     await owner.waitForSelector('#add-dialog[open]');
     check(!(await owner.isHidden('#add-submit-email')) && !(await owner.getAttribute('#add-submit-email', 'class')) && (await owner.getAttribute('#add-submit', 'class')) === 'secondary' && !(await owner.isHidden('#add-email-hint')), '+ Adaugă persoană: "Trimite invitația pe email" primary, "Creează contul" secondary, the hint');
@@ -56,11 +60,10 @@ module.exports = {
     let mail = lastMail();
     const inviteLink = linkIn(mail, 'invite');
     check(mail && mail.to === 'maria@x.ro' && /Invitație/.test(mail.subject) && /Ana te-a adăugat/.test(mail.text) && /Biserica Harul/.test(mail.text) && /7 zile/.test(mail.text) && inviteLink && mail.html.includes(inviteLink), 'the invitation email: who, church, link, 7 days', mail && { to: mail.to, subject: mail.subject });
-    const mariaRow = teamRow(owner, 'Maria');
-    check(await mariaRow.locator('button:has-text("Retrimite invitația")').count() === 1 && await mariaRow.locator('button:has-text("Trimite link de resetare")').count() === 1, 'Maria\'s row: "Retrimite invitația" and "Trimite link de resetare"');
+    const marias = await cardActions(owner, 'Maria');
+    check(marias.includes('Retrimite invitația') && marias.includes('Trimite link de resetare'), 'Maria\'s card: "Retrimite invitația" and "Trimite link de resetare"', marias);
     // resend: a new link, the old one spent
-    await mariaRow.locator('.team-menu-button').click(); // the actions sit in the row's "⋯" menu
-    await mariaRow.locator('button:has-text("Retrimite invitația")').click();
+    await act(owner, 'Maria', 'Retrimite invitația');
     await owner.waitForFunction((n) => document.getElementById('page-message').textContent.includes('maria@x.ro') && n, outbox().length);
     await wait(200);
     const inviteLink2 = linkIn(lastMail(), 'invite');
@@ -103,7 +106,7 @@ module.exports = {
     // the owner's page: Maria signed in -> no "Retrimite", and the API says 409
     await owner.reload();
     await owner.waitForSelector('#team .team-row');
-    check(await teamRow(owner, 'Maria Pop').locator('button:has-text("Retrimite invitația")').count() === 0, 'after the first sign-in: no "Retrimite invitația" for Maria');
+    check(!(await cardActions(owner, 'Maria Pop')).includes('Retrimite invitația'), 'after the first sign-in: no "Retrimite invitația" for Maria');
     const mariaId = (await app.api(app.cookies.owner, 'GET', '/api/team')).body.users.find((u) => u.email === 'maria@x.ro').id;
     const again = await app.api(app.cookies.owner, 'POST', `/api/team/${mariaId}/invite`);
     check(again.status === 409 && again.body.code === 'alreadySignedIn', 'POST invite for someone who signed in: 409 alreadySignedIn', again);
@@ -128,8 +131,7 @@ module.exports = {
     // --- the reset link for Maria: her other sessions end ------------------------------------
     const mariaOther = /wa_sid=[0-9a-f]+/.exec((await app.api(null, 'POST', '/api/auth/login', { email: 'maria@x.ro', password: 'parola-mariei-1' })).headers.get('set-cookie'))[0];
     const before = outbox().length;
-    await teamRow(owner, 'Maria Pop').locator('.team-menu-button').click();
-    await teamRow(owner, 'Maria Pop').locator('button:has-text("Trimite link de resetare")').click();
+    await act(owner, 'Maria Pop', 'Trimite link de resetare');
     await owner.waitForFunction(() => /resetare a fost trimis la maria@x\.ro/.test(document.getElementById('page-message').textContent));
     await wait(200);
     mail = lastMail();
@@ -171,7 +173,8 @@ module.exports = {
     const ownerPhone = await signIn('owner', { width: 375, lang: 'en' });
     await ownerPhone.goto(`${app.url}/team`);
     await ownerPhone.waitForSelector('#team .team-row');
-    check(await teamRow(ownerPhone, 'Vasile').locator('button:has-text("Resend the invitation")').count() === 1 && await teamRow(ownerPhone, 'Vasile').locator('button:has-text("Send a reset link")').count() === 1, 'EN 375: "Resend the invitation" and "Send a reset link" for Vasile');
+    const vasile = await cardActions(ownerPhone, 'Vasile');
+    check(vasile.includes('Resend the invitation') && vasile.includes('Send a reset link'), 'EN 375: "Resend the invitation" and "Send a reset link" for Vasile', vasile);
     const a4 = await layoutAudit(ownerPhone, '#team');
     check(!a4.overflow && !a4.small.length, 'team rows 375: no overflow, targets >= 44 px', a4);
     await ownerPhone.click('#add-person');
