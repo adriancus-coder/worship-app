@@ -10,6 +10,8 @@ const { isGuest, guestPageHidden } = require('../lib/guest');
 function createPagesRouter({ db, auth, config, email, sendPage }) {
   const router = express.Router();
   const selectAnyAdmin = db.prepare('SELECT 1 FROM admins LIMIT 1');
+  // For the login page and the pages that offer to add Face ID.
+  const features = signInFeatures({ config, email });
   const hasAdmin = () => selectAnyAdmin.get() !== undefined;
 
   // Page responses depend on the session, so never cache them.
@@ -26,9 +28,8 @@ function createPagesRouter({ db, auth, config, email, sendPage }) {
   router.get('/login', noStore, (req, res) => {
     if (!hasAdmin()) return res.redirect('/setup');
     if (auth.getSession(req)) return res.redirect('/app');
-    sendPage(req, res, 'login', { features: signInFeatures({ config, email }) });
+    sendPage(req, res, 'login', { features });
   });
-
 
   // The projector screen: no user session. /screen pairs with a code; /screen/<key> is a
   // screen's static link (the page reads the key from its address).
@@ -63,7 +64,7 @@ function createPagesRouter({ db, auth, config, email, sendPage }) {
   };
 
   router.get('/app', noStore, signedIn, (req, res) => {
-    sendPage(req, res, 'app');
+    sendPage(req, res, 'app', { features });
   });
 
   // Forced after a temporary password; later from "Mai mult" → "Schimbă parola".
@@ -135,7 +136,7 @@ function createPagesRouter({ db, auth, config, email, sendPage }) {
 
   // "Profilul meu" (name, phone, positions, later unavailability): everyone.
   router.get('/profile', noStore, signedIn, (req, res) => {
-    sendPage(req, res, 'profile');
+    sendPage(req, res, 'profile', { features });
   });
 
   // "Notificări": everyone (the push toggle; the in-app list comes with the notifications module).

@@ -63,7 +63,8 @@
   });
 
   // --- Face ID / fingerprint: this person's passkeys (public/passkeys.js) ---------------------
-  const passkeyState = { list: [], asking: null };
+  const passkeyState = { list: [], asking: null, rpId: '' };
+  const passkeysOld = !window.PASSKEYS.signsIn(); // only the church account signs people in: keys can only be removed
   function sayPasskey(text, kind) {
     $('passkey-message').className = `message${kind ? ` ${kind}` : ''}`;
     $('passkey-message').textContent = text || '';
@@ -89,7 +90,8 @@
           const res = await api(`/api/me/passkeys/${p.id}`, { method: 'DELETE' });
           if (!res.ok) return sayPasskey(res.body.error || t('common.networkError'), 'error');
           passkeyState.list = res.body.passkeys;
-          sayPasskey(t('passkey.removed'), 'success');
+          if (passkeysOld) window.PASSKEYS.forget({ rpId: passkeyState.rpId, credentialId: p.credentialId });
+          sayPasskey(t(passkeysOld ? 'passkey.oldRemoved' : 'passkey.removed'), 'success');
           renderPasskeys();
         },
       }))));
@@ -112,9 +114,14 @@
     const res = await api('/api/me/passkeys');
     if (!res.ok) return;
     passkeyState.list = res.body.passkeys;
+    passkeyState.rpId = res.body.rpId;
+    if (passkeysOld) {
+      if (!passkeyState.list.length) return;
+      for (const [id, key] of [['passkeys-heading', 'passkey.oldHeading'], ['passkeys-intro', 'passkey.oldIntro']]) { $(id).dataset.i18n = key; $(id).textContent = t(key); }
+    }
     const ok = window.PASSKEYS.supported();
-    $('passkey-add').hidden = !ok;
-    $('passkey-unsupported').hidden = ok;
+    $('passkey-add').hidden = !ok || passkeysOld;
+    $('passkey-unsupported').hidden = ok || passkeysOld;
     renderPasskeys();
     $('passkeys').hidden = false;
   })().catch(() => {});

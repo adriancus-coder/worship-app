@@ -97,8 +97,9 @@ function createPasskeysRouter({ db, auth, config, logger, live, invites }) {
     res.status(201).json({ passkeys: store.listForUser(req.adminId, req.user.id), userId: req.user.id });
   });
 
+  // rpId: for telling the device that a key is gone (public/passkeys.js forget).
   router.get('/api/me/passkeys', noStore, auth.requireUser, (req, res) => {
-    res.json({ passkeys: store.listForUser(req.adminId, req.user.id) });
+    res.json({ passkeys: store.listForUser(req.adminId, req.user.id), rpId: site(req).rpId });
   });
 
   router.delete('/api/me/passkeys/:id', noStore, auth.requireUser, (req, res) => {
