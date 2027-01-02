@@ -324,6 +324,11 @@
       home: {
         pageTitle: 'Acasă — {appName}',
         heading: 'Acasă',
+        memberOne: 'Un membru',
+        members: '{n} membri',
+        membersMany: '{n} de membri',
+        songs: 'Cântări',
+        daysFree: 'niciun eveniment în zilele acestea',
         liveNow: 'LIVE ACUM',
         next: 'Urmează',
         today: 'Azi',
@@ -2900,6 +2905,11 @@
       home: {
         pageTitle: 'Home — {appName}',
         heading: 'Home',
+        memberOne: '1 member',
+        members: '{n} members',
+        membersMany: '{n} members',
+        songs: 'Songs',
+        daysFree: 'no events in these days',
         liveNow: 'LIVE NOW',
         next: 'Up next',
         today: 'Today',

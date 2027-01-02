@@ -320,6 +320,41 @@
       editor() ? el('div', { class: 'now-actions board-ledge' }, el('a', { class: 'button now-primary', href: '/events?new=1', 'data-icon': 'plus', text: t('events.newEvent') })) : null);
   }
 
+  // The tiles under the title: the team (tall, on the left), the next days with a dot on the
+  // ones that have an event, and the library with its number of songs. Each opens its page.
+  const initials = (name) => String(name || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
+  function members(n) {
+    if (n === 1) return t('home.memberOne');
+    return t(n === 0 || (n % 100 > 0 && n % 100 < 20) ? 'home.members' : 'home.membersMany', { n }); // "5 membri", "25 de membri"
+  }
+  function tiles() {
+    const { members: people, songs: songCount, days } = state.home.tiles;
+    const team = state.home.team || [];
+    const guest = state.me.user.role === 'guest'; // no team page for a guest (lib/guest.js)
+    const day = (date) => { const text = window.PAGE.dateBlock(date).weekday.toLocaleLowerCase(); return text.charAt(0).toLocaleUpperCase() + text.slice(1); };
+    const month = new Intl.DateTimeFormat(window.I18N.lang === 'en' ? 'en-GB' : 'ro-RO', { timeZone: 'UTC', month: 'long' }).format(new Date(`${days[0].date}T12:00:00Z`));
+    const busy = days.filter((d) => d.events).map((d) => formatDate(d.date));
+    return [
+      el(guest ? 'div' : 'a', { class: 'home-tile home-tile-team', href: guest ? null : '/team' },
+        el('span', { class: 'home-tile-tag', text: t('home.team') }),
+        el('span', { class: 'home-tile-name', text: state.me.admin.name }),
+        el('span', { class: 'home-tile-sub', text: members(people) }),
+        team.length ? el('span', { class: 'home-tile-people', 'aria-hidden': 'true' },
+          ...team.slice(0, team.length > 4 ? 3 : 4).map((p) => el('span', { class: 'home-tile-person', text: initials(p.name) })),
+          team.length > 4 ? el('span', { class: 'home-tile-person', text: `+${team.length - 3}` }) : null) : null),
+      el('a', { class: 'home-tile home-tile-days', href: '/events', 'aria-label': `${t('nav.events')}: ${busy.length ? busy.join('; ') : t('home.daysFree')}` },
+        el('span', { class: 'home-tile-title', text: month.charAt(0).toLocaleUpperCase() + month.slice(1) }),
+        el('span', { class: 'home-days' }, ...days.map((d, i) => el('span', { class: `home-day${i === 0 ? ' is-today' : ''}${d.events ? ' has-event' : ''}` },
+          el('span', { class: 'home-day-name', text: day(d.date) }),
+          el('span', { class: 'home-day-num', text: String(Number(d.date.slice(8))) }))))),
+      el('a', { class: 'home-tile home-tile-songs', href: '/library' },
+        el('span', { class: 'home-tile-title', 'data-icon': 'music', text: t('home.songs') }),
+        el('span', { class: 'home-tile-row' },
+          el('span', { class: 'home-tile-count', text: String(songCount) }),
+          el('span', { class: 'home-tile-go', 'data-icon': 'next', 'aria-hidden': 'true' }))),
+    ];
+  }
+
   // A row of the next weeks: the date on a plate, the name and time, and, when the person
   // serves on it, their positions with their answer ("🎤 Voce · Vin").
   function weekRow(event) {
@@ -352,7 +387,12 @@
     $('status').hidden = true;
     const { live, next, upcoming } = state.home;
     const top = live || next;
-    $('now').replaceChildren(top ? card(top, Boolean(live)) : empty());
+    $('home-layout').classList.toggle('is-live', Boolean(live));
+    $('home-tiles').hidden = false;
+    $('home-tiles').replaceChildren(...tiles());
+    // During the service the way in comes first, the tiles after it.
+    if (live) $('now').after($('home-tiles')); else $('now').before($('home-tiles'));
+    $('now').replaceChildren(...[live ? null : el('h2', { class: 'home-next', text: t('home.next') }), top ? card(top, Boolean(live)) : empty()].filter(Boolean));
     // With a live event, the next one joins the list beside it.
     const more = live && next ? [next, ...upcoming] : upcoming;
     $('upcoming-section').hidden = more.length === 0;

@@ -52,6 +52,8 @@ decoration.
 Adrian's two goals (2 January 2027), on phones first; Acasă and Biblioteca are the model.
 - Side margin 20 px, the page title 2 rem on its own row with at most two round icon actions, 20 px
   under it, 36 px between groups. Space separates first, then a fill; a border is the last choice.
+- Acasă starts with three tiles (`.home-tile`, Adrian, 2 Jan 2027): the team, tall, on the left; the next
+  days and the songs on the right; each opens its page. Then "Urmează". During a service the live card comes first.
 - One card per screen (`.now-card`), for what matters now; lists are plain rows, 64 px (72 px with a
   second line), and the whole row opens the item. On a card, keys and answers stand on `--background`.
 - The main action of a page is top right; a round icon button (`.round-action`) only for what

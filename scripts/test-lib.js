@@ -2198,6 +2198,7 @@ test('events: upcoming / past split by status and date; the home never picks a f
   db.prepare("UPDATE events SET status = 'finished' WHERE id = 3").run();
   db.prepare("UPDATE events SET status = 'finished' WHERE id = 2").run();
   const h2 = createHome(db).home(1, 'member', today);
+  assert.ok(h2.tiles.days.length === 4 && h2.tiles.days[0].date === today && Number.isInteger(h2.tiles.members) && Number.isInteger(h2.tiles.songs), 'the tiles: four days from today, the members, the songs');
   assert.deepStrictEqual([h2.live, h2.next.name], [null, 'planned next week'], 'a finished event today is never "next"');
   assert.ok(Array.isArray(h2.program) && Array.isArray(h2.team), 'the card carries the top event\'s Program and team');
   // the coming events carry this person's own positions ("mine"), for the next weeks

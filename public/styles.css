@@ -2817,6 +2817,7 @@ button, .button { gap: 0.5em; }
   -webkit-mask: var(--icon) center / contain no-repeat;
   mask: var(--icon) center / contain no-repeat;
 }
+[data-icon="music"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'/%3E%3C/svg%3E"); }
 [data-icon="bell"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0'/%3E%3C/svg%3E"); }
 [data-icon="filter"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M7 12h10M10 17h4'/%3E%3C/svg%3E"); }
 [data-icon="camera"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'/%3E%3C/svg%3E"); }
@@ -4063,6 +4064,35 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .home-weeks .week-plate { width: 52px; height: 52px; justify-content: center; background: var(--surface); border-radius: 14px; }
 .home-weeks .home-row-name { font-size: 1.125rem; }
 .home-weeks .home-row-when { font-size: 0.9375rem; }
+/* the tiles: a tall one on the left, two on the right */
+.home-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; gap: 12px; }
+.home-tiles[hidden] { display: none; }
+.home-tile { display: flex; flex-direction: column; min-width: 0; min-height: 112px; padding: 16px; color: var(--text); text-decoration: none; background: var(--surface); border-radius: 20px; }
+.home-tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) { a.home-tile:hover { background: var(--surface-2); } }
+.home-tile-team { grid-row: span 2; align-items: flex-start; }
+.home-tile-tag { padding: 4px 12px; font-size: 0.875rem; font-weight: 600; background: var(--background); border-radius: 999px; }
+.home-tile-name { max-width: 100%; margin-top: 16px; font-size: 1.375rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.home-tile-sub { margin-top: 6px; font-size: 0.9375rem; color: var(--text-muted); }
+.home-tile-people { display: flex; margin-top: auto; padding-top: 16px; }
+.home-tile-person { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; margin-left: -8px; font-size: 0.75rem; font-weight: 700; color: var(--on-current); background: var(--current-fill); border: 2px solid var(--surface); border-radius: 50%; }
+.home-tile-person:first-child { margin-left: -2px; }
+.home-tile-title { display: flex; align-items: center; gap: 8px; font-size: 1.0625rem; font-weight: 700; }
+.home-tile-title[data-icon]::before { width: 20px; height: 20px; background: var(--accent-text); }
+.home-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: auto -4px 0; padding-top: 10px; text-align: center; }
+.home-day { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.home-day-name { font-size: 0.75rem; color: var(--text-muted); }
+.home-day-num { position: relative; padding-bottom: 9px; font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.home-day.is-today .home-day-name { color: var(--text); font-weight: 700; }
+.home-day.has-event .home-day-num::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 6px; height: 6px; margin-left: -3px; background: var(--accent-text); border-radius: 50%; }
+.home-tile-row { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+.home-tile-count { font-size: 1.75rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.home-tile-go { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; color: var(--text-muted); background: var(--background); border-radius: 10px; }
+.home-next { margin: 0 0 12px; font-size: 1.25rem; font-weight: 700; }
+.home-page .home-layout { gap: 28px; }
+/* phones: one list, "Urmează": the next service on its card, then the weeks after it */
+@media (max-width: 899px) { .home-layout:not(.is-live) .home-weeks { margin-top: -12px; } .home-layout:not(.is-live) .home-weeks > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (min-width: 900px) { .home-layout { grid-template-rows: auto 1fr; } .home-now { grid-column: 1; grid-row: 1 / span 2; } .home-tiles { grid-column: 2; grid-row: 1; } .home-weeks { grid-column: 2; grid-row: 2; } }
 @media (max-width: 899px) { main.wide.home-page { padding-left: 20px; padding-right: 20px; } }
 @media (min-width: 900px) { .board.now-card { padding: 28px; } .home-weeks .home-row { padding: 10px 12px 10px 0; } }
 

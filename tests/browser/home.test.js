@@ -27,6 +27,12 @@ module.exports = {
       const a = await layoutAudit(p, 'main');
       check(!a.overflow && !a.small.length, `${role}: no overflow, targets >= 44 px`, a);
     }
+    const tiles = (p) => p.evaluate(() => ({
+      hrefs: [...document.querySelectorAll('#home-tiles .home-tile')].map((x) => x.getAttribute('href')), people: document.querySelector('.home-tile-sub').textContent, songs: document.querySelector('.home-tile-count').textContent,
+      days: [...document.querySelectorAll('.home-day')].map((d) => d.classList.contains('has-event')), first: Boolean(document.getElementById('home-tiles').compareDocumentPosition(document.getElementById('now')) & 4),
+    }));
+    const before = await tiles(pages.member);
+    check(before.hrefs.join() === '/team,/events,/library' && before.people === '5 membri' && before.songs === '3' && before.days.length === 4 && before.days[0] && !before.days[1] && before.first, 'the tiles: the team, the next days (a dot on today) and the songs, above the card', before);
     for (const p of Object.values(pages)) await p.evaluate(() => { window.notReloaded = true; });
     const tab = await pages.owner.context().newPage(); // the owner starts (the operator too; the leader may not)
     await tab.goto(`${app.url}/events/${E}/live`);
@@ -36,6 +42,7 @@ module.exports = {
     for (const p of Object.values(pages)) await p.waitForSelector('.now-card.live', { timeout: 5000 });
     const same = (await Promise.all(Object.values(pages).map((p) => p.evaluate(() => window.notReloaded === true)))).every(Boolean);
     check(same, `started in another tab: every home shows LIVE without a reload (${Date.now() - t0} ms)`);
+    check(!(await tiles(pages.member)).first, 'during the service the card with "Urmărește live" comes first, the tiles after it');
     const motion = await pages.owner.evaluate(() => getComputedStyle(document.querySelector('.live-dot')).animationName);
     const rm = await signIn('member', { width: 375, reducedMotion: 'reduce' });
     await rm.waitForSelector('.live-dot');
