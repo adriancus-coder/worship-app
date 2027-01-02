@@ -37,11 +37,8 @@ module.exports = {
     const a = await layoutAudit(p, '.event-head');
     check(!a.overflow && !a.small.length, 'the head 375: no overflow, targets >= 44 px', a);
 
-    await p.goto(`${app.url}/events/${id}/edit`);
-    await p.waitForFunction(() => document.getElementById('tab-team-count').textContent === '1');
-    check(await p.isHidden('#event-about'), '"Pregătește" has no "Despre eveniment": only the event page does');
-    // there, live, on the console and on the follow page a button next to the name opens it
-    for (const [role, sub] of [['owner', '/edit'], ['owner', '/live'], ['operator', '/operator'], ['member', '/follow']]) {
+    // live, on the console and on the follow page a button next to the name opens it
+    for (const [role, sub] of [['owner', '/live'], ['operator', '/operator'], ['member', '/follow']]) {
       for (const width of [320, 1280]) {
         const q = await signIn(role, { width });
         await q.goto(`${app.url}/events/${id}${sub}`);

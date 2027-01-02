@@ -3388,7 +3388,8 @@ dialog.song-pick-dialog .song-pick > .ss-results { flex: 1 1 0; height: 0; --pan
 .event-more { flex: none; }
 .event-tools { display: none; position: absolute; z-index: 20; top: calc(var(--touch) + 8px); right: 0; flex-direction: column; align-items: stretch; min-width: 14rem; padding: 6px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px var(--overlay); }
 .event-tools.open { display: flex; }
-.event-tools > button { justify-content: flex-start; }
+.event-tools > button, .event-tools > .button { justify-content: flex-start; }
+.event-tools > [hidden] { display: none; }
 .event-head > .message { flex: 1 1 100%; margin: 0; }
 @media (max-width: 599px) {
   /* back, the name, "⋯" on one row; the actions share the next one */
@@ -3738,7 +3739,41 @@ dialog.plan-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .plan-photo-row .field-row > .field { flex: 1 1 120px; }
 .plan-photo-include { align-self: flex-start; min-height: var(--touch); padding: 8px 12px; }
 .plan-photo-existing { margin: 0; color: var(--warning); }
-/* "Din poză" in the event editor (public/event-photo.js): the song list read from a photo */
+/* The photos sent to the operator (public/event-photos.js): a row each, then the large view */
+.photos-in[hidden], .photo-slot[hidden] { display: none; }
+.photos-in { margin: 0 0 12px; }
+.photo-slot { margin: 16px 0 0; }
+.photo-slot > .photos-in { margin: 12px 0 0; }
+.event-photo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+button.event-photo-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px 8px 8px; text-align: left; font-weight: 400; color: var(--text); background: var(--surface); border-radius: var(--radius); }
+.event-photo-row > img { flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
+.event-photo-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.event-photo-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-photo-text > .muted { font-size: 0.9375rem; }
+dialog.event-photo-view { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); }
+dialog.event-photo-view[open] { display: flex; flex-direction: column; gap: 12px; }
+.event-photo-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.event-photo-head h2, .event-photo-head p, .event-photo-note { margin: 0; }
+.event-photo-note { overflow-wrap: anywhere; }
+.event-photo-frame { flex: 0 1 auto; min-height: 0; overflow: auto; border-radius: var(--radius); background: var(--surface); }
+button.event-photo-zoom { display: block; width: 100%; padding: 0; border-radius: 0; background: none; cursor: zoom-in; }
+.event-photo-zoom > img { display: block; width: 100%; max-height: 60dvh; object-fit: contain; }
+.event-photo-frame.is-large > .event-photo-zoom { width: max-content; cursor: zoom-out; }
+.event-photo-frame.is-large img { width: auto; max-width: none; max-height: none; }
+.event-photo-view > .form-actions { margin: 0; flex-direction: column; }
+.event-photo-view > .form-actions > button { flex: none; width: 100%; }
+/* the event page is read as much as it is changed: the row's tools stay quiet */
+.event-page .item-tools { gap: 0; }
+.event-page .item-tools > .icon-button { background: none; color: var(--text-muted); }
+@media (hover: hover) { .event-page .item-tools > .icon-button:hover:not(:disabled) { background: var(--surface); color: var(--text); } }
+/* the photo chosen on the event page: its two ways (public/event-photo.js) */
+.photo-preview { display: block; max-width: 100%; max-height: 32dvh; margin: 0 auto 16px; border-radius: var(--radius); }
+.photo-way { margin: 0 0 20px; }
+.photo-way[hidden] { display: none; }
+.photo-way > button { width: 100%; }
+.photo-way > .hint { margin: 6px 0 0; }
+.photo-way > .field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
+/* "Poză" in the event editor (public/event-photo.js): the song list read from a photo */
 dialog.photo-dialog { width: min(560px, calc(100vw - 24px)); }
 .photo-dialog .muted:empty, .photo-dialog .message:empty { display: none; }
 .photo-row p { margin: 0; }

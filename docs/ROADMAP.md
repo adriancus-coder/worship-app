@@ -45,8 +45,9 @@ never implement a later stage early. Mockups: claude.ai design canvas
     songs and their own schedule, follows live; no team, guides or proposals. Enforced on the
     server (`lib/guest.js`); see docs/ACCOUNT.md.
   Home card and event page, by role and state (planned / live): owner "Pornește live" /
-  "Intră live"; presenter "Pregătește" (+ "Live") / "Intră live"; leader "Pregătește" (+
-  "Versuri mari") / "Versuri mari"; operator "Pregătește" (+ "Pornește live") / "Consolă".
+  "Intră live"; presenter "Live" / "Intră live"; leader "Live" (+
+  "Versuri mari") / "Versuri mari"; operator "Începe programul" / "Consolă". Until the start the
+  event page itself is the editor (EVENT-DIRECT, 2 Jan 2027: no "Pregătește"); live or over, "⋯ → Editează programul".
   Since November 2026 only the 'screens' right (operator, owner) starts, ends or withdraws an
   event (lib/live.js START_COMMANDS); the leader's projector panel shows only while they hold
   the projector. Member "Vezi programul" / "Urmărește live". "Pornește live" starts the event and
@@ -325,7 +326,7 @@ never implement a later stage early. Mockups: claude.ai design canvas
 - **The event page shows the Program first** (Adrian, 29 Dec 2026): one bar on top (back, the
   name with its date, the actions, "⋯"), the tabs, then the Program. The notes and the team's
   answers are "Despre eveniment": in the details column while no item is open (from 900 px),
-  under the Program on phones; only on the event page. Pregătește, live, the console and
+  under the Program on phones; only on the event page. Live, the console and
   Urmărește live have a "Despre eveniment" button next to the name (`public/event-about.js`). "Planificat" and the counts of 0 are not shown. An open song
   shows its lyrics first; the key and the order only when they are this event's own.
 - **The other screens follow it** (Adrian, 30 Dec 2026): on Acasă the Program is open, folded by
@@ -336,7 +337,14 @@ never implement a later stage early. Mockups: claude.ai design canvas
   reads a photo of a handwritten song list (`lib/ai.js` `readSongList`), finds the songs in the
   library (`lib/song-match.js`) and proposes them in order, in the written key; the person checks,
   looks up what is missing with the usual picker, and adds them at the end or instead of the
-  current songs. For the 'events' right; hidden without an AI key; the photo is never stored.
+  current songs. For the 'events' right; hidden without an AI key; a photo read this way is never stored.
+- **"Trimite poza"** (Adrian, 2 Jan 2027; migration 075): the photo is shown first, with two ways:
+  "Pune cântările în program" (the reading above; only for who edits the programme here) or
+  "Trimite operatorului" (`routes/event-photos.js`, with a short note). Anyone in the team may
+  send one (our choice, not confirmed by Adrian yet), until the event is over. The 'screens'
+  right is notified (kind `event_photo`); the event roles see it above the Program and on the
+  console, put its songs in (settled once the programme is saved) or say "Gata". These photos
+  are stored (WebP, in the church's folder) and go with the event or 30 days after it.
 - **"Detalii"** (name, date, time, notes, where the Program starts from) is a form opened by the
   "⋯" menu's "Detalii" (and after "+ Eveniment nou"), never a summary row repeating the
   header.

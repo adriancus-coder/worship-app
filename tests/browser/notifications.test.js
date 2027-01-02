@@ -50,7 +50,7 @@ module.exports = {
       check(!(await p.evaluate(() => document.getElementById('notif-prefs-details').open)), `${tag} "Ce primești" starts folded`);
       await p.click('#notif-prefs-details summary');
       const kinds = await p.evaluate(() => [...document.querySelectorAll('#notif-prefs input')].map((i) => `${i.dataset.kind}:${i.checked}`));
-      check(kinds.length === 13 && kinds.every((k) => k.endsWith(':true')), `${tag} thirteen kinds, all on`, kinds);
+      check(kinds.length === 14 && kinds.every((k) => k.endsWith(':true')), `${tag} fourteen kinds, all on`, kinds);
       await p.click('#notif-prefs input[data-kind="reminder"]');
       await p.waitForFunction(() => /\S/.test(document.getElementById('prefs-message').textContent));
       check((await app.api(app.cookies[role], 'GET', '/api/notifications')).body.prefs.reminder === false, `${tag} a switch saves (reminder off)`);

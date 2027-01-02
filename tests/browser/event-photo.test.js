@@ -1,6 +1,6 @@
 'use strict';
 
-// ✨ "Din poză" in the event editor (fixtures/mock-anthropic.js stands in for the Claude API):
+// "Poză" on the event page, "Pune cântările în program" (fixtures/mock-anthropic.js stands in for the Claude API):
 // the leader uploads a photo of a written song list; the dialog shows each line with the song
 // found (misspelt titles and a first line too) and the key from the photo; the one that is not
 // in the library is looked up with the picker; the songs enter in the list's order, transposed,
@@ -25,6 +25,9 @@ module.exports = {
       key: r.querySelector('.photo-key') && r.querySelector('.photo-key').textContent, warn: Boolean(r.querySelector('.photo-warn')),
     })));
 
+    // the photo is shown first, then it is read into the programme
+    const choose = async (pg) => { await pg.setInputFiles('#photo-file', upload); await pg.click('#photo-put:visible'); await pg.waitForSelector('.photo-row', { timeout: 30000 }); };
+
     // an event without songs, on a phone
     const p = await signIn('leader', { width: 375, lang: 'ro' });
     await p.goto(`${app.url}/events/${app.seed.event2Id}/edit`);
@@ -32,8 +35,7 @@ module.exports = {
     const bar = await layoutAudit(p, '#add-bar');
     const tops = await p.$$eval('#add-bar > button, #add-more-button', (bs) => new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size);
     check(!bar.overflow && !bar.small.length && tops === 1, 'the add bar 375: one row, no overflow, targets >= 44 px', { bar, tops });
-    await p.setInputFiles('#photo-file', upload);
-    await p.waitForSelector('.photo-row', { timeout: 30000 });
+    await choose(p);
     let rows = await rowsOf(p);
     check(rows.length === 4 && rows[0].song === 'Mare ești Tu' && rows[1].song === 'Șase rânduri' && rows[2].song === 'Sfânt în G' && rows[3].song === null
       && rows.map((r) => r.on).join() === 'true,true,true,' && rows[3].warn, 'each line with the song found; the unknown one says so', rows);
@@ -65,8 +67,7 @@ module.exports = {
     const d = await signIn('leader', { width: 1280, lang: 'ro' });
     await d.goto(`${app.url}/events/${app.seed.eventId}/edit`);
     await d.waitForSelector('#photo-button:not([hidden])');
-    await d.setInputFiles('#photo-file', upload);
-    await d.waitForSelector('.photo-row', { timeout: 30000 });
+    await choose(d);
     check((await rowsOf(d)).map((r) => r.on).join() === 'false,false,false,' && await d.isDisabled('#photo-add') && await d.isVisible('#photo-mode'), 'songs already in the programme start left out');
     await d.click('#photo-mode [data-mode="replace"]');
     check((await d.textContent('#photo-add')).trim() === 'Pune 3 cântări', 'in place of the songs: all of them');

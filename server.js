@@ -42,6 +42,8 @@ const { createPush } = require('./lib/push');
 const { createNotifications } = require('./lib/notifications');
 const { createNotificationsRouter } = require('./routes/notifications');
 const { createProposalsRouter } = require('./routes/proposals');
+const { createEventPhotosRouter } = require('./routes/event-photos');
+const { createEventPhotoStore } = require('./lib/event-photos');
 const { createPlatformRouter } = require('./routes/platform');
 const { createPwaRouter } = require('./routes/pwa');
 const { createLiveHub } = require('./socket/live');
@@ -89,9 +91,12 @@ logger.info(ai.enabled ? `AI: enabled (${config.AI_MODEL}, ${config.AI_MONTHLY_C
 logger.info(email.enabled ? `Email: enabled, from ${config.EMAIL_FROM}` : 'Email: disabled (RESEND_API_KEY / EMAIL_FROM not set)');
 const invites = createInviteService({ db, config, logger, email }); // invitation / reset links
 const SESSION_CLEANUP_MS = 60 * 60 * 1000;
+const eventPhotos = createEventPhotoStore(db, config.DATA_DIR);
 function cleanupSessions() {
   const removed = auth.deleteExpiredSessions();
   if (removed > 0) logger.info(`Deleted ${removed} expired session(s)`);
+  const photos = eventPhotos.cleanup();
+  if (photos > 0) logger.info(`Deleted ${photos} photo(s) of past events`);
 }
 cleanupSessions();
 setInterval(cleanupSessions, SESSION_CLEANUP_MS).unref();
@@ -146,7 +151,8 @@ app.use(guestRefusals); // a guest's refusals say why (lib/guest.js)
 const jsonBody = express.json({ limit: '100kb' });
 // The library import and the AI calls with photos parse their own, larger bodies.
 const OWN_BODY = new Set(['/api/songs/import', '/api/guides/ai/draft', '/api/events/plan/photo', '/api/events/songs/photo']);
-app.use((req, res, next) => (OWN_BODY.has(req.path) ? next() : jsonBody(req, res, next)));
+const EVENT_PHOTO = /^\/api\/events\/\d{1,15}\/photos$/; // routes/event-photos.js
+app.use((req, res, next) => (OWN_BODY.has(req.path) || EVENT_PHOTO.test(req.path) ? next() : jsonBody(req, res, next)));
 
 // Pages are served only through their routes, never as raw .html files.
 app.use((req, res, next) => (req.path.endsWith('.html') ? res.status(404).end() : next()));
@@ -164,7 +170,7 @@ if (account) app.use(createAccountRouter({ db, auth, config, logger, live, sendP
 app.use(createMeRouter({ db, auth, config, logger, live }));
 app.use(createSongsRouter({ db, auth, config, logger, live, storage }));
 app.use(createResurseRouter({ db, auth, logger, live }));
-app.use(createEventsRouter({ db, auth, logger, live, ai }));
+app.use(createEventsRouter({ db, auth, logger, live, ai, photos: eventPhotos }));
 app.use(createBridgeRouter({ db, auth, logger, bridge }));
 app.use(createSvPanelRouter({ auth, svPanel }));
 app.use(createHomeRouter({ db, auth }));
@@ -221,6 +227,7 @@ app.use(createNotificationsRouter({ auth, config, notifications }));
 app.use(createAnswerRouter({ db, logger, notifications }));
 app.use(createWhatsNewRouter({ auth }));
 app.use(createProposalsRouter({ db, auth, logger, live, notifications }));
+app.use(createEventPhotosRouter({ db, auth, config, logger, live, storage, notifications }));
 setInterval(() => {
   notifications.tick().catch((err) => logger.error('reminder tick failed', err));
   notifications.announceNewEvents().catch((err) => logger.error('new events notice failed', err));

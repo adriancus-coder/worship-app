@@ -1,8 +1,7 @@
 'use strict';
 
 // "Despre eveniment": the event's notes (the room, the sermon, the cleaning…). They stand
-// open only on the event page; the pages where people work (Pregătește, live, the console,
-// Urmărește live) have a small button next to the event's name that opens them in a dialog.
+// open on the event page; the pages where people work (live, the console, Urmărește live) have a small button next to the event's name that opens them in a dialog.
 // The button (#about-button, in each page's HTML) shows only when the event has notes.
 //
 //   EVENT_ABOUT.noteLines(notes)   -> the notes as <p> nodes, "Label: value" lines in two columns

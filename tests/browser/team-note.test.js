@@ -26,11 +26,13 @@ module.exports = {
     await p.click('#items li:nth-child(2) .item-main');
     await p.waitForSelector('#it-team-note');
     check((await p.inputValue('#it-team-note')) === NOTE, 'the editor: "Notă pentru echipă" on the verse');
-    await p.goto(`${app.url}/events/${E}`);
-    await p.waitForSelector('#items .item-main');
-    await p.click('#items li:nth-child(2) .item-main');
-    await p.waitForSelector('#detail .team-note');
-    check((await p.textContent('#detail .team-note')).includes(NOTE), 'the event page: the note under the verse');
+    const r = await signIn('member', { width: 1024, lang: 'ro' }); // who does not edit reads it
+    await r.goto(`${app.url}/events/${E}`);
+    await r.waitForSelector('#items .item-main');
+    await r.click('#items li:nth-child(2) .item-main');
+    await r.waitForSelector('#detail .team-note');
+    check((await r.textContent('#detail .team-note')).includes(NOTE), 'the event page: the note under the verse');
+    await r.context().close();
     await p.context().close();
 
     // live: the screen never shows it; the console and the phone do

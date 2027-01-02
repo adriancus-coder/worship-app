@@ -2222,6 +2222,34 @@ async function main() {
     for (const id of songs) await api('DELETE', `/api/songs/${id}`, owner);
   });
 
+  await step('event photos: a member sends one to the operator (notified), sees only their own; an event role sees and settles it; limits; gone with the event', async () => {
+    const ev = (await api('POST', '/api/events', owner, { name: 'Cu poză', eventDate: '2030-01-06', startTime: '10:00' })).body.event;
+    const png = await require('sharp')({ create: { width: 40, height: 60, channels: 3, background: '#ffee55' } }).png().toBuffer();
+    const image = `data:image/png;base64,${png.toString('base64')}`;
+    const url = `/api/events/${ev.id}/photos`;
+    const sent = await api('POST', url, member, { image, note: ' Lista pentru Cina ' });
+    assert.deepStrictEqual([sent.status, sent.body.photo.note, sent.body.photo.done, sent.body.canSettle], [201, 'Lista pentru Cina', false, false]);
+    const { id } = sent.body.photo;
+    const note = (await api('GET', '/api/notifications', operator)).body.notifications.find((n) => n.kind === 'event_photo');
+    assert.ok(note && note.url === `/events/${ev.id}?photo=${id}` && /Membru a trimis poza/.test(note.title), 'the operator is notified, with the link to the photo');
+    assert.ok(!(await api('GET', '/api/notifications', leader)).body.notifications.some((n) => n.kind === 'event_photo'), 'only who runs the projector is notified');
+    const own = await api('POST', url, leader, { image });
+    assert.deepStrictEqual([(await api('GET', url, member)).body.photos.length, (await api('GET', url, operator)).body.photos.length], [1, 2], 'a member sees their own, an event role all');
+    assert.strictEqual((await api('GET', `${url}/${own.body.photo.id}/image`, member)).status, 404, 'not somebody else\'s picture');
+    assert.strictEqual((await api('GET', `${url}/${id}/image`, operator)).status, 200);
+    assert.strictEqual((await api('PUT', `${url}/${id}`, member, { done: true })).status, 403);
+    assert.strictEqual((await api('PUT', `${url}/${id}`, operator, { done: true })).body.photos.find((p) => p.id === id).done, true);
+    assert.strictEqual((await api('PUT', `${url}/${id}`, operator, { done: false })).body.photos.find((p) => p.id === id).done, false, 'undone');
+    assert.strictEqual((await api('POST', url, member, { image: 'data:image/png;base64,AAAA' })).status, 400, 'not a picture');
+    for (let i = 0; i < 4; i++) assert.strictEqual((await api('POST', url, member, { image })).status, 201);
+    assert.strictEqual((await api('POST', url, member, { image })).body.code, 'photoLimit', 'the sixth open photo of a person');
+    const folder = path.join(dataDir, 'uploads', 'admin-1', 'events');
+    assert.strictEqual(fs.readdirSync(folder).length, 6);
+    await api('DELETE', `/api/events/${ev.id}`, owner);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.strictEqual(fs.readdirSync(folder).length, 0, 'the files go with the event');
+  });
+
   await step('view as: an owner sees the app as member / operator / leader (every guard follows), back restores all; a leader cannot', async () => {
     const viewAs = (cookie, role) => api('PUT', '/api/me/view-as', cookie, { role });
     const page = (url, cookie) => fetch(base() + url, { headers: { Cookie: cookie }, redirect: 'manual' }).then((r) => r.status);

@@ -462,6 +462,13 @@
   leftTabsControl.select(storedLeft === 'add' ? 1 : 0, false);
   // "Propuneri (n)" under the add panel (public/proposals-ui.js); the open ones count on the tab.
   window.PROPOSALS_UI.roles($('proposals'), { eventId, live: () => Boolean(state.snap && state.snap.status === 'live'), position: 'afterCurrent', onCount: (n) => { $('op-add-count').textContent = n ? String(n) : ''; } });
+  // The photos of the song list (public/event-photos.js). Before the start their songs are put in
+  // on the event page; during the event the operator reads the photo and adds from here.
+  window.EVENT_PHOTOS.create($('photos-in'), {
+    eventId, say: (text) => message('op-message', text),
+    canUse: () => Boolean(state.snap && state.snap.status === 'planned' && state.me && window.PAGE.canEditEvents(state.me)),
+    onUse: (photo) => window.location.assign(`/events/${eventId}?photo=${photo.id}`),
+  }).load().catch(() => {});
   // The bridge to Sanctuary Voice (stage 8): connect a code, the two switches, revoke,
   // and the "Traducere · <limbă>" projector sources. Additive; hidden features until connected.
   const bridgePanel = window.BRIDGE_PANEL.create($('bridge-panel'), { api, eventId, sendCommand: send, sourcesContainer: $('op-translation-sources'), onStatus: (on) => projectorSettings.setTranslation(on) });
@@ -474,7 +481,7 @@
       const url = `/api/events/${eventId}/proposals/${p.id}/${action === 'decline' ? 'decline' : 'add'}`;
       const body = action === 'decline' ? {} : { target: action, position: 'afterCurrent' };
       const res = await api(url, { method: 'POST', body }).catch(() => ({ ok: false, body: {} }));
-      if (!res.ok) showMessage(res.body.error || t('common.networkError'), true);
+      if (!res.ok) message('op-message', res.body.error || t('common.networkError'), 'error');
       document.dispatchEvent(new CustomEvent('proposals:changed'));
     },
   });
@@ -671,7 +678,7 @@
       if (state.event) renderHead();
     });
     state.client.socket.on('projector:video-status', (status) => videoPanel.status(status));
-    state.client.socket.on('live:notice', (n) => { toast.show(n); if (n && n.type === 'proposal') document.dispatchEvent(new CustomEvent('proposals:changed')); });
+    state.client.socket.on('live:notice', (n) => { toast.show(n); if (n && n.type === 'proposal') document.dispatchEvent(new CustomEvent('proposals:changed')); if (n && n.type === 'photo') document.dispatchEvent(new CustomEvent('photos:changed')); });
     state.client.socket.on('live:handover', (ev) => { modes.handover(ev); big.update(state.snap, items()); });
     renderConnection('connecting');
   })().catch(() => {

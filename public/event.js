@@ -1,6 +1,8 @@
 'use strict';
 
-// Event page: /events/:id (read-only) and /events/:id/edit (owner, leader).
+// Event page: /events/:id. Until the event starts, who has the 'events' right edits it right
+// here (Adrian, 2 Jan 2027: no separate "Pregătește"); once it is live or over the page reads
+// only, and "⋯ → Editează programul" opens the same page editing (/events/:id/edit).
 // The setlist lives in `state.items`; the list and the detail pane are re-rendered from it.
 // Changes are saved explicitly. Unsaved changes are protected three ways: beforeunload
 // (desktop), an in-app dialog on internal links (iPhone/iPad Safari and Edge never show the
@@ -195,29 +197,29 @@
     renderActions();
     renderSchoolAdd();
     $('details-button').hidden = !state.editing;
+    $('edit-link').hidden = state.editing || !canEdit(state.me);
+    $('edit-link').href = keepFrom(`/events/${ev.id}/edit`);
     // "Retrage din live": a live event back to planned without ending it (event roles)
     $('withdraw-button').hidden = !(ev.status === 'live' && can(state.me, 'screens')); // ending is the operator's (and the owner's)
     renderToolsMenu();
   }
 
-  // Open on the event page; in "Pregătește" behind the button next to the name.
   function renderNotes(ev) {
     const lines = window.EVENT_ABOUT.noteLines(ev.notes);
     $('event-notes').hidden = !lines.length;
     $('event-notes').replaceChildren(...lines);
-    window.EVENT_ABOUT.show(state.editing ? ev : null);
     placeAbout();
   }
 
   // "Despre eveniment" (the team's answers, the notes) never stands above the Program. Wide:
-  // in the details column while no item is open; phones: at the end of the Program. Only on the
-  // event page (Adrian, 30 Dec 2026): "Pregătește" and the live pages open the notes from a button (event-about.js).
+  // in the details column while no item is open; phones: at the end of the Program.
+  // The live pages open the notes from a button (event-about.js).
   function placeAbout() {
     const about = $('event-about');
     const home = wide.matches ? detailHome : document.querySelector('.setlist-scroll');
     if (about.parentElement !== home) { if (wide.matches) home.prepend(about); else home.append(about); }
     const empty = $('event-notes').hidden && $('team-summary').hidden;
-    about.hidden = state.editing || empty || (wide.matches && state.selected >= 0);
+    about.hidden = empty || (wide.matches && state.selected >= 0);
   }
 
   // The secondary tools are the "⋯" menu next to the actions, so the header stays one bar.
@@ -246,8 +248,8 @@
   });
 
   // The event's actions: one row, exactly one primary, chosen by the moment.
-  //   event roles  live -> "Intră live"; planned today / tomorrow -> "Pornește live";
-  //                otherwise "Editează" (Live, if it can start, is then secondary).
+  //   event roles  live -> "Intră live"; planned -> "Începe programul" for who starts, "Live"
+  //                for the others (the programme itself is edited on the page).
   //                The operator's live page is the console.
   //   members      live -> "Urmărește live"; before, nothing (the programme is the page).
   // The live page of each event role (the same mapping as the home card, public/app.js):
@@ -271,18 +273,16 @@
     if (!editor) {
       if (ev.status === 'live') actions.push(follow);
     } else {
-      const edit = state.editing || !canEdit(state.me) ? null : { key: 'setlist.edit', icon: 'edit', href: keepFrom(`/events/${ev.id}/edit`) };
       // the leader's compact Program (the live page's compact view), straight from here
       const compact = role === 'leader' ? { key: 'live.compactPage', icon: 'list', href: keepFrom(`/events/${ev.id}/live?view=compact`) } : null;
       const soon = state.today && [state.today, dayAfter(state.today)].includes(ev.eventDate);
       if (ev.status === 'live') {
-        actions.push(entry ? { key: entry.key, icon: 'play', href: livePage } : follow, edit);
+        actions.push(entry ? { key: entry.key, icon: 'play', href: livePage } : follow);
         // The leader lands in the big lyrics; the full live page stays a secondary way in.
         if (role === 'leader') actions.push(compact, { key: 'live.fullPage', icon: 'follow', href: keepFrom(`/events/${ev.id}/live?view=full`) });
       } else {
-        // Before the start, by role (the same order as the home card): the owner starts first
-        // (today / tomorrow), the others prepare first. Only the 'screens' right starts (the
-        // operator, the owner); the leader and the presenter just enter their live page.
+        // Only the 'screens' right starts (the operator, the owner); the leader and the
+        // presenter just enter their live page.
         // "Pornește live" starts the event from here and opens the live page: one step (the
         // live page has nothing to set before the start)
         // "Începe programul" for those who start (the 'screens' right): today / tomorrow it
@@ -290,8 +290,7 @@
         const starter = can(state.me, 'screens');
         const starts = soon && starter;
         const live = !entry ? null : { key: starter ? 'home.startLive' : 'live.link', icon: 'play', href: livePage, run: starts ? () => startLive(livePage) : null, id: starts ? 'event-start' : null };
-        if (role === 'owner') actions.push(...(soon ? [live, edit] : [edit, live]));
-        else actions.push(edit, live, compact);
+        actions.push(live, compact);
       }
     }
     const list = actions.filter(Boolean);
@@ -319,10 +318,14 @@
     const button = $('event-start');
     if (button) button.disabled = true;
     $('action-message').textContent = '';
+    if (isDirty()) await save(); // the programme goes live as it stands on the page
+    if (isDirty()) { // the save bar says why it was not saved
+      if ($('event-start')) $('event-start').disabled = false;
+      return;
+    }
     try {
       const res = await api(`/api/events/${state.event.id}/start`, { method: 'POST', body: endOther ? { endOther: true } : {} });
       if (res.ok) {
-        state.saved = JSON.stringify(payload(state.items)); // leaving: nothing to warn about
         window.location.assign(livePage);
         return;
       }
@@ -412,7 +415,7 @@
   function renderItems() {
     const count = state.items.length;
     $('setlist-empty').hidden = count > 0;
-    $('reorder-hint').hidden = !state.editing || count < 2;
+    $('reorder-hint').hidden = !state.editing || count < 2 || state.items.some((it) => it.type === 'song' && it.songId); // with a song the press hint says it
     itemsList.replaceChildren(...state.items.map((item, i) => {
       const title = itemTitle(item);
       const selected = i === state.selected;
@@ -923,7 +926,7 @@
   }
 
   // The song as on the home card (public/programme-big.js): from a section of the preview
-  // (viewing, not editing) "⤢ Versuri mari" opens there, with its own place; swipes step on
+  // (saved as it stands here) "⤢ Versuri mari" opens there, with its own place; swipes step on
   // into the next song, whose row then opens here.
   const programmeBig = window.PROGRAMME_BIG.create({
     api, eventId: () => state.event.id,
@@ -932,7 +935,7 @@
   });
 
   // Sections in arrangement order (first appearance), chords transposed, labels from the whole song.
-  // Viewing: a tap on a section opens "⤢ Versuri mari" there (like the home card).
+  // With nothing unsaved a tap on a section opens "⤢ Versuri mari" there (like the home card).
   function previewBlock(item, song) {
     const codes = arrangementCodes(item, song);
     const seen = new Set();
@@ -947,8 +950,9 @@
     const labels = sectionLabels(song.sections, t);
     const key = keyAfter(song.song_key, item.transpose);
     const sections = indexes.map((i) => ({ ...song.sections[i], content: transposeContent(song.sections[i].content, item.transpose, key) }));
-    const tappable = !state.editing && Boolean(item.id);
+    const tappable = Boolean(item.id) && !isDirty();
     return el('div', { class: `detail-sections${tappable ? ' is-tappable' : ''}`, onclick: tappable ? (event) => {
+      if (isDirty()) return;
       const section = event.target.closest('.song-section');
       if (!section) return;
       const at = [...section.parentNode.children].filter((n) => n.classList.contains('song-section')).indexOf(section);
@@ -997,7 +1001,7 @@
       if (item.teamNote) parts.push(el('p', { class: 'team-note', text: item.teamNote }));
     }
     // The song page returns here (this event, or its editor), keeping ?from.
-    const returnTo = keepFrom(`/events/${state.event.id}${state.editing ? '/edit' : ''}`);
+    const returnTo = keepFrom(`/events/${state.event.id}${editSegment ? '/edit' : ''}`);
     const links = el('p', { class: 'form-actions' },
       !state.editing && item.referenceUrl ? el('a', { class: 'button secondary', href: item.referenceUrl, target: '_blank', rel: 'noopener noreferrer', text: t('options.listenReference') }) : null,
       el('a', { class: 'button secondary', href: `/songs/${item.songId}?back=${encodeURIComponent(returnTo)}`, text: t('setlist.openSong') }));
@@ -1181,6 +1185,8 @@
         applyEvent(res.body, true);
         state.justSaved = true;
         removeDraft();
+        for (const id of usedPhotos) sentPhotos.settle(id);
+        usedPhotos.clear();
       } else {
         state.lastSaveError = res.body.error || t('common.networkError');
       }
@@ -1323,10 +1329,39 @@
     $('q-name').focus({ preventScroll: true });
   }
 
+  // Editing starts with the page (a planned event, or /edit), or when a live event goes back to
+  // planned; what only an editor needs is loaded once.
+  let editorReady = false;
+  function setEditing(on) {
+    state.editing = on;
+    $('add-bar').hidden = !on;
+    placePhotoButton();
+    if (!on || editorReady) return;
+    editorReady = true;
+    loadIdeaThemes().catch(() => {});
+    api('/api/events/quick-defaults').then((res) => { aiOn = Boolean(res.ok && res.body.ai); }).catch(() => {});
+    loadQuickSources().catch(() => {});
+    api('/api/media').then((res) => { // backgrounds are not played as videos
+      state.media = res.ok ? res.body.media.filter((m) => m.category === 'video') : [];
+      if (state.selected >= 0 && state.items[state.selected].type === 'video') renderDetail();
+    }).catch(() => {});
+  }
+
+  // Back on the page (another app, a locked phone): the event as it is now, unless something is
+  // being changed here. A page left open would otherwise save an old programme over a newer one.
+  document.addEventListener('visibilitychange', async () => {
+    const busy = () => document.hidden || !state.event || state.saving || isDirty() || Boolean(document.querySelector('dialog[open]')) || Boolean(document.activeElement && document.activeElement.closest('input, textarea, select'));
+    if (busy()) return;
+    const res = await api(`/api/events/${eventId}`).catch(() => null);
+    if (!res || !res.ok || busy()) return;
+    if (res.body.event.updatedAt !== state.event.updatedAt || res.body.event.status !== state.event.status) applyEvent(res.body, true);
+  });
+
   // Server data -> state (keeps the selection by position after a save).
   function applyEvent(body, keepSelection) {
     state.event = body.event;
     state.today = body.today;
+    setEditing(canEdit(state.me) && (editSegment === 'edit' || state.event.status === 'planned'));
     state.items = body.items.map(fromServer);
     state.projectorItems = body.projectorItems || []; // the console's "Doar pe proiector" (event roles)
     state.saved = JSON.stringify(payload(state.items));
@@ -1613,7 +1648,7 @@
     songSearch.clear();
   }
 
-  // "Din poză" (public/event-photo.js) looks a song up with the same picker: the chosen song
+  // "Poză" (public/event-photo.js) looks a song up with the same picker: the chosen song
   // goes back to its list instead of into the programme.
   let pickForPhoto = null;
   function pickSongForPhoto(query) {
@@ -1633,7 +1668,8 @@
 
   // The checked songs of the photo into the programme: at the end, or in place of its songs
   // (the verses, prayers and the rest keep their places; more songs follow the last one).
-  function applyPhotoSongs(rows, replace) {
+  function applyPhotoSongs(rows, replace, sentPhotoId) {
+    if (sentPhotoId) usedPhotos.add(sentPhotoId); // settled once the programme is saved
     const added = rows.map((row) => newSongItem(row.song, row));
     if (replace) {
       const last = state.items.reduce((at, item, i) => (item.type === 'song' ? i : at), -1);
@@ -1649,7 +1685,45 @@
     showAction(t(added.length === 1 ? 'songPhoto.doneOne' : 'songPhoto.done', { n: added.length }));
   }
 
-  const songPhoto = window.EVENT_PHOTO.create({ songIds: currentSongIds, pickSong: pickSongForPhoto, apply: applyPhotoSongs });
+  let aiOn = false; // the server reads photos (quick-defaults)
+  const usedPhotos = new Set();
+  const canPutPhoto = () => state.editing && aiOn;
+  const songPhoto = window.EVENT_PHOTO.create({
+    eventId, canPut: canPutPhoto, songIds: currentSongIds, pickSong: pickSongForPhoto, apply: applyPhotoSongs,
+    onSent: () => { showAction(t('songPhoto.sent')); document.dispatchEvent(new CustomEvent('photos:changed')); },
+  });
+
+  // "Trimite poza": anyone in the team, until the event is over. In the add bar for who edits
+  // here; for the others under the Program, with their own photos. The event roles see the
+  // photos that came in above the Program.
+  const isGuest = () => Boolean(state.me && state.me.user.role === 'guest');
+  function placePhotoButton() {
+    const on = state.event.status !== 'finished' && !isGuest();
+    const button = $('photo-button');
+    const slot = $('photo-slot');
+    if (state.editing) $('add-more').before(button);
+    else slot.prepend(button);
+    button.dataset.i18n = state.editing ? 'songPhoto.button' : 'songPhoto.slotButton';
+    button.textContent = t(button.dataset.i18n);
+    songPhoto.show(on);
+    slot.hidden = state.editing || isGuest();
+  }
+  let sentPhotos = null;
+  async function startPhotos() {
+    if (isGuest()) return;
+    sentPhotos = window.EVENT_PHOTOS.create($(seesAll(state.me) ? 'photos-in' : 'photos-mine'), {
+      eventId, canUse: canPutPhoto, onUse: songPhoto.readSent,
+      say: (text, undo) => showAction(text, undo ? el('button', { type: 'button', class: 'secondary', 'data-icon': 'undo', text: t('eventPhotos.undo'), onclick: () => { showAction(''); undo(); } }) : null),
+    });
+    await sentPhotos.load();
+    // ?photo=ID: the notification "a trimis poza cu lista"
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('photo')) return;
+    sentPhotos.open(Number(params.get('photo')));
+    params.delete('photo');
+    const query = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+  }
 
   const songSearch = window.SONG_SEARCH.create($('song-search'), {
     mode: 'pick',
@@ -1866,15 +1940,10 @@
       status.textContent = eventRes.status === 404 ? t('setlist.notFound') : (eventRes.body.error || t('common.networkError'));
       return;
     }
-    state.editing = editSegment === 'edit' && canEdit(state.me);
-    $('add-bar').hidden = !state.editing;
     if (!canEdit(state.me)) songSearch.setOnline(false); // the school's picker: the library only
     ideas.hidden = true; // until "Idei de cântări" in the "Altele" menu
-    if (state.editing) {
-      loadIdeaThemes().catch(() => {});
-      api('/api/events/quick-defaults').then((res) => songPhoto.show(Boolean(res.ok && res.body.ai))).catch(() => {});
-    }
     applyEvent(eventRes.body, false);
+    startPhotos();
     // ?tab=team (a notification about the team): that tab first, when the person has it
     const wantedTab = new URLSearchParams(window.location.search).get('tab');
     if (wantedTab && TABS.some((x) => x.name === wantedTab) && tabState.available.has(wantedTab)) showEditorTab(wantedTab, false);
@@ -1889,9 +1958,6 @@
         const query = params.toString();
         window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
       }
-      loadQuickSources().catch(() => {});
-      const mediaRes = await api('/api/media');
-      state.media = mediaRes.ok ? mediaRes.body.media.filter((m) => m.category === 'video') : []; // backgrounds are not played as videos
     }
     status.hidden = true;
     $('event').hidden = false;
