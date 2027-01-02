@@ -25,7 +25,7 @@ module.exports = {
     await m.goto(`${app.url}/team`);
     await m.waitForSelector('#directory .person-open');
     const row = m.locator('#directory .directory-row', { hasText: 'Operator' }).first();
-    check((await row.locator('.pill').count()) === 0 && /^Operator/.test((await row.textContent()).trim()), 'the directory row: the name only (the details are on the card)');
+    check((await row.locator('.pill').count()) === 0 && (await row.locator('.team-name').textContent()).trim() === 'Operator' && !/Indisponibil|@/.test(await row.textContent()), 'the directory row: the name and the role (the rest is on the card)');
     await row.locator('.person-open').click();
     await m.waitForSelector('#person-dialog[open]');
     const card = await m.textContent('#person-dialog');

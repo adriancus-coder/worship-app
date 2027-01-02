@@ -13,8 +13,11 @@ module.exports = {
       const p = await signIn('owner', { width, lang });
       await p.goto(`${app.url}/team`);
       await p.waitForSelector('#team .team-row');
-      const mails = await p.locator('#team .team-menu-list [data-icon="mail"]').count();
-      check(mails === 0, `${tag} team rows: no "Retrimite invitația" / "Trimite link de resetare"`, mails);
+      await p.locator('#team .person-open').nth(1).click();
+      await p.waitForSelector('#person-dialog[open] #person-actions [data-icon="edit"]');
+      const mails = await p.locator('#person-actions [data-icon="mail"]').count();
+      await p.click('#person-close');
+      check(mails === 0, `${tag} a person's card: no "Retrimite invitația" / "Trimite link de resetare"`, mails);
       await p.click('#add-person');
       await p.waitForSelector('#add-dialog[open]');
       check((await p.locator('#add-positions input').count()) >= 5 && !(await p.isHidden('#add-positions-choice')), `${tag} + Adaugă persoană: the team positions to tick, as in Editează`);

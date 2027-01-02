@@ -42,6 +42,7 @@ module.exports = {
       check(m.viewAs.join(',') === 'owner:true,presenter:false,leader:false,operator:false,member:false' && m.pages.includes('settings') && m.pages.includes('platform'), `${tag} owner: the switch with Proprietar selected; Setări and Platformă in the menu (Echipa is in the main nav)`, m);
       check(await bar(p) === null, `${tag} owner: no bar`);
       // as member
+      await p.click('#shell-panel [data-fold="view-as"] > summary');
       await p.click('#shell-panel [data-view-as="member"]');
       await p.waitForURL('**/app');
       await p.waitForSelector('#now .now-card');
@@ -68,6 +69,7 @@ module.exports = {
       // as operator: the console and the projector
       await p.goto(`${app.url}/app`);
       await menuPages(p);
+      await p.click('#shell-panel [data-fold="view-as"] > summary');
       await p.click('#shell-panel [data-view-as="operator"]');
       await p.waitForFunction(() => /operator/.test((document.getElementById('view-as-bar') || {}).textContent || '') && document.querySelector('#now .now-card'), null, { timeout: 8000 });
       await p.goto(`${app.url}/events/${E}/operator`);
@@ -76,6 +78,7 @@ module.exports = {
       m = await menuPages(p);
       check(m.pages.includes('screens') && !m.pages.includes('platform') && !m.pages.includes('team'), `${tag} operator: Ecrane in the menu, no Platformă / Echipa`, m);
       // as leader: no projector
+      await p.click('#shell-panel [data-fold="view-as"] > summary');
       await p.click('#shell-panel [data-view-as="leader"]');
       await p.waitForFunction(() => /lider|leader/.test((document.getElementById('view-as-bar') || {}).textContent || '') && document.querySelector('#now .now-card'), null, { timeout: 8000 });
       await p.goto(`${app.url}/events/${E}/live`);

@@ -9,39 +9,51 @@
 </head>
 <body data-shell="team" class="list-page">
   <main class="wide team-page">
-    <div class="page-head">
-      <!-- the "i" (public/info-tip.js, team.js): what this page / the open tab is about -->
-      <div class="page-title" id="team-title"><h1 data-i18n="team.heading"></h1></div>
-      <button type="button" id="add-person" data-icon="person-plus" data-i18n="team.add" hidden></button>
-      <a class="button secondary" id="my-profile" href="/profile" data-icon="edit" data-i18n="team.myProfile" hidden></a>
-    </div>
-    <!-- The owner: Persoane · Poziții · Roluri · Absențe -->
-    <div class="tabs team-tabs" id="team-tabs" role="tablist" data-i18n-aria-label="team.tabsLabel" hidden>
-      <button type="button" role="tab" id="tab-people" aria-controls="people-panel" aria-selected="true" data-tab="people" data-i18n="team.tabs.people"></button>
-      <button type="button" role="tab" id="tab-positions" aria-controls="positions-panel" aria-selected="false" tabindex="-1" data-tab="positions" data-i18n="team.tabs.positions"></button>
-      <button type="button" role="tab" id="tab-roles" aria-controls="roles-panel" aria-selected="false" tabindex="-1" data-tab="roles" data-i18n="team.tabs.roles"></button>
-      <button type="button" role="tab" id="tab-unavail" aria-controls="unavail-panel" aria-selected="false" tabindex="-1" data-tab="unavail" data-i18n="team.tabs.unavailability"></button>
+    <div class="page-head airy-head">
+      <!-- on Poziții / Roluri / Absențe: back to the people -->
+      <button type="button" id="tab-people" class="secondary round-action" data-tab="people" data-icon="back" data-i18n-aria-label="team.back" hidden></button>
+      <!-- the "i" (public/info-tip.js, team.js): what this page / the open part is about -->
+      <div class="page-title" id="team-title"><h1 id="team-heading" data-i18n="team.heading"></h1></div>
+      <div class="page-head-actions">
+        <button type="button" id="add-person" class="round-action" data-icon="person-plus" data-i18n-aria-label="team.add" hidden></button>
+        <a class="button secondary" id="my-profile" href="/profile" data-icon="edit" data-i18n="team.myProfile" hidden></a>
+      </div>
     </div>
     <p id="page-message" class="message" role="status" aria-live="polite"></p>
-    <div id="people-panel" role="tabpanel" class="team-pane" data-list-pane="team.heading">
+    <div id="people-panel" class="team-pane airy-pane" data-list-pane="team.heading">
       <p id="status" class="muted pane-state" role="status" aria-live="polite" data-i18n="events.loading"></p>
       <!-- Oaspeți (ROLE-GUEST): people who came in with the church account, waiting for a role -->
       <section id="guests" class="team-guests" aria-labelledby="guests-heading" hidden>
         <h2 id="guests-heading"><span data-i18n="team.guests.heading"></span> <span id="guests-count" class="muted"></span></h2>
         <p class="hint" data-i18n="team.guests.intro"></p>
-        <ul id="guest-list" class="team-list"></ul>
+        <ul id="guest-list" class="group-card team-list"></ul>
       </section>
-      <ul id="team" class="team-list"></ul>
-      <!-- every other role: the read-only directory -->
-      <ul id="directory" class="team-list directory-list" hidden></ul>
+      <section class="group" id="members" aria-labelledby="members-heading" hidden>
+        <h2 class="group-title" id="members-heading"><span data-i18n="team.membersHeading"></span> <span class="group-count" id="members-count"></span></h2>
+        <input type="search" id="member-search" class="group-search" data-i18n-aria-label="team.search" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
+        <ul id="team" class="group-card team-list"></ul>
+        <!-- every other role: the read-only directory -->
+        <ul id="directory" class="group-card team-list directory-list" hidden></ul>
+        <p id="search-none" class="muted" data-i18n="team.searchNone" role="status" hidden></p>
+        <button type="button" class="secondary group-more" id="members-more" hidden></button>
+      </section>
+      <!-- The owner: Poziții · Roluri · Absențe, each opens in place of the people -->
+      <section class="group" id="team-tabs" aria-labelledby="manage-heading" hidden>
+        <h2 class="group-title" id="manage-heading" data-i18n="team.manage"></h2>
+        <ul class="group-card">
+          <li><button type="button" class="group-row" id="tab-positions" data-tab="positions" data-icon="music"><span data-i18n="team.tabs.positions"></span><span class="group-go" aria-hidden="true"></span></button></li>
+          <li><button type="button" class="group-row" id="tab-roles" data-tab="roles" data-icon="key"><span data-i18n="team.tabs.roles"></span><span class="group-go" aria-hidden="true"></span></button></li>
+          <li><button type="button" class="group-row" id="tab-unavail" data-tab="unavail" data-icon="calendar"><span data-i18n="team.tabs.unavailability"></span><span class="group-go" aria-hidden="true"></span></button></li>
+        </ul>
+      </section>
     </div>
-    <div id="positions-panel" role="tabpanel" class="team-panel" data-list-pane="team.tabs.positions" hidden>
+    <div id="positions-panel" class="team-panel" data-list-pane="team.tabs.positions" hidden>
       <div id="positions-editor"></div>
     </div>
-    <div id="roles-panel" role="tabpanel" class="team-panel" data-list-pane="team.tabs.roles" hidden>
+    <div id="roles-panel" class="team-panel" data-list-pane="team.tabs.roles" hidden>
       <div id="roles-editor"></div>
     </div>
-    <div id="unavail-panel" role="tabpanel" class="team-panel" data-list-pane="team.tabs.unavailability" hidden>
+    <div id="unavail-panel" class="team-panel" data-list-pane="team.tabs.unavailability" hidden>
       <h2 class="team-panel-heading" data-i18n="team.unavailAllHeading"></h2>
       <ul id="unavail-all" class="unavail-all"></ul>
       <p id="unavail-all-empty" class="muted" data-i18n="team.noUnavailability" hidden></p>
@@ -120,6 +132,8 @@
     <dialog id="person-dialog" class="person-dialog" aria-labelledby="person-heading">
       <h2 id="person-heading"></h2>
       <div id="person-body"></div>
+      <!-- the owner: what can be done with this account -->
+      <div id="person-actions" class="group-card person-actions" role="group" hidden></div>
       <div class="form-actions"><button type="button" class="secondary" id="person-close"></button></div>
     </dialog>
 

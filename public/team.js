@@ -43,10 +43,16 @@
 
   // --- list -------------------------------------------------------------------------
 
-  // --- one person's card (everyone): tap the name -----------------------------------------
-  function personButton(user) {
-    return el('button', { type: 'button', class: 'person-open', 'data-person': String(user.id), 'aria-label': t('team.person.open', { name: user.name }), onclick: () => openPerson(user.id) },
-      el('span', { text: user.name }), el('span', { class: 'person-chevron', 'aria-hidden': 'true', text: '›' }));
+  // --- a person's row (everyone): the whole row opens the card ---------------------------
+  const initials = (name) => String(name || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
+  function personRow(user) {
+    return el('button', { type: 'button', class: 'group-row person-open', 'data-person': String(user.id), onclick: () => openPerson(user.id) },
+      el('span', { class: 'person-initials', 'aria-hidden': 'true', text: initials(user.name) }),
+      el('span', { class: 'team-main' },
+        el('span', { class: 'team-name' }, el('span', { text: user.name }), user.id === state.meId || user.me ? el('span', { class: 'muted', text: ` · ${t('team.you')}` }) : null),
+        user.active === false ? el('span', { class: 'person-state', text: t('team.status.inactive') }) : null),
+      el('span', { class: 'person-role', text: personRole(user) }),
+      el('span', { class: 'group-go', 'aria-hidden': 'true' }));
   }
 
   async function openPerson(id) {
@@ -81,6 +87,7 @@
           el('span', { class: `pill assign-pill assign-${window.PAGE.assignStatus(a)}`, text: t(`assign.status.${window.PAGE.assignStatus(a)}`) }),
           a.note ? el('span', { class: 'person-note', text: a.note }) : null)))
         : el('p', { class: 'muted', text: t('team.person.noUpcoming') })));
+    renderActions(state.users.find((x) => x.id === id));
     $('person-heading').textContent = u.name;
     $('person-close').textContent = t('team.person.close');
     $('person-dialog').showModal();
@@ -99,7 +106,7 @@
     const focused = active && active.classList.contains('guest-give') ? active.closest('[data-guest]').dataset.guest : null;
     $('guest-list').replaceChildren(...guests.map((user) => el('li', { class: `team-row guest-row${user.id === state.highlightGuest ? ' highlight' : ''}`, 'data-guest': String(user.id) },
       el('div', { class: 'team-main' },
-        el('p', { class: 'team-name' }, personButton(user)),
+        personRow(user),
         el('p', { class: 'hint guest-email', text: user.email })),
       el('div', { class: 'guest-actions' },
         el('button', { type: 'button', class: 'secondary guest-give', 'data-icon': 'check', 'aria-label': t('team.guests.giveFor', { name: user.name }), text: t('team.guests.give'), onclick: (event) => giveMember(user, event.currentTarget) }),
@@ -126,69 +133,65 @@
   function render() {
     setTitle('team.pageTitle');
     renderGuests();
-    $('team').replaceChildren(...state.users.filter((user) => !isWaitingGuest(user)).map((user) => {
-      const owner = user.role === 'owner';
-      const status = statusOf(user);
-      // The row is the name: the email, role, status, last sign-in, positions and unavailability
-      // are on the person's sheet (the › next to the name); the actions in the "⋯" menu.
-      return el('li', { class: `team-row${user.active ? '' : ' inactive'}`, 'data-status': status },
-        el('div', { class: 'team-main' },
-          el('p', { class: 'team-name' }, personButton(user),
-            user.id === state.meId ? el('span', { class: 'muted', text: ` · ${t('team.you')}` }) : null)),
-        // The person's actions sit in a "⋯" menu (the row stays compact): Editează, the email
-        // links (only while the server can send: the invitation again while the person has never
-        // signed in, a reset link any time; the temporary-password card stays), Resetează
-        // parola, Dezactivează / Reactivează and, for a deactivated account, Șterge definitiv.
-        owner ? null : actionsMenu(user, [
-          { icon: 'edit', text: t('team.edit'), label: t('team.editFor', { name: user.name }), run: () => openEdit(user) },
-          state.emailEnabled && user.active && !user.lastLoginAt
-            ? { icon: 'mail', text: t('team.resendInvite'), label: t('team.resendInviteFor', { name: user.name }), run: () => sendLink('invite', user) } : null,
-          state.emailEnabled && user.active
-            ? { icon: 'mail', text: t('team.sendReset'), label: t('team.sendResetFor', { name: user.name }), run: () => sendLink('reset-link', user) } : null,
-          { icon: 'key', text: t('team.reset'), label: t('team.resetFor', { name: user.name }), run: () => openConfirm('reset', user) },
-          user.active
-            ? { icon: 'close', text: t('team.deactivate'), label: t('team.deactivateFor', { name: user.name }), danger: true, run: () => openConfirm('deactivate', user) }
-            : { icon: 'restart', text: t('team.reactivate'), label: t('team.reactivateFor', { name: user.name }), run: () => openConfirm('reactivate', user) },
-          user.active ? null
-            : { icon: 'close', text: t('team.remove'), label: t('team.removeFor', { name: user.name }), danger: true, action: 'remove', run: () => openConfirm('remove', user) },
-        ]));
-    }));
+    renderMembers($('team'), state.users.filter((user) => !isWaitingGuest(user)),
+      (user) => el('li', { class: `team-row${user.active ? '' : ' inactive'}`, 'data-status': statusOf(user) }, personRow(user)));
   }
 
-  // The "⋯" menu of a row: opens under the button (above it when the pane ends there), closes
-  // on a choice, Escape or a tap elsewhere; one open at a time.
-  let openMenu = null;
-  function closeMenu() {
-    if (!openMenu) return;
-    openMenu.list.hidden = true;
-    openMenu.list.classList.remove('opens-up');
-    openMenu.button.setAttribute('aria-expanded', 'false');
-    openMenu = null;
+  // The people: a long team starts with the first ones and a search by name.
+  const MEMBERS_SHOWN = 10;
+  const plain = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+  function renderMembers(list, users, rowOf) {
+    const long = users.length > MEMBERS_SHOWN;
+    const query = long ? plain($('member-search').value.trim()) : '';
+    const found = query ? users.filter((user) => plain(user.name).includes(query)) : users;
+    const short = long && !query && !state.allMembers;
+    $('members').hidden = false;
+    $('members-count').textContent = String(users.filter((user) => user.active !== false).length);
+    $('member-search').hidden = !long;
+    $('member-search').placeholder = t('team.search');
+    $('search-none').hidden = found.length > 0;
+    list.hidden = !found.length;
+    list.replaceChildren(...(short ? found.slice(0, MEMBERS_SHOWN) : found).map(rowOf));
+    $('members-more').hidden = !short;
+    $('members-more').textContent = t('events.showAll', { n: users.length });
   }
-  function actionsMenu(user, items) {
-    const list = el('div', { class: 'menu-list team-menu-list', role: 'group', 'aria-label': t('team.actionsFor', { name: user.name }), hidden: true },
-      ...items.filter(Boolean).map((item) => el('button', {
-        type: 'button', class: `menu-item${item.danger ? ' danger-text' : ''}`, 'data-icon': item.icon, 'data-action': item.action || null, 'aria-label': item.label,
-        onclick: () => { closeMenu(); item.run(); },
-      }, item.text)));
-    const button = el('button', { type: 'button', class: 'secondary menu-button team-menu-button', 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': t('team.actionsFor', { name: user.name }) }, el('span', { 'aria-hidden': 'true', text: '⋯' }));
-    button.addEventListener('click', () => {
-      const wasOpen = openMenu && openMenu.list === list;
-      closeMenu();
-      if (wasOpen) return;
-      list.hidden = false;
-      button.setAttribute('aria-expanded', 'true');
-      openMenu = { list, button };
-      // no room under the button (the pane or the window ends): the list opens upwards
-      const pane = button.closest('[data-list-pane], .list-pane') || document.documentElement;
-      const limit = Math.min(pane.getBoundingClientRect().bottom, window.innerHeight);
-      if (list.getBoundingClientRect().bottom > limit - 8 && button.getBoundingClientRect().top > list.offsetHeight + 8) list.classList.add('opens-up');
-      list.querySelector('button').focus();
-    });
-    return el('div', { class: 'menu team-menu' }, button, list);
+  const renderPeople = () => (ownerPage ? render() : renderDirectory());
+  $('member-search').addEventListener('input', renderPeople);
+  $('members-more').addEventListener('click', () => {
+    state.allMembers = true;
+    renderPeople();
+    const next = document.querySelectorAll('#members .person-open')[MEMBERS_SHOWN];
+    if (next) next.focus();
+  });
+
+  // The owner's actions, at the end of the person's card: Editează, the email links (only while
+  // the server can send: the invitation again while the person has never signed in, a reset link
+  // any time; the temporary-password card stays), Resetează parola, Dezactivează / Reactivează
+  // and, for a deactivated account, Șterge definitiv. The owner's own card has none.
+  function renderActions(user) {
+    const box = $('person-actions');
+    const shown = ownerPage && user && user.role !== 'owner';
+    box.hidden = !shown;
+    if (!shown) return box.replaceChildren();
+    box.setAttribute('aria-label', t('team.actionsFor', { name: user.name }));
+    const items = [
+      { icon: 'edit', text: t('team.edit'), label: t('team.editFor', { name: user.name }), run: () => openEdit(user) },
+      state.emailEnabled && user.active && !user.lastLoginAt
+        ? { icon: 'mail', text: t('team.resendInvite'), label: t('team.resendInviteFor', { name: user.name }), run: () => sendLink('invite', user) } : null,
+      state.emailEnabled && user.active
+        ? { icon: 'mail', text: t('team.sendReset'), label: t('team.sendResetFor', { name: user.name }), run: () => sendLink('reset-link', user) } : null,
+      { icon: 'key', text: t('team.reset'), label: t('team.resetFor', { name: user.name }), run: () => openConfirm('reset', user) },
+      user.active
+        ? { icon: 'close', text: t('team.deactivate'), label: t('team.deactivateFor', { name: user.name }), danger: true, run: () => openConfirm('deactivate', user) }
+        : { icon: 'restart', text: t('team.reactivate'), label: t('team.reactivateFor', { name: user.name }), run: () => openConfirm('reactivate', user) },
+      user.active ? null
+        : { icon: 'close', text: t('team.remove'), label: t('team.removeFor', { name: user.name }), danger: true, action: 'remove', run: () => openConfirm('remove', user) },
+    ];
+    box.replaceChildren(...items.filter(Boolean).map((item) => el('button', {
+      type: 'button', class: `group-row${item.danger ? ' danger-text' : ''}`, 'data-icon': item.icon, 'data-action': item.action || null, 'aria-label': item.label,
+      onclick: () => { $('person-dialog').close(); item.run(); },
+    }, el('span', { text: item.text }))));
   }
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && openMenu) { const b = openMenu.button; closeMenu(); b.focus(); } });
-  document.addEventListener('pointerdown', (event) => { if (openMenu && !openMenu.list.parentElement.contains(event.target)) closeMenu(); });
 
   async function load() {
     const res = await api('/api/team');
@@ -443,34 +446,41 @@
   renderRoleOptions();
 
   document.addEventListener('i18n:change', () => {
-    render();
+    if (ownerPage) render();
     renderRoleOptions();
     renderRoleHelp();
     if (state.result) renderResult();
   });
 
-  // --- the owner's tabs: Persoane · Poziții · Indisponibilități ------------------------------
+  // --- the owner's parts: the people, then Poziții · Roluri · Absențe from "Administrează" ----
 
   const TABS = ['people', 'positions', 'roles', 'unavail'];
-  const tabButtons = [...document.querySelectorAll('#team-tabs [role="tab"]')];
+  const TITLES = { people: 'team.heading', positions: 'team.tabs.positions', roles: 'team.tabs.roles', unavail: 'team.tabs.unavailability' };
   const INFO_KEYS = { people: 'team.intro', positions: 'positions.intro', roles: 'customRoles.intro', unavail: 'team.unavailIntro' };
-  const currentTab = () => (tabButtons.find((b) => b.getAttribute('aria-selected') === 'true') || {}).dataset?.tab || 'people';
-  // the "i" next to the title: the explanation of the open tab (the directory for the others)
+  let openTab = 'people';
+  // the "i" next to the title: the explanation of the open part (the directory for the others)
   let ownerPage = false;
   $('team-title').append(window.INFO_TIP.button({
     id: 'team-info',
-    label: () => t('info.about', { what: ownerPage ? tabButtons.find((b) => b.dataset.tab === currentTab()).textContent : t('team.heading') }),
-    text: () => t(ownerPage ? INFO_KEYS[currentTab()] : 'team.directoryIntro'),
+    label: () => t('info.about', { what: t(TITLES[openTab]) }),
+    text: () => t(ownerPage ? INFO_KEYS[openTab] : 'team.directoryIntro'),
   }));
-  function showTab(name) {
+  function showTab(name, { focus = true } = {}) {
+    const from = openTab;
+    openTab = name;
     for (const tab of TABS) $(`${tab}-panel`).hidden = tab !== name;
-    say('page-message', '', ''); // a message of the tab left behind ("Modificările … au fost salvate") goes
+    $('tab-people').hidden = name === 'people';
+    $('add-person').hidden = name !== 'people';
+    $('team-heading').dataset.i18n = TITLES[name];
+    $('team-heading').textContent = t(TITLES[name]);
+    say('page-message', '', ''); // a message of the part left behind ("Modificările … au fost salvate") goes
     const url = new URL(window.location.href);
     if (name === 'people') url.searchParams.delete('tab'); else url.searchParams.set('tab', name);
     window.history.replaceState(null, '', url);
     if (name === 'unavail') renderUnavailAll();
+    if (focus) $(name === 'people' ? `tab-${from}` : 'tab-people').focus();
   }
-  window.PAGE.setupTabs(tabButtons, (index) => showTab(tabButtons[index].dataset.tab));
+  for (const tab of TABS) $(`tab-${tab}`).addEventListener('click', () => showTab(tab));
 
   // Everyone's upcoming ranges (the owner's Indisponibilități tab), read-only.
   function renderUnavailAll() {
@@ -499,10 +509,8 @@
   }
 
   function renderDirectory() {
-    $('directory').replaceChildren(...state.users.map((user) => el('li', { class: 'team-row directory-row' },
-      // the name only: role, positions and unavailability are on the person's sheet (the ›)
-      el('div', { class: 'team-main' },
-        el('p', { class: 'team-name' }, personButton(user), user.me ? el('span', { class: 'muted', text: ` · ${t('team.you')}` }) : null)))));
+    // the name and the role; positions and unavailability are on the person's card
+    renderMembers($('directory'), state.users, (user) => el('li', { class: 'team-row directory-row' }, personRow(user)));
   }
 
   (async () => {
@@ -512,8 +520,7 @@
     $('add-person').hidden = !owner;
     $('my-profile').hidden = owner;
     $('team-tabs').hidden = !owner;
-    $('directory').hidden = owner;
-    $('team').hidden = !owner;
+    (owner ? $('directory') : $('team')).remove();
     ownerPage = owner;
     if (!owner) {
       document.addEventListener('i18n:change', renderDirectory);
@@ -539,9 +546,7 @@
     } else if (wanted) openEdit(wanted);
     const asked = new URLSearchParams(window.location.search).get('tab');
     if (TABS.includes(asked) && asked !== 'people') {
-      const index = tabButtons.findIndex((b) => b.dataset.tab === asked);
-      tabButtons.forEach((b, i) => { b.setAttribute('aria-selected', String(i === index)); b.tabIndex = i === index ? 0 : -1; });
-      showTab(asked);
+      showTab(asked, { focus: false });
     }
     document.addEventListener('i18n:change', () => { if (!$('unavail-panel').hidden) renderUnavailAll(); });
   })().catch(() => {

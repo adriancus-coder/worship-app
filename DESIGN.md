@@ -56,6 +56,11 @@ Adrian's two goals (2 January 2027), on phones first; Acasă and Biblioteca are 
   days and the songs on the right; each opens its page. Then "Urmează". During a service the live card comes first.
 - One card per screen (`.now-card`), for what matters now; lists are plain rows, 64 px (72 px with a
   second line), and the whole row opens the item. On a card, keys and answers stand on `--background`.
+- Evenimente, Echipa and "Mai mult" are groups (Adrian, 2 Jan 2027): a small title (`.group-title`), then the
+  rows on one `.group-card` with a thin line between them, icon or plate left, value and arrow right. Evenimente
+  shows Viitoare (the next event on `.next-card`) or Trecute, never both. A long list starts short, with "Arată toate (N)".
+- What can be done with one thing (a person's account) is on its card, not in a "⋯" on every row; choices
+  rarely changed fold under a row that says what is on ("Aspect", "Vezi aplicația ca").
 - The main action of a page is top right; a round icon button (`.round-action`) only for what
   everybody knows (plus, bell, search, filter), always with a name for a screen reader.
 - One search field above a list. Filters open from the icon in it, in a sheet; what is on is said

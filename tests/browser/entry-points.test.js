@@ -153,6 +153,7 @@ module.exports = {
     await o.click('.shell-more');
     await o.waitForSelector('#shell-panel:not([hidden])');
     check((await o.textContent('#shell-panel [data-view-as="presenter"]')).trim() === 'Presenter', 'EN: "Vezi ca" offers Presenter (never the internal word)');
+    await o.click('#shell-panel [data-fold="view-as"] > summary');
     await o.click('#shell-panel [data-view-as="presenter"]');
     await o.waitForFunction(() => /presenter/i.test((document.getElementById('view-as-bar') || {}).textContent || '') && document.querySelector('#now .now-card'), null, { timeout: 8000 });
     const vc = await card(o);

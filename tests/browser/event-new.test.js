@@ -37,15 +37,13 @@ module.exports = {
       await p.goto(`${app.url}/events`);
       await p.waitForSelector('#new-event:not([hidden])');
       const head = await p.evaluate(() => ({
-        buttons: [...document.querySelectorAll('.page-head-actions button:not(.secondary)')].map((b) => b.textContent.trim()),
+        buttons: [...document.querySelectorAll('.page-head-actions button:not(.secondary)')].map((b) => b.getAttribute('aria-label')),
         plan: Boolean(document.querySelector('.page-head-actions #plan-events.secondary:not([hidden])')),
-        width: document.getElementById('new-event').getBoundingClientRect().width,
-        main: document.querySelector('main').getBoundingClientRect().width,
         dialog: Boolean(document.getElementById('create-dialog')),
         tabs: [...document.querySelectorAll('[role="tab"]')].map((b) => b.id),
       }));
-      // phones: "+ Eveniment nou" shares the row with the secondary "Planifică" (about half each)
-      check(head.buttons.length === 1 && head.plan && !head.dialog && (width > 600 || head.width > head.main * 0.45) && head.tabs.join() === 'tab-upcoming,tab-past',
+      // two round icons with names: the plus (primary) and the calendar ("Planifică")
+      check(head.buttons.length === 1 && head.plan && !head.dialog && /nou|New/.test(head.buttons[0]) && head.tabs.join() === 'tab-upcoming,tab-past',
         `${tag} /events: one primary "+ Eveniment nou" (+ the secondary "Planifică"), two tabs, no templates`, head);
       await p.click('#new-event');
       await p.waitForSelector('#new-dialog[open] .plan-day[aria-pressed="true"]');
