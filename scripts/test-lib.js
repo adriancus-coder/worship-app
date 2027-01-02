@@ -4526,15 +4526,15 @@ test('whats-new: releases newest first with RO / EN texts, every item says whom 
   const { RELEASES, releasesFor, releasesSince, isFor, latest } = require('../lib/whats-new');
   const { PERMS } = require('../lib/roles');
   const ROLES = ['owner', 'presenter', 'leader', 'operator', 'member', 'guest'];
-  assert.ok(RELEASES.length >= 1 && RELEASES.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.id) && r.title.ro && r.title.en && r.items.length
+  assert.ok(RELEASES.length >= 1 && RELEASES.every((r) => r.id && r.title.ro && r.title.en && r.items.length
     && r.items.every((it) => it.ro && it.en && (it.for === 'all' || (Array.isArray(it.for) && it.for.length && it.for.every((f) => PERMS.includes(f) || ROLES.includes(f)))))));
   const owner = { role: 'owner', perms: [...PERMS] };
   const member = { role: 'member', perms: [] };
   assert.deepStrictEqual(isFor({ for: 'all' }, member), true);
   assert.deepStrictEqual([isFor({ for: ['events'] }, member), isFor({ for: ['events'] }, { role: 'leader', perms: ['events'] }), isFor({ for: ['owner'] }, owner), isFor({ for: ['owner'] }, { role: 'leader', perms: ['events'] })], [false, true, true, false]);
   const { cutoffFor, KEEP_DAYS } = require('../lib/whats-new');
-  const day = RELEASES[0].id;
-  const kept = RELEASES.filter((r) => r.id >= cutoffFor(day));
+  const day = RELEASES[0].date;
+  const kept = RELEASES.filter((r) => r.date >= cutoffFor(day));
   assert.strictEqual(cutoffFor('2026-11-24'), '2026-11-14', `the window: ${KEEP_DAYS} days`);
   const forOwner = releasesFor(owner, 'ro', kept.length, day);
   const forMember = releasesFor(member, 'en', kept.length, day);
@@ -4547,11 +4547,21 @@ test('whats-new: releases newest first with RO / EN texts, every item says whom 
   assert.ok(forMember.every((r) => r.items.length) && (restricted ? count(forMember) < count(forOwner) : count(forMember) === count(forOwner)), 'a member gets fewer items when some are not for them, never an empty release');
   assert.strictEqual(forMember[0].title, RELEASES.find((r) => r.id === forMember[0].id).title.en, 'in the asked language');
   assert.deepStrictEqual(releasesFor({ role: 'member', perms: [] }, 'ro', 1, day).length, 1, 'limit');
-  assert.ok(RELEASES.every((r, i) => i === 0 || RELEASES[i - 1].id > r.id), 'newest first');
+  assert.ok(RELEASES.every((r, i) => i === 0 || RELEASES[i - 1].date >= r.date), 'newest first');
   assert.strictEqual(latest(), RELEASES[0].id);
   assert.deepStrictEqual(releasesSince(null, day).map((r) => r.id), [RELEASES[0].id]);
   assert.deepStrictEqual(releasesSince('0000-01-01', day).map((r) => r.id), kept.map((r) => r.id));
   assert.deepStrictEqual(releasesSince(RELEASES[0].id, day), []);
+  assert.deepStrictEqual(releasesSince(RELEASES[1].id, day).map((r) => r.id), [RELEASES[0].id], 'by place in the list, also when both have the same date');
+});
+
+test('whats-new: every entry has a real date, none in the future in Europe/Oslo, and an id of its own', () => {
+  const { RELEASES } = require('../lib/whats-new');
+  const { isValidDate, todayIn } = require('../lib/dates');
+  const today = todayIn('Europe/Oslo');
+  assert.deepStrictEqual(RELEASES.filter((r) => !isValidDate(r.date)).map((r) => `${r.date} ${r.title.ro}`), [], 'date: YYYY-MM-DD');
+  assert.deepStrictEqual(RELEASES.filter((r) => r.date > today).map((r) => `${r.date} ${r.title.ro}`), [], `no date after today (${today}): take it from TZ=Europe/Oslo date +%F`);
+  assert.strictEqual(new Set(RELEASES.map((r) => r.id)).size, RELEASES.length, 'ids are unique');
 });
 
 test('unavailability (migration 031): own ranges, validation, who is busy on a date, upcoming per user', () => {
