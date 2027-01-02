@@ -33,6 +33,13 @@
       <button type="submit" id="submit" data-icon="check" data-i18n="profile.save"></button>
     </form>
 
+    <!-- The page an event opens on (TEAM-ROLES): each person's own choice, saved at once. -->
+    <section class="live-page-section" id="live-page" aria-labelledby="live-page-heading" hidden>
+      <h2 id="live-page-heading" data-i18n="profile.livePage.label"></h2>
+      <div class="choice-group" id="live-page-choice" role="group" aria-labelledby="live-page-heading"></div>
+      <p id="live-page-message" class="message" role="status" aria-live="polite"></p>
+    </section>
+
     <!-- Messages closed with × on this device (public/dismiss.js): bring them back. -->
     <!-- Passkeys (public/passkeys.js): the devices that sign this person in with Face ID /
          a fingerprint; add this one, remove one. -->

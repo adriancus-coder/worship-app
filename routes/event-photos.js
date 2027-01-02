@@ -9,8 +9,8 @@ const { createEventPhotoStore } = require('../lib/event-photos');
 
 // "Trimite poza" (lib/event-photos.js): a photo of the song list for the operator.
 //   GET  /api/events/:id/photos            { photos, canSettle }; event roles: all; others: their own
-//   POST /api/events/:id/photos            { image: data URL, note? } - anyone in the team (a guest
-//                                          is refused by lib/guest.js); not on a finished event
+//   POST /api/events/:id/photos            { image: data URL, note? } - anyone in the team; not on a
+//                                          finished event
 //   GET  /api/events/:id/photos/:pid/image the picture, to whoever sees the photo
 //   PUT  /api/events/:id/photos/:pid       { done: boolean } - the event roles
 function createEventPhotosRouter({ db, auth, config, logger, live, storage, notifications }) {

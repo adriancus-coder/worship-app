@@ -391,14 +391,14 @@ async function main() {
     assert.deepStrictEqual(written.map((e) => e.church), [KEY, KEY, KEY]);
   });
 
-  await step('ACCOUNT-AUTOCREATE-01 + ROLE-GUEST-01 a new person given the app is created as a Guest of the listed church, linked by sub, no admin rights', async () => {
+  await step('ACCOUNT-AUTOCREATE-01 + TEAM-ROLES-04 a new person given the app is created as a Member of the listed church, linked by sub, no admin rights', async () => {
     person(r, 'sub-nou', 'Nou@x.ro', ['nowhere-church', KEY], { name: 'Om Nou' });
     const browser = new TestBrowser();
     assert.strictEqual((await signIn(r, browser, 'sub-nou')).pathname, '/app');
-    const row = r.db().prepare("SELECT admin_id, name, email, role, custom_role_id, active, must_change_password, account_sub FROM users WHERE email = 'nou@x.ro'").get();
-    assert.deepStrictEqual(row, { admin_id: 1, name: 'Om Nou', email: 'nou@x.ro', role: 'guest', custom_role_id: null, active: 1, must_change_password: 0, account_sub: 'sub-nou' });
+    const row = r.db().prepare("SELECT admin_id, name, email, role, team_role, duties, active, must_change_password, account_sub FROM users WHERE email = 'nou@x.ro'").get();
+    assert.deepStrictEqual(row, { admin_id: 1, name: 'Om Nou', email: 'nou@x.ro', role: 'member', team_role: 'member', duties: '', active: 1, must_change_password: 0, account_sub: 'sub-nou' });
     const who = await (await browser.request(`${r.base}/api/auth/me`)).json();
-    assert.strictEqual(who.user.role, 'guest');
+    assert.strictEqual(who.user.role, 'member');
     assert.deepStrictEqual(who.user.perms, []);
     assert.strictEqual(who.platformOwner, false);
     const cookie = browser.cookieHeader(r.base);
@@ -409,18 +409,18 @@ async function main() {
     // the next sign-in finds them by sub; nothing about them changes
     assert.strictEqual((await signIn(r, new TestBrowser(), 'sub-nou')).pathname, '/app');
     assert.strictEqual(r.db().prepare("SELECT COUNT(*) FROM users WHERE account_sub = 'sub-nou'").pluck().get(), 1);
-    assert.strictEqual(r.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-nou'").pluck().get(), 'guest');
+    assert.strictEqual(r.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-nou'").pluck().get(), 'member');
   });
 
   await step('ACCOUNT-AUTOCREATE-02 the church\'s owners get a notice in the app with the link to set the role; nobody else, no email', async () => {
     const id = r.db().prepare("SELECT id FROM users WHERE email = 'nou@x.ro'").pluck().get();
     const notes = r.db().prepare("SELECT u.email, n.title, n.body, n.url FROM notifications n JOIN users u ON u.id = n.user_id WHERE n.kind = 'joined'").all();
-    assert.deepStrictEqual(notes.map((n) => [n.email, n.url]), [['ana@x.ro', `/team?guest=${id}`]], 'only the owner of that church');
+    assert.deepStrictEqual(notes.map((n) => [n.email, n.url]), [['ana@x.ro', `/team?person=${id}`]], 'only the owner of that church');
     assert.match(notes[0].title, /Om Nou/);
     assert.match(notes[0].body, /nou@x\.ro/);
     const owner = /wa_sid=[0-9a-f]+/.exec((await passwordLogin(r, 'ana@x.ro')).headers.get('set-cookie'))[0];
     const list = (await api(r, 'GET', '/api/notifications', owner)).body;
-    assert.ok(list.notifications.some((n) => n.kind === 'joined' && n.url === `/team?guest=${id}`), 'listed in the owner\'s notifications');
+    assert.ok(list.notifications.some((n) => n.kind === 'joined' && n.url === `/team?person=${id}`), 'listed in the owner\'s notifications');
     assert.ok(list.kinds.includes('joined'));
     // the owner sets the role; a later sign-in never changes it back
     assert.strictEqual((await api(r, 'PATCH', `/api/team/${id}`, owner, { name: 'Om Nou', role: 'operator' })).status, 200);
@@ -452,26 +452,26 @@ async function main() {
     assert.strictEqual(r.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-lider'").pluck().get(), 'leader');
   });
 
-  // ROLE-GUEST: what a Guest (Oaspete) may and may not do, on the server.
+  // TEAM-ROLES: what a new person (a Member) may and may not do, on the server.
   const owner = /wa_sid=[0-9a-f]+/.exec((await passwordLogin(r, 'ana@x.ro')).headers.get('set-cookie'))[0];
   const today = (await api(r, 'GET', '/api/home', owner)).body.today;
   const song = (await api(r, 'POST', '/api/songs', owner, { title: 'Cântare', sections: [{ type: 'verse', content: 'Do\nversul unu' }] })).body.song;
   const ev = (await api(r, 'POST', '/api/events', owner, { name: 'Duminică', eventDate: today })).body.event;
   assert.strictEqual((await api(r, 'PUT', `/api/events/${ev.id}/items`, owner, { items: [{ type: 'song', songId: song.id }] })).status, 200);
-  person(r, 'sub-oaspete', 'oaspete@x.ro', [KEY], { name: 'Oaspete Nou' });
-  const guestBrowser = new TestBrowser();
-  await signIn(r, guestBrowser, 'sub-oaspete');
-  const guest = guestBrowser.cookieHeader(r.base);
-  const guestId = r.db().prepare("SELECT id FROM users WHERE email = 'oaspete@x.ro'").pluck().get();
+  person(r, 'sub-nou2', 'nou2@x.ro', [KEY], { name: 'Om Nou Doi' });
+  const newBrowser = new TestBrowser();
+  await signIn(r, newBrowser, 'sub-nou2');
+  const newcomer = newBrowser.cookieHeader(r.base);
+  const newId = r.db().prepare("SELECT id FROM users WHERE email = 'nou2@x.ro'").pluck().get();
   const memberId = r.db().prepare("SELECT id FROM users WHERE email = 'membru@x.ro'").pluck().get();
   const snapshot = () => JSON.stringify([
-    r.db().prepare('SELECT id, role, custom_role_id, name, active FROM users ORDER BY id').all(),
+    r.db().prepare('SELECT id, role, team_role, duties, name, active FROM users ORDER BY id').all(),
     r.db().prepare('SELECT id, title, updated_at FROM songs ORDER BY id').all(),
     r.db().prepare('SELECT id, name, status, event_date FROM events ORDER BY id').all(),
     r.db().prepare('SELECT id, event_id, song_id, position FROM setlist_items ORDER BY id').all(),
   ]);
 
-  await step('ROLE-GUEST-02 every forbidden server action is refused for a Guest with the clear sentence, and nothing changes', async () => {
+  await step('TEAM-ROLES-05 every action that changes something is refused for a Member, and nothing changes', async () => {
     const before = snapshot();
     const FORBIDDEN = [
       ['POST', '/api/songs', { title: 'X', sections: [{ type: 'verse', content: 'x' }] }],
@@ -488,21 +488,16 @@ async function main() {
       ['POST', `/api/events/${ev.id}/items/order`, {}],
       ['POST', `/api/events/${ev.id}/start`],
       ['POST', `/api/events/${ev.id}/end`],
-      ['POST', `/api/events/${ev.id}/proposals`, { songId: song.id }],
       ['PUT', `/api/events/${ev.id}/assignments`, { assignments: [] }],
       ['POST', `/api/events/${ev.id}/assignments/send`],
       ['POST', `/api/events/${ev.id}/bridge/connect`, {}],
       ['GET', '/api/team'],
-      ['GET', '/api/team/directory'],
-      ['GET', `/api/team/directory/${memberId}`],
       ['POST', '/api/team', { name: 'X', email: 'x8@x.ro', role: 'member' }],
-      ['PATCH', `/api/team/${guestId}`, { role: 'leader' }],
-      ['PATCH', `/api/team/${memberId}`, { role: 'guest' }],
+      ['PATCH', `/api/team/${newId}`, { role: 'leader' }],
+      ['PATCH', `/api/team/${memberId}`, { role: 'owner' }],
       ['POST', `/api/team/${memberId}/deactivate`],
-      ['GET', '/api/positions'],
       ['POST', '/api/positions', { name: 'Voce' }],
       ['GET', '/api/unavailability'],
-      ['POST', '/api/roles', { name: 'X', base: 'member', perms: [] }],
       ['GET', '/api/screens'],
       ['POST', '/api/screens', {}],
       ['POST', '/api/screens/claim', {}],
@@ -511,7 +506,6 @@ async function main() {
       ['PUT', '/api/settings/backgrounds', {}],
       ['POST', '/api/media/url', {}],
       ['GET', '/api/media'],
-      ['GET', '/api/guides'],
       ['POST', '/api/guides', { title: 'X' }],
       ['POST', '/api/resurse/search', { q: 'x' }],
       ['POST', '/api/bridge/pair', {}],
@@ -520,13 +514,11 @@ async function main() {
       ['PUT', '/api/me/view-as', { role: 'member' }],
     ];
     for (const [method, url, body] of FORBIDDEN) {
-      const res = await api(r, method, url, guest, body);
+      const res = await api(r, method, url, newcomer, body);
       assert.strictEqual(res.status, 403, `${method} ${url}`);
-      assert.strictEqual(res.body.code, 'guest', `${method} ${url}: the guest refusal`);
-      assert.match(res.body.error, /oaspete|guest/i, `${method} ${url}: says why`);
     }
     // the live socket: no command, no projector
-    const socket = io(r.base, { transports: ['websocket'], extraHeaders: { Cookie: guest }, reconnection: false });
+    const socket = io(r.base, { transports: ['websocket'], extraHeaders: { Cookie: newcomer }, reconnection: false });
     r.sockets.push(socket);
     await new Promise((resolve, reject) => { socket.once('connect', resolve); socket.once('connect_error', reject); });
     const emit = (name, payload) => new Promise((resolve) => socket.emit(name, payload, resolve));
@@ -537,16 +529,16 @@ async function main() {
     }
     assert.strictEqual((await emit('projector:watch', {})).ok, false);
     socket.close();
-    // the pages a guest is sent away from
-    for (const page of ['/team', '/guides', '/settings', '/screens', '/media', `/events/${ev.id}/live`, `/events/${ev.id}/edit`]) {
-      const res = await fetch(r.base + page, { headers: { Cookie: guest }, redirect: 'manual' });
+    // the pages a member is sent away from
+    for (const page of ['/settings', '/screens', '/media', `/events/${ev.id}/live`, `/events/${ev.id}/edit`]) {
+      const res = await fetch(r.base + page, { headers: { Cookie: newcomer }, redirect: 'manual' });
       assert.strictEqual(res.status, 302, page);
     }
     assert.strictEqual(snapshot(), before, 'nothing changed');
   });
 
-  await step('ROLE-GUEST-03 a Guest sees the events, setlists, songs (lyrics, keys, chords) and their own schedule, and keeps their own settings', async () => {
-    const ok = async (method, url, body) => { const res = await api(r, method, url, guest, body); assert.strictEqual(res.status, 200, `${method} ${url}: ${JSON.stringify(res.body)}`); return res.body; };
+  await step('TEAM-ROLES-06 a Member sees the events, setlists, songs, the team, the guides and their own schedule, and keeps their own settings', async () => {
+    const ok = async (method, url, body) => { const res = await api(r, method, url, newcomer, body); assert.strictEqual(res.status, 200, `${method} ${url}: ${JSON.stringify(res.body)}`); return res.body; };
     assert.ok((await ok('GET', '/api/events')).events.some((e) => e.id === ev.id));
     const found = await ok('GET', `/api/events/${ev.id}`);
     const items = found.items || found.event.items;
@@ -555,31 +547,77 @@ async function main() {
     const full = (await ok('GET', `/api/songs/${song.id}`)).song;
     assert.match(JSON.stringify(full.sections), /versul unu/, 'the lyrics');
     await ok('GET', `/api/events/${ev.id}/items/${items[0].id}/song`);
+    await ok('GET', '/api/team/directory');
+    await ok('GET', '/api/guides');
     await ok('GET', '/api/home');
     await ok('GET', '/api/my-invitations');
     await ok('GET', '/api/notifications');
     await ok('GET', '/api/auth/me');
     await ok('PUT', '/api/me/theme', { theme: 'light' });
     await ok('PUT', '/api/me/locale', { locale: 'en' });
-    for (const page of ['/app', '/events', `/events/${ev.id}`, `/events/${ev.id}/follow`, '/library', `/songs/${song.id}`, '/profile', '/notifications']) {
-      const res = await fetch(r.base + page, { headers: { Cookie: guest }, redirect: 'manual' });
+    for (const page of ['/app', '/events', `/events/${ev.id}`, `/events/${ev.id}/follow`, '/library', `/songs/${song.id}`, '/team', '/guides', '/profile', '/notifications']) {
+      const res = await fetch(r.base + page, { headers: { Cookie: newcomer }, redirect: 'manual' });
       assert.strictEqual(res.status, 200, page);
     }
   });
 
-  await step('ROLE-GUEST-04 the owner sees Guests in the team list and gives a role in one request; the person then has that role\'s rights', async () => {
-    const list = (await api(r, 'GET', '/api/team', owner)).body.users;
-    assert.strictEqual(list.find((u) => u.id === guestId).role, 'guest');
-    const res = await api(r, 'PATCH', `/api/team/${guestId}`, owner, { role: 'member' });
-    assert.strictEqual(res.status, 200);
-    assert.strictEqual(res.body.user.role, 'member');
-    // the same session: a member now (the team directory opens), and a later sign-in keeps it
-    assert.strictEqual((await api(r, 'GET', '/api/team/directory', guest)).status, 200);
-    await signIn(r, new TestBrowser(), 'sub-oaspete');
-    assert.strictEqual(r.db().prepare('SELECT role FROM users WHERE id = ?').pluck().get(guestId), 'member');
-    // the owner can also put someone back to Guest
-    assert.strictEqual((await api(r, 'PATCH', `/api/team/${guestId}`, owner, { role: 'guest' })).body.user.role, 'guest');
-    assert.strictEqual((await api(r, 'GET', '/api/team/directory', guest)).body.code, 'guest');
+  const at = (email) => r.db().prepare('SELECT role, team_role, duties, role_from_account, owner_added FROM users WHERE email = ?').get(email);
+  const setAtAccount = (sub, given) => { r.provider.people.get(sub).churchRoles = given ? { [KEY]: given } : undefined; };
+
+  await step('TEAM-ROLES-07 the role set at the church account arrives at sign-in and is then read-only here; not set there any more: Echipa sets it again, nothing lost', async () => {
+    setAtAccount('sub-nou2', { role: 'operator', duties: ['songs', 'live', 'translation'] });
+    await signIn(r, new TestBrowser(), 'sub-nou2');
+    assert.deepStrictEqual(at('nou2@x.ro'), { role: 'presenter', team_role: 'operator', duties: 'songs,live', role_from_account: 1, owner_added: 0 });
+    assert.strictEqual((await api(r, 'GET', '/api/screens', newcomer)).status, 403, 'no projector');
+    assert.strictEqual((await api(r, 'POST', '/api/events', newcomer, { name: 'Al meu', eventDate: today })).status, 201, 'the open session has the new rights');
+    const refused = await api(r, 'PATCH', `/api/team/${newId}`, owner, { role: 'leader', duties: [] });
+    assert.deepStrictEqual([refused.status, refused.body.code], [409, 'role_from_account']);
+    assert.strictEqual((await api(r, 'PATCH', `/api/team/${newId}`, owner, { name: 'Alt Nume' })).status, 200, 'the rest stays editable');
+    const listed = (await api(r, 'GET', '/api/team', owner)).body;
+    assert.deepStrictEqual([listed.users.find((u) => u.id === newId).roleFromAccount, typeof listed.accountUrl], [true, 'string']);
+    setAtAccount('sub-nou2', null);
+    await signIn(r, new TestBrowser(), 'sub-nou2');
+    assert.deepStrictEqual(at('nou2@x.ro'), { role: 'presenter', team_role: 'operator', duties: 'songs,live', role_from_account: 0, owner_added: 0 });
+    assert.strictEqual((await api(r, 'PATCH', `/api/team/${newId}`, owner, { role: 'member', duties: [] })).status, 200);
+  });
+
+  await step('TEAM-ROLES-08 rights are not taken away while an event is live (more are given at once); the next sign-in after it does', async () => {
+    setAtAccount('sub-nou2', { role: 'operator', duties: ['live', 'projector'] });
+    await signIn(r, new TestBrowser(), 'sub-nou2');
+    r.db().prepare("UPDATE events SET status = 'live' WHERE id = ?").run(ev.id);
+    setAtAccount('sub-nou2', { role: 'member', duties: [] });
+    await signIn(r, new TestBrowser(), 'sub-nou2');
+    assert.deepStrictEqual([at('nou2@x.ro').team_role, at('nou2@x.ro').duties], ['operator', 'live,projector'], 'kept during the event');
+    setAtAccount('sub-nou2', { role: 'leader', duties: ['songs', 'live', 'projector'] });
+    await signIn(r, new TestBrowser(), 'sub-nou2');
+    assert.deepStrictEqual([at('nou2@x.ro').team_role, at('nou2@x.ro').duties], ['leader', 'songs,live,projector'], 'more: at once');
+    r.db().prepare("UPDATE events SET status = 'planned' WHERE id = ?").run(ev.id);
+    setAtAccount('sub-nou2', { role: 'member', duties: [] });
+    await signIn(r, new TestBrowser(), 'sub-nou2');
+    assert.deepStrictEqual([at('nou2@x.ro').team_role, at('nou2@x.ro').duties], ['member', '']);
+  });
+
+  await step('TEAM-ROLES-09 the platform owner and a church\'s last owner are kept; one more owner (also on a first sign-in) is never the platform owner', async () => {
+    person(r, 'sub-ana', 'ana@x.ro', [KEY]);
+    setAtAccount('sub-ana', { role: 'member', duties: [] });
+    await signIn(r, new TestBrowser(), 'sub-ana');
+    assert.strictEqual(at('ana@x.ro').role, 'owner');
+    setAtAccount('sub-nou2', { role: 'owner', duties: [] });
+    person(r, 'sub-doi', 'doi@x.ro', [KEY], { name: 'Al Doilea' });
+    setAtAccount('sub-doi', { role: 'owner', duties: [] });
+    for (const sub of ['sub-nou2', 'sub-doi']) {
+      const browser = new TestBrowser();
+      await signIn(r, browser, sub);
+      const me = await (await browser.request(`${r.base}/api/auth/me`)).json();
+      assert.deepStrictEqual([me.user.role, me.platformOwner], ['owner', false], sub);
+      assert.strictEqual((await api(r, 'GET', '/api/platform/admins', browser.cookieHeader(r.base))).status, 403);
+      assert.strictEqual((await api(r, 'GET', '/api/team', browser.cookieHeader(r.base))).status, 200, 'an owner of the church');
+    }
+    await signIn(r, new TestBrowser(), 'sub-ana');
+    assert.strictEqual(at('ana@x.ro').role, 'owner', 'the platform owner, also with other owners');
+    setAtAccount('sub-nou2', { role: 'member', duties: [] });
+    await signIn(r, new TestBrowser(), 'sub-nou2');
+    assert.deepStrictEqual([at('nou2@x.ro').role, at('nou2@x.ro').team_role], ['member', 'member'], 'another owner can be taken back');
   });
   await r.close();
 
@@ -673,16 +711,16 @@ async function main() {
       assert.deepStrictEqual(me.admin, { id: row.id, name: 'Elim Bergen', demoUntil: FUTURE }, 'the banner "Demo până la" reads this');
     });
 
-    await step('DEMO-CHURCH-02 everyone else starts as a Guest (also an account admin of an existing church); existing churches stay as they were', async () => {
+    await step('DEMO-CHURCH-02 everyone else starts as a Member (also an account admin of an existing church); existing churches stay as they were', async () => {
       assert.strictEqual((await signIn(q, new TestBrowser(), 'sub-elim-membru')).pathname, '/app');
-      assert.strictEqual(q.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-elim-membru'").pluck().get(), 'guest');
+      assert.strictEqual(q.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-elim-membru'").pluck().get(), 'member');
       const notes = q.db().prepare("SELECT u.email FROM notifications n JOIN users u ON u.id = n.user_id WHERE n.kind = 'joined'").pluck().all();
       assert.deepStrictEqual(notes, ['admin@elim.no'], 'the demo church\'s owner hears of the newcomer');
-      // Maranata: church_info says no demo, app_roles says admin: a newcomer is still a Guest, the church unchanged
+      // Maranata: church_info says no demo, app_roles says admin: a newcomer is still a Member, the church unchanged
       const before = q.db().prepare("SELECT id, name, account_key, demo_until, created_from_account, media_max_bytes FROM admins WHERE account_key = 'maranata-stavanger'").get();
       q.provider.people.set('sub-nou-m', { sub: 'sub-nou-m', name: 'Nou M', email: 'noum@x.ro', emailVerified: true, churches: ['maranata-stavanger'], churchInfo: { 'maranata-stavanger': { name: 'Alt nume', demo_until: null, live_minutes_per_day: null } }, appRoles: { 'maranata-stavanger': 'admin' } });
       assert.strictEqual((await signIn(q, new TestBrowser(), 'sub-nou-m')).pathname, '/app');
-      assert.strictEqual(q.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-nou-m'").pluck().get(), 'guest');
+      assert.strictEqual(q.db().prepare("SELECT role FROM users WHERE account_sub = 'sub-nou-m'").pluck().get(), 'member');
       assert.deepStrictEqual(q.db().prepare("SELECT id, name, account_key, demo_until, created_from_account, media_max_bytes FROM admins WHERE account_key = 'maranata-stavanger'").get(), before);
       const anaMe = (await api(q, 'GET', '/api/auth/me', /wa_sid=[0-9a-f]+/.exec((await passwordLogin(q, 'ana@x.ro')).headers.get('set-cookie'))[0])).body;
       assert.strictEqual(anaMe.admin.demoUntil, null, 'no banner for a normal church');

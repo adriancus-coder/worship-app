@@ -72,8 +72,7 @@ module.exports = {
     }
 
     // --- a school-only writer: the import is the owner's (403, no menu) ---------------------
-    const role = (await app.api(owner, 'POST', '/api/roles', { name: 'Școala', emoji: '🎒', base: 'member', perms: ['school'] })).body.role;
-    const maria = (await app.api(owner, 'POST', '/api/team', { name: 'Maria', email: 'maria@x.ro', role: `custom:${role.id}` })).body.user;
+    const maria = (await app.api(owner, 'POST', '/api/team', { name: 'Maria', email: 'maria@x.ro', role: 'operator', duties: ['school'] })).body.user;
     const db = new Database(path.join(app.dataDir, 'worship.db'));
     db.prepare("UPDATE users SET password_hash = (SELECT password_hash FROM users WHERE email = 'ana@example.ro'), must_change_password = 0 WHERE id = ?").run(maria.id);
     db.close();

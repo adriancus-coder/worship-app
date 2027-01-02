@@ -564,8 +564,7 @@
   function renderProposals() {
     const ev = state.event;
     const editor = seesAll(state.me);
-    const guest = Boolean(state.me && state.me.user.role === 'guest'); // a guest proposes nothing (lib/guest.js)
-    const wanted = editor ? (state.editing && ev.status !== 'finished' ? 'roles' : 'badge') : (guest ? 'none' : 'member');
+    const wanted = editor ? (state.editing && ev.status !== 'finished' ? 'roles' : 'badge') : 'member';
     setTabAvailable('proposals', wanted === 'member' || wanted === 'roles');
     if (proposalsBox.mode === wanted) return;
     proposalsBox.mode = wanted;
@@ -1696,9 +1695,8 @@
   // "Trimite poza": anyone in the team, until the event is over. In the add bar for who edits
   // here; for the others under the Program, with their own photos. The event roles see the
   // photos that came in above the Program.
-  const isGuest = () => Boolean(state.me && state.me.user.role === 'guest');
   function placePhotoButton() {
-    const on = state.event.status !== 'finished' && !isGuest();
+    const on = state.event.status !== 'finished';
     const button = $('photo-button');
     const slot = $('photo-slot');
     if (state.editing) $('add-more').before(button);
@@ -1706,11 +1704,10 @@
     button.dataset.i18n = state.editing ? 'songPhoto.button' : 'songPhoto.slotButton';
     button.textContent = t(button.dataset.i18n);
     songPhoto.show(on);
-    slot.hidden = state.editing || isGuest();
+    slot.hidden = state.editing;
   }
   let sentPhotos = null;
   async function startPhotos() {
-    if (isGuest()) return;
     sentPhotos = window.EVENT_PHOTOS.create($(seesAll(state.me) ? 'photos-in' : 'photos-mine'), {
       eventId, canUse: canPutPhoto, onUse: songPhoto.readSent,
       say: (text, undo) => showAction(text, undo ? el('button', { type: 'button', class: 'secondary', 'data-icon': 'undo', text: t('eventPhotos.undo'), onclick: () => { showAction(''); undo(); } }) : null),

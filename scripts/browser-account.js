@@ -14,7 +14,7 @@
 // does not know) and a person whose access is for another church. The worship app is the
 // real server.js. Walks: the sign-in page (church account first), the account service's own
 // sign-in, back signed in, the app's sign-out (also out of the account), a new person created
-// as a Guest on first sign-in and the owner's notice about them, the no-access page,
+// as a Member on first sign-in and the owner's notice about them, the no-access page,
 // the "not answering" notice, the church key on the platform page, and the export pasted
 // into the account service's Import (dry run + apply). Screenshots go to out-dir.
 
@@ -70,7 +70,7 @@ async function main() {
   acc.repo.saveApp(db, {
     id: 'worship', name: 'Worship', icon: 'worship', sort: 2, homeUrl: wbase, initiateLoginUri: `${wbase}/auth/login`,
     redirectUris: [`${wbase}/auth/callback`], postLogoutRedirectUris: [wbase], backchannelLogoutUri: `${wbase}/auth/backchannel-logout`,
-    needsChurch: true, scopes: 'openid profile email access', authMethod: 'client_secret_basic', enabled: true,
+    needsChurch: true, scopes: 'openid profile email access roles', authMethod: 'client_secret_basic', enabled: true,
   }, acc.crypto.seal(acc.deps.sealKey, secret));
   const maranata = acc.repo.createChurch(db, { key: 'maranata-stavanger', name: 'Maranata Stavanger' });
   const betel = acc.repo.createChurch(db, { key: 'betel-oslo', name: 'Betel Oslo' });
@@ -81,6 +81,8 @@ async function main() {
     acc.repo.updatePerson(db, p.id, { password_hash: await acc.crypto.hashPassword(PASSWORD, 1 << 10), status: 'active' });
     acc.repo.setMembership(db, p.id, church.id, isOwner ? 'admin' : 'member');
     acc.repo.grantAccess(db, { personId: p.id, appId: 'worship', churchId: church.id, by: null });
+    // TEAM-ROLES: the newcomer's role, set at the account before they ever come in
+    if (email === 'strain@x.ro') acc.repo.setTeamRole(db, { personId: p.id, churchId: church.id, role: 'operator', duties: ['songs', 'live'] });
   }
 
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-browser-account-'));
@@ -149,16 +151,17 @@ async function main() {
       ok('"Deconectare" signs out of the app and of the account service, back to the app\'s sign-in page');
 
       // a person the app does not know yet, given the app at the account service: created as
-      // a Guest on this first sign-in (ACCOUNT-AUTOCREATE, ROLE-GUEST)
+      // a Member on this first sign-in (ACCOUNT-AUTOCREATE, TEAM-ROLES)
       await page.goto(`${wbase}/login`);
       await page.getByRole('link', { name: 'Intră cu contul bisericii' }).click();
       await page.waitForURL((u) => u.origin === acc.issuer);
       await signInAtAccount('strain@x.ro');
       await page.waitForURL(`${wbase}/app`);
       await page.locator('.shell-more').waitFor();
-      await page.locator('#guest-bar:not([hidden])').waitFor();
-      await shot('3-persoana-noua-intra-ca-oaspete');
-      ok('a new person given the app at the account service comes straight in (created as a Guest, with the guest line)');
+      await shot('3-persoana-noua-intra-ca-membru');
+      const role = await page.evaluate(() => fetch('/api/auth/me').then((r) => r.json()).then((d) => `${d.user.teamRole}: ${d.user.duties}`));
+      assert.strictEqual(role, 'operator: songs,live');
+      ok('a new person given the app at the account service comes straight in, with the role and the ticks set there');
       await page.locator('.shell-more').click();
       await page.getByRole('button', { name: 'Deconectare' }).click();
       await page.waitForURL(`${wbase}/login`);
@@ -194,10 +197,11 @@ async function main() {
         await page.getByText('Om Străin a intrat în echipă').first().waitFor();
         await shot('5b-notificare-persoana-noua');
         await page.getByText('Om Străin a intrat în echipă').first().click();
-        await page.waitForURL(/\/team\?guest=\d+$/);
-        await page.locator('#guest-list .guest-row.highlight').waitFor();
-        await shot('5c-echipa-oaspeti');
-        ok('the owner reads "Om Străin a intrat în echipă" and its link shows them among the Guests at the top of Echipa');
+        await page.waitForURL(/\/team\?person=\d+$/);
+        await page.locator('#edit-dialog[open] #edit-role:disabled').waitFor();
+        assert.match(await page.locator('#edit-role-box .role-locked a').getAttribute('href'), /^http:\/\/localhost/);
+        await shot('5c-echipa-rol');
+        ok('the owner reads "Om Străin a intrat în echipă" and its link opens their role, read-only, with the link to the account');
         await page.goto(`${wbase}/platform/1`);
         await page.getByText('maranata-stavanger', { exact: true }).waitFor();
         await shot('6-platforma-cheia-bisericii');

@@ -767,7 +767,7 @@
     for (const b of $('live-follow').querySelectorAll('[data-follow]')) {
       b.setAttribute('aria-pressed', String(b.dataset.follow === state.follow));
       b.textContent = b.dataset.follow === 'team'
-        ? t('live.follow.team', { leader: window.PAGE.roleName('leader'), presenter: window.PAGE.roleName('presenter') })
+        ? t('live.follow.team')
         : (holder && holder.name ? t('live.follow.operator', { name: holder.name }) : t('live.follow.operatorNobody'));
     }
   }

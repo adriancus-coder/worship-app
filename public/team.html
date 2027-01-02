@@ -22,12 +22,6 @@
     <p id="page-message" class="message" role="status" aria-live="polite"></p>
     <div id="people-panel" class="team-pane airy-pane" data-list-pane="team.heading">
       <p id="status" class="muted pane-state" role="status" aria-live="polite" data-i18n="events.loading"></p>
-      <!-- Oaspeți (ROLE-GUEST): people who came in with the church account, waiting for a role -->
-      <section id="guests" class="team-guests" aria-labelledby="guests-heading" hidden>
-        <h2 id="guests-heading"><span data-i18n="team.guests.heading"></span> <span id="guests-count" class="muted"></span></h2>
-        <p class="hint" data-i18n="team.guests.intro"></p>
-        <ul id="guest-list" class="group-card team-list"></ul>
-      </section>
       <section class="group" id="members" aria-labelledby="members-heading" hidden>
         <h2 class="group-title" id="members-heading"><span data-i18n="team.membersHeading"></span> <span class="group-count" id="members-count"></span></h2>
         <input type="search" id="member-search" class="group-search" data-i18n-aria-label="team.search" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
@@ -37,21 +31,17 @@
         <p id="search-none" class="muted" data-i18n="team.searchNone" role="status" hidden></p>
         <button type="button" class="secondary group-more" id="members-more" hidden></button>
       </section>
-      <!-- The owner: Poziții · Roluri · Absențe, each opens in place of the people -->
+      <!-- The owner: Poziții · Absențe, each opens in place of the people -->
       <section class="group" id="team-tabs" aria-labelledby="manage-heading" hidden>
         <h2 class="group-title" id="manage-heading" data-i18n="team.manage"></h2>
         <ul class="group-card">
           <li><button type="button" class="group-row" id="tab-positions" data-tab="positions" data-icon="music"><span data-i18n="team.tabs.positions"></span><span class="group-go" aria-hidden="true"></span></button></li>
-          <li><button type="button" class="group-row" id="tab-roles" data-tab="roles" data-icon="key"><span data-i18n="team.tabs.roles"></span><span class="group-go" aria-hidden="true"></span></button></li>
           <li><button type="button" class="group-row" id="tab-unavail" data-tab="unavail" data-icon="calendar"><span data-i18n="team.tabs.unavailability"></span><span class="group-go" aria-hidden="true"></span></button></li>
         </ul>
       </section>
     </div>
     <div id="positions-panel" class="team-panel" data-list-pane="team.tabs.positions" hidden>
       <div id="positions-editor"></div>
-    </div>
-    <div id="roles-panel" class="team-panel" data-list-pane="team.tabs.roles" hidden>
-      <div id="roles-editor"></div>
     </div>
     <div id="unavail-panel" class="team-panel" data-list-pane="team.tabs.unavailability" hidden>
       <h2 class="team-panel-heading" data-i18n="team.unavailAllHeading"></h2>
@@ -78,14 +68,7 @@
         <h2 id="add-heading" data-i18n="team.addHeading"></h2>
         <label><span data-i18n="team.nameLabel"></span><input type="text" id="add-name" maxlength="100" autocomplete="off" required></label>
         <label><span data-i18n="team.emailLabel"></span><input type="email" id="add-email" maxlength="254" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
-        <fieldset class="role-choice">
-          <legend data-i18n="team.roleLabel"></legend>
-          <label class="role-option"><input type="radio" name="add-role" value="presenter"><span><strong><span class="role-emoji" aria-hidden="true">🎙️</span> <span data-i18n="team.roles.presenter"></span></strong><span class="hint" data-i18n="team.roleHelp.presenter"></span></span></label>
-          <label class="role-option"><input type="radio" name="add-role" value="leader"><span><strong><span class="role-emoji" aria-hidden="true">⭐</span> <span data-i18n="team.roles.leader"></span></strong><span class="hint" data-i18n="team.roleHelp.leader"></span></span></label>
-          <label class="role-option"><input type="radio" name="add-role" value="operator"><span><strong><span class="role-emoji" aria-hidden="true">💻</span> <span data-i18n="team.roles.operator"></span></strong><span class="hint" data-i18n="team.roleHelp.operator"></span></span></label>
-          <label class="role-option"><input type="radio" name="add-role" value="member" checked><span><strong><span class="role-emoji" aria-hidden="true">🎵</span> <span data-i18n="team.roles.member"></span></strong><span class="hint" data-i18n="team.roleHelp.member"></span></span></label>
-          <div id="add-custom-roles" class="role-custom-options"></div>
-        </fieldset>
+        <div id="add-role-box"></div>
         <!-- the usual positions (the profile), as in "Editează" -->
         <fieldset class="positions-choice" id="add-positions-choice">
           <legend data-i18n="team.positionsLabel"></legend>
@@ -107,15 +90,7 @@
         <h2 id="edit-heading" data-i18n="team.editHeading"></h2>
         <label><span data-i18n="team.nameLabel"></span><input type="text" id="edit-name" maxlength="100" autocomplete="off" required></label>
         <label><span data-i18n="team.emailLabel"></span><input type="email" id="edit-email" maxlength="254" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
-        <label><span data-i18n="team.roleLabel"></span>
-          <select id="edit-role">
-            <option value="presenter" data-i18n="team.roles.presenter"></option>
-            <option value="leader" data-i18n="team.roles.leader"></option>
-            <option value="operator" data-i18n="team.roles.operator"></option>
-            <option value="member" data-i18n="team.roles.member"></option>
-          </select>
-        </label>
-        <p id="edit-role-help" class="hint"></p>
+        <div id="edit-role-box"></div>
         <fieldset class="positions-choice">
           <legend data-i18n="team.positionsLabel"></legend>
           <div id="edit-positions" class="checkbox-list"></div>
@@ -175,7 +150,6 @@
   <script src="/list-pane.js"></script>
   <script src="/shell.js"></script>
   <script src="/positions-editor.js"></script>
-  <script src="/roles-editor.js"></script>
   <script src="/unavailability.js"></script>
   <script src="/info-tip.js"></script>
   <script src="/team.js"></script>

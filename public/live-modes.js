@@ -1,7 +1,7 @@
 'use strict';
 
 // The projector controls the leader page and the operator console share:
-//   "Proiectorul: Ion (operator)"  who holds it, with "Cere controlul proiectorului" (anyone
+//   "Proiectorul: Ion"  who holds it, with "Cere controlul proiectorului" (anyone
 //                                  else) or "Predă controlul proiectorului" (the holder: a
 //                                  list of the event-role people connected)
 // (how the team phones follow is each phone's own choice on the follow page, not set here)
@@ -46,7 +46,7 @@
     const action = el('button', { type: 'button', class: 'secondary', id: 'projector-action', 'data-icon': 'projector', onclick: () => onAction() });
     const badge = el('span', { class: 'handover-badge', hidden: true });
     const holderRow = el('div', { class: 'mode-row holder-row' }, holderLabel, holderText, action, badge);
-    // The holder's list: "Predă lui <name> (<role>)" for every other event-role person connected.
+    // The holder's list: "Predă lui <name>" for every other event-role person connected.
     const pick = el('div', { class: 'handover-pick', role: 'group', 'aria-labelledby': 'projector-action', hidden: true });
     const hint = el('p', { class: 'hint mode-hint', 'data-dismiss': 'mode-hint' });
     // The requester's line: "Cerere trimisă… 58 s" + Anulează, or the answer / the notice.
@@ -98,8 +98,7 @@
     // The holder answers; an owner always may (not their own request).
     const canAnswer = () => Boolean(me && (isHolder() || (me.role === 'owner' && !mine())));
     const secondsLeft = () => Math.max(0, Math.ceil((pending().expiresAt - Date.now()) / 1000));
-    const roleName = (role) => (role ? window.PAGE.roleName(role) : '');
-    const personLabel = (p) => `${p.name || t('live.modes.someone')} (${roleName(p.role)})`;
+    const personLabel = (p) => p.name || t('live.modes.someone');
     const holderName = () => (holder() ? holder().name || t('live.modes.someone') : t('live.modes.nobody'));
     // The other event-role people connected (from the presence), for "Predă lui …".
     const label = (pos) => (pos && positionLabel ? positionLabel(pos) : '') || '—';

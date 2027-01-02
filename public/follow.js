@@ -245,7 +245,7 @@
 
   const sourceName = (source) => {
     const holder = state.snap.holder;
-    if (source === 'worship') return t('follow.sourceTeam', { leader: window.PAGE.roleName('leader'), presenter: window.PAGE.roleName('presenter') });
+    if (source === 'worship') return t('follow.sourceTeam');
     return holder && holder.name ? t('follow.sourceProjector', { name: holder.name }) : t('follow.sourceProjectorNobody');
   };
   function renderSource() {

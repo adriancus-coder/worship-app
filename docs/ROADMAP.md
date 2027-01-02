@@ -28,22 +28,21 @@ never implement a later stage early. Mockups: claude.ai design canvas
   instead of a password (the temporary password is then replaced by one nobody knows). The site
   (rpId / origin) is PUBLIC_BASE_URL, else the request's host; HTTPS is required (localhost
   excepted), so the local mode falls back to passwords on plain http.
-- **Roles** (rights → where an event opens for them):
-  - *owner* — everything → the home card as always (live page).
-  - *presenter* (Prezentator) — event + editor rights (EVENT_ROLES) → the live page.
-    Prepares the events and runs the songs for the team.
-  - *leader* (Lider) — the SAME rights as the presenter → straight into the big lyrics
-    (`/events/:id/live?view=lyrics`: the live page with "⤢ Versuri mari" open; ✕ shows the
-    page underneath). Leads the music from the stage.
-  - *operator* — event + editor rights + the projector screens (SCREEN_ROLES) → the
-    operator console (only owner and operator open the console).
-  - *member* — follow → "Vezi programul" before, "Urmărește live" during. (The
-    separate "Repetiție" page was removed in November 2026: the programme, the song pages
-    and the big lyrics cover it.)
-  - *guest* (Oaspete, December 2026, ROLE-GUEST) — below every role, no rights: someone
-    who came in with the church account and has no role yet. Reads the events, setlists,
-    songs and their own schedule, follows live; no team, guides or proposals. Enforced on the
-    server (`lib/guest.js`); see docs/ACCOUNT.md.
+- **Roles** (TEAM-ROLES, January 2027, migration 076, `lib/roles.js`; it replaces the presenter and
+  guest roles, the custom roles and the editable built-in ones): four roles, the same in every
+  church app, set in one place, the church account (docs/ACCOUNT.md); Echipa sets them only
+  for people whose role is not set there.
+  - *owner*: everything; given only at the account (a church may have several).
+  - *leader*, *operator*: what is ticked for that person (both may have any tick): `songs`
+    (library, events, media), `live` (run live), `projector` (start / end, console, screens;
+    brings `live`), `team` (schedule, guides), `school` (the Sunday school's songs only).
+  - *member*: follows, sees the team and the guides, changes only their own things.
+  Without the projector tick a person has the projector only while someone hands it to them
+  (`notHolder` / `nobodyToAnswer` in lib/live.js). Why someone is away is seen only by them,
+  the owner and the `team` tick.
+  The page an event opens on is each person's own choice (Profilul meu; `users.role`):
+  `presenter` = the live page, `leader` = big lyrics, `operator` = the console (only with the
+  projector tick). Below, "presenter", "leader" and "operator" mean these pages.
   Home card and event page, by role and state (planned / live): owner "Pornește live" /
   "Intră live"; presenter "Live" / "Intră live"; leader "Live" (+
   "Versuri mari") / "Versuri mari"; operator "Începe programul" / "Consolă". Until the start the
@@ -51,33 +50,24 @@ never implement a later stage early. Mockups: claude.ai design canvas
   Since November 2026 only the 'screens' right (operator, owner) starts, ends or withdraws an
   event (lib/live.js START_COMMANDS); the leader's projector panel shows only while they hold
   the projector. Member "Vezi programul" / "Urmărește live". "Pornește live" starts the event and
-  opens that role's own page. Never show the internal role word in the UI (labels through
-  `team.roles.*`). The owner can look at the app as any other role ("Vezi aplicația ca").
-- **Rights and custom roles** (migration 045, `lib/roles.js`): every guard reads RIGHTS, never
-  a role list: `library` (songs), `school` (the Sunday school's library only), `events` (events, setlists, proposals), `media`,
-  `live` (run live: live pages, additions, resursecrestine search), `screens` (start / end /
-  withdraw, console, screens page, the translation bridge, the Proiector group of /settings;
-  holding the projector = split mode; needs `live`), `schedule` (assignments, positions, everyone's unavailability). The built-in
-  roles have fixed rights (owner: all; presenter: library, events, media, live; leader: +
-  schedule; operator: + screens; member: none). The owner creates roles in Echipa → Roluri:
-  name, emoji, "Se deschide ca" (presenter / leader / operator / member: the page an event
-  opens on = `users.role`) and the rights ticked one by one; a person gets one in Echipa
-  (`role: 'custom:<id>'`). Changes apply at once (the session reads the role on every
-  request and socket message). Deleting a role makes its people members (never the base's
-  built-in rights). The team, settings, backups, pairing and the platform stay the owner's.
-  The four built-in roles below the owner are editable too (migration 047 `role_settings`,
-  Echipa → Roluri → Editează): a name and emoji of the church's own and their rights; what
-  they open on stays. "Revino la implicit" drops the row. The owner role never changes.
-  Built-in roles get a fixed emoji (👑 🎙️ ⭐ 💻 🎵); positions have their own (migration 044).
+  opens that role's own page. Never show the internal page word in the UI.
+  The owner can look at the app as any other role ("Vezi aplicația ca").
+- **Rights** (`lib/roles.js` `PERMS`): every guard reads RIGHTS, never a role list; the ticks
+  bring them: `library` (songs), `school` (the Sunday school's library only), `events` (events,
+  setlists, proposals), `media`, `live` (live pages, additions, resursecrestine search),
+  `screens` (start / end / withdraw, console, screens page, the translation bridge, the
+  Proiector group of /settings; holding the projector = split mode), `schedule` (assignments,
+  positions, everyone's unavailability), `guides`. Changes apply at once (the session reads the
+  role on every request and socket message). The team, settings, backups, pairing and the
+  platform stay the owner's. Roles have a fixed emoji; positions have their own (migration 044).
 - **Ghiduri** (migration 046, `lib/guides.js`, Mai mult → Ghiduri): how-to guides for the team
   and the volunteers (start the sound, the projector PC, the stream). A guide: title, emoji,
   summary, the positions it is for (none = everyone); numbered steps and "Dacă nu merge"
   problems, each with text and one photo (any image, resized to WebP ≤ 1600 px, under
-  `uploads/admin-<id>/guides/`). Everyone reads; the `guides` right writes (owner, leader,
-  any custom role that ticks it). Reading has a "Făcut" box per step, kept on the device until
+  `uploads/admin-<id>/guides/`). Everyone reads; the `guides` right writes (owner, the
+  `team` tick). Reading has a "Făcut" box per step, kept on the device until
   "Începe din nou". Home links the guides of the position a person serves on at the top event.
-  Volunteers = positions (Sunet, Primire, Copii…) plus a custom role (base Membru, the rights
-  they need), so they get schedules, notifications and their guides like the musicians.
+  Volunteers = positions (Sunet, Primire, Copii…) plus a role, so they get schedules, notifications and their guides like the musicians.
 - **AI for the Ghiduri** (optional, `lib/ai.js`, `ANTHROPIC_API_KEY`; migration 048 counts the
   uses): "✨ Scrie pașii cu AI" in "Ghid nou" drafts the summary, steps and problems from a
   description and up to 5 photos (shown first, stored only on "Creează ghidul"); "✨ Întreabă
@@ -95,7 +85,7 @@ never implement a later stage early. Mockups: claude.ai design canvas
   On reconnect a client receives the full state snapshot. Commands carry the version they
   were made against; one made against an older version is refused ("stale") and the page
   gets the current state, so two people moving at once never skip a section.
-- **Event rights.** Owner, presenter, leader and operator (EVENT_ROLES, defined once in
+- **Event rights** (before TEAM-ROLES; today the ticks above decide). Owner, presenter, leader and operator (EVENT_ROLES, defined once in
   `lib/events.js`) have the same rights over events, always: create, edit, delete, start,
   end, move the live position, projector, sources, video and live mode.
   Members see every event as soon as it exists and send no commands. The same roles (EDITOR_ROLES = EVENT_ROLES) edit
@@ -118,15 +108,16 @@ never implement a later stage early. Mockups: claude.ai design canvas
   the main position to the projector; back to together the projector shows the main
   position at once.
   - **Requests and hand-overs** (`projector.request`, `projector.handover { toUserId }`,
-    `handover.accept / refuse / cancel`): every live page shows "Proiectorul: <name> (<role>)"
+    `handover.accept / refuse / cancel`): every live page shows "Proiectorul: <name>"
     and ONE action. Anyone but the holder has **"Cere controlul proiectorului"**: a request
     kept in the live state (60 s, expiry silent), broadcast as `live:handover`, shown as
     "Cerere trimisă… N s" with "Anulează"; the holder's pages AND every owner's (the owner
     may always answer, on whatever page they have open, never their own request) get a toast
     "<X> cere controlul proiectorului" with Acceptă (Enter) / Refuză and a badge. Accept →
     the requester holds it; refuse → nothing changes ("<X> a refuzat" 5 s). With none of
-    them connected (or nobody holding it yet) a request applies at once (`taken`). The holder has **"Predă controlul proiectorului"**: a list
-    "Predă lui <name> (<role>)" of the event-role people connected (from the presence; never a
+    them connected (or nobody holding it yet) a request applies at once (`taken`)
+    for someone with the projector right, and is refused otherwise (TEAM-ROLES: it must be given). The holder has **"Predă controlul proiectorului"**: a list
+    "Predă lui <name>" of the event-role people connected (from the presence; never a
     member). Whoever gets the projector is told for 8 s, under the action and in the big
     lyrics' status line, that what they change shows on the projector in front of the church
     ("<X> a acceptat: ai proiectorul" / "<X> ți-a predat proiectorul" / "ai preluat

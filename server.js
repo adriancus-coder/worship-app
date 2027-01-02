@@ -29,7 +29,6 @@ const createBackupRouter = require('./routes/backup');
 const { createHomeRouter } = require('./routes/home');
 const { createTeamRouter } = require('./routes/team');
 const { createPositionsRouter } = require('./routes/positions');
-const { createRolesRouter } = require('./routes/roles');
 const { createGuidesRouter } = require('./routes/guides');
 const { createAssignmentsRouter } = require('./routes/assignments');
 const { createTeamMail } = require('./lib/team-mail');
@@ -85,7 +84,6 @@ const { createPexels } = require('./lib/pexels');
 const pexels = createPexels({ config, logger });
 // AI for the Ghiduri (optional: off without ANTHROPIC_API_KEY).
 const { createAi } = require('./lib/ai');
-const { guestRefusals } = require('./lib/guest');
 const ai = createAi({ config, db, logger });
 logger.info(ai.enabled ? `AI: enabled (${config.AI_MODEL}, ${config.AI_MONTHLY_CALLS} calls a month per church)` : 'AI: disabled (no ANTHROPIC_API_KEY)');
 logger.info(email.enabled ? `Email: enabled, from ${config.EMAIL_FROM}` : 'Email: disabled (RESEND_API_KEY / EMAIL_FROM not set)');
@@ -107,7 +105,7 @@ const liveHooks = {}; // filled by the notifications module below
 const live = createLiveHub({ db, auth, logger, screensHub, hooks: liveHooks });
 // Sign-in with the church account (cont.sanctuaryvoice.com); null while not configured.
 const accountHooks = {}; // filled by the notifications module below
-const account = createAccount({ db, config, logger, live, hooks: accountHooks });
+const account = createAccount({ db, config, auth, logger, live, hooks: accountHooks });
 logger.info(account ? `Church account sign-in: on (${config.ACCOUNT.issuer}, app "${config.ACCOUNT.clientId}"), local sign-in ${config.LOCAL_SIGNIN ? 'on' : 'off'}` : 'Church account sign-in: off (ACCOUNT_* not set)');
 if (account) account.refresher.start();
 
@@ -147,7 +145,6 @@ app.use(helmet({
 app.use((req, res, next) => shutdown.middleware(req, res, next));
 app.use(compression());
 app.use(createI18nMiddleware());
-app.use(guestRefusals); // a guest's refusals say why (lib/guest.js)
 const jsonBody = express.json({ limit: '100kb' });
 // The library import and the AI calls with photos parse their own, larger bodies.
 const OWN_BODY = new Set(['/api/songs/import', '/api/guides/ai/draft', '/api/events/plan/photo', '/api/events/songs/photo']);
@@ -176,7 +173,6 @@ app.use(createSvPanelRouter({ auth, svPanel }));
 app.use(createHomeRouter({ db, auth }));
 app.use(createTeamRouter({ db, auth, config, logger, live, email, invites }));
 app.use(createPositionsRouter({ db, auth, logger }));
-app.use(createRolesRouter({ db, auth, logger }));
 app.use(createGuidesRouter({ db, auth, config, logger, storage, ai }));
 const assignmentHooks = {}; // filled by the notifications module (stage 7)
 app.use(createAssignmentsRouter({ db, auth, logger, hooks: assignmentHooks }));

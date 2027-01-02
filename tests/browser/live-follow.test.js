@@ -30,7 +30,7 @@ module.exports = {
       const pressed = () => p.$eval('#live-follow [aria-pressed=true]', (b) => b.dataset.follow);
       check(await pressed() === 'team' && /Sfânt în G/.test(await title()), `${tag} split: "Urmăresc" shows, the team by default`);
       const labels = await p.$$eval('#live-follow button', (bs) => bs.map((b) => b.textContent));
-      check(lang === 'ro' ? /^Echipa \(Lider/.test(labels[0]) && labels[1] === 'Proiectorul (Operator)' : /^The team \(Leader/.test(labels[0]) && labels[1] === 'The projector (Operator)', `${tag} the labels`, labels);
+      check(lang === 'ro' ? labels[0] === 'Echipa' && labels[1] === 'Proiectorul (Operator)' : labels[0] === 'The team' && labels[1] === 'The projector (Operator)', `${tag} the labels`, labels);
       await p.click('#live-follow [data-follow=projector]');
       await p.waitForFunction(() => /Șase rânduri/.test(document.querySelector('.current-title').textContent));
       check(/(Echipa e la|The team is at) Sfânt în G/.test(await p.textContent('#cross-text')) && /(Adu echipa aici|Bring the team here)/.test(await p.textContent('#cross-jump')), `${tag} following the operator: the projector's song; the card says where the team is`, await p.textContent('#cross-text'));

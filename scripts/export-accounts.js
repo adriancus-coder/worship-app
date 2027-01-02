@@ -12,8 +12,8 @@
 //   { "email", "name", "app", "church", "churchName", "role", "lang" }
 // `app` is this app's client id at the account service (ACCOUNT_CLIENT_ID, else `worship`),
 // `church` the church key (admins.account_key, the same as in Sanctuary Voice), `role` the
-// person's role here (owner, presenter, leader, operator, member), which the account service
-// keeps for reference only: roles, positions and rights stay in this app. `lang` is the
+// person's role here (owner, leader, operator, member), which the account service
+// keeps for reference only. `lang` is the
 // person's language here (ro / en) when set. Deactivated people and churches are left out.
 // Nothing in the database changes, except that a church still without its church key gets
 // one from its name, as the server does at start-up.
@@ -31,7 +31,7 @@ const DEFAULT_APP_ID = 'worship';
 
 function exportAccounts(db, { app = DEFAULT_APP_ID, church = null } = {}) {
   createAccountKeys(db).fillMissing(); // an older database: every church gets its key first
-  const rows = db.prepare(`SELECT u.email, u.name, u.role, u.locale, a.account_key, a.name AS church_name
+  const rows = db.prepare(`SELECT u.email, u.name, COALESCE(u.team_role, u.role) AS role, u.locale, a.account_key, a.name AS church_name
     FROM users u JOIN admins a ON a.id = u.admin_id
     WHERE u.active = 1 AND a.active = 1 ORDER BY a.id, u.id`).all();
   return rows

@@ -26,7 +26,7 @@ module.exports = {
       await p.goto(`${app.url}/events/${E}/live?view=full`);
       await p.waitForSelector('#live:not([hidden])');
       await p.waitForFunction(() => document.body.classList.contains('split-mode'));
-      await p.click('#projector-action'); // the operator is away: taken at once
+      await app.takeProjector('leader'); // the owner accepts the leader's request
       await p.waitForSelector('.handover-choice:not([hidden])');
       check(JSON.stringify(await pos()) === JSON.stringify([items[0], 1, 'split', items[2], 0]), `${tag} the projection stays where the projector was (no jump), the team where it was`, await pos());
       const text = await p.evaluate(() => ({

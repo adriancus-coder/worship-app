@@ -18,8 +18,7 @@ module.exports = {
   async run({ app, signIn, check, browser }) {
     const owner = app.cookies.owner;
     const E = app.seed.event2Id; // planned next week
-    const role = (await app.api(owner, 'POST', '/api/roles', { name: 'Școala duminicală', emoji: '🎒', base: 'member', perms: ['school'] })).body.role;
-    const maria = (await app.api(owner, 'POST', '/api/team', { name: 'Maria', email: 'maria@x.ro', role: `custom:${role.id}` })).body.user;
+    const maria = (await app.api(owner, 'POST', '/api/team', { name: 'Maria', email: 'maria@x.ro', role: 'operator', duties: ['school'] })).body.user;
     const db = new Database(path.join(app.dataDir, 'worship.db'));
     db.prepare("UPDATE users SET password_hash = (SELECT password_hash FROM users WHERE email = 'ana@example.ro'), must_change_password = 0 WHERE id = ?").run(maria.id);
     db.close();

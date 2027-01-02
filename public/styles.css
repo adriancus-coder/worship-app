@@ -1918,11 +1918,10 @@ body.has-shell .shell-panel-body { padding-bottom: 12px; } /* the tab bar alread
    their own layout, list pages included (the bar takes its height from the flex column). */
 .view-as-bar { position: sticky; top: 0; z-index: 55; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; margin: 0; padding: calc(2px + env(safe-area-inset-top, 0px)) 12px 2px; font-size: 0.875rem; font-weight: 700; color: var(--on-accent); background: var(--accent-fill); }
 .view-as-bar[hidden] { display: none; }
-/* Oaspete (ROLE-GUEST): one quiet line above the page while the person has no role */
-.guest-bar { margin: 0; padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px; font-size: 0.875rem; text-align: center; color: var(--text); background: var(--accent-soft); }
-.guest-bar[hidden] { display: none; }
-body.list-page > .guest-bar { flex: 0 0 auto; }
-body.has-view-as .guest-bar { padding-top: 6px; }
+.demo-bar { margin: 0; padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px; font-size: 0.875rem; text-align: center; color: var(--text); background: var(--accent-soft); }
+.demo-bar[hidden] { display: none; }
+body.list-page > .demo-bar { flex: 0 0 auto; }
+body.has-view-as .demo-bar { padding-top: 6px; }
 .view-as-back { min-height: var(--touch); padding: 0 14px; font-size: 0.875rem; font-weight: 700; color: var(--accent-fill); background: var(--on-accent); border: 0; border-radius: 999px; }
 .view-as-back:focus-visible { outline: 3px solid var(--on-accent); outline-offset: 2px; }
 body.has-view-as.list-page > .view-as-bar { flex: 0 0 auto; }
@@ -2384,13 +2383,6 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .team-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .team-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 6px 14px; background: transparent; border: 1px solid transparent; border-radius: var(--radius); }
 .team-row.inactive { opacity: 0.75; border-style: dashed; }
-/* Oaspeți (ROLE-GUEST): at the top of Echipa, each with a one-click role */
-.team-guests { margin: 0 0 16px; }
-.team-guests h2 { margin: 0 0 4px; font-size: 1.0625rem; }
-.team-guests > .hint { margin: 0 0 8px; }
-.guest-row .guest-email { margin: 0; overflow-wrap: anywhere; }
-.guest-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
-.guest-row.highlight { border-color: var(--accent-line); background: var(--accent-soft); }
 .team-main { flex: 1 1 260px; min-width: 0; }
 .team-main p { margin: 0; overflow-wrap: anywhere; }
 .team-name { font-weight: 700; font-size: 1.0625rem; }
@@ -2598,7 +2590,6 @@ button.op-step:disabled { opacity: 1; cursor: default; }
 .position-emoji { flex: none; width: 1.6em; font-size: 1.15rem; text-align: center; }
 .position-emoji:empty { display: none; }
 .position-emoji-input { flex: none; width: 4em; min-height: var(--touch); font-size: 1.15rem; text-align: center; }
-.role-emoji { font-weight: 400; }
 .position-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .position-tools button { padding: 6px 10px; }
 .positions-add { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2647,7 +2638,7 @@ main > .page-title > h1 { margin: 0; }
 @media (max-width: 719px) { .team-actions button { padding-left: 12px; padding-right: 12px; } }
 .role-pill { border-color: var(--border); color: var(--text); }
 .role-owner { color: var(--on-select); background: var(--select-fill); border-color: var(--select-fill); }
-.role-presenter, .role-leader { color: var(--accent-text); border-color: var(--accent-line); }
+.role-leader { color: var(--accent-text); border-color: var(--accent-line); }
 .role-operator { color: var(--worship); border-color: var(--worship); }
 .status-active { color: var(--success); border-color: var(--success); }
 .status-inactive { color: var(--text-muted); border-color: var(--border); }
@@ -2658,23 +2649,8 @@ main > .page-title > h1 { margin: 0; }
 .role-option { flex-direction: row; align-items: flex-start; gap: 12px; padding: 8px 0; cursor: pointer; }
 .role-option input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--action-fill); }
 .role-option > span { display: flex; flex-direction: column; gap: 2px; }
-/* Echipa → Roluri (public/roles-editor.js) */
-.roles-list { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.role-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; background: transparent; border: 1px solid transparent; border-radius: var(--radius); }
-.role-main { flex: 1 1 200px; min-width: 0; }
-.role-main p { margin: 0; overflow-wrap: anywhere; }
-.role-name { font-weight: 600; }
-.role-perms { font-size: 0.875rem; color: var(--text-muted); }
-.roles-actions { margin: 0 0 8px; }
-/* a built-in role: its page shown and checked but fixed; the other pages dimmed */
-.role-choice.is-fixed .role-option { opacity: 0.45; }
-.role-choice.is-fixed .role-option:has(input:checked) { opacity: 1; }
-.role-choice.is-fixed input:checked { opacity: 1; }
-.role-name-row { display: flex; flex-wrap: wrap; gap: 8px 12px; }
-.role-name-field { flex: 1 1 200px; }
-.role-delete-confirm { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
-.role-delete-confirm p { margin: 0 0 8px; }
-#role-dialog fieldset { margin: 8px 0 12px; }
+/* TEAM-ROLES: a person's ticks under the role (Echipa) */
+.role-locked { margin: 4px 0 12px; }
 /* "Ai uitat parola?" on /login: a text link, still a 44 px target. */
 .link-button { min-width: 0; padding: 8px 4px; font-weight: 600; color: var(--accent-text); background: none; text-decoration: underline; }
 .forgot-row { margin: 4px 0 0; text-align: center; }
@@ -4287,12 +4263,7 @@ article.has-key .song-key-box:not(.song-key-picking) .song-key-change { padding:
 .person-state { font-size: 0.875rem; color: var(--text-muted); font-weight: 400; }
 .person-role { flex: none; max-width: 45%; font-size: 0.9375rem; font-weight: 400; text-align: right; color: var(--text-muted); overflow-wrap: anywhere; }
 .person-role + .group-go { margin-left: 0; }
-.group-card .guest-row { padding: 8px 0 14px; }
-.group-card .guest-actions { margin: 8px 0 0; }
-.group-card .guest-actions > button { background: var(--background); }
-.group-card .guest-row.highlight { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
 .person-actions { margin: 20px 0; }
-.team-guests .group-card { margin-top: 0; }
 
 /* Mai mult */
 .shell-panel-head { align-items: center; padding: 8px 20px 16px; border-bottom: 0; }
