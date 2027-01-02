@@ -236,7 +236,9 @@
     let pos = snap.worship;
     if (split() && state.source === 'projector') {
       const p = snap.projector;
-      if (state.items.some((it) => it.id === p.itemId)) followed.lastProjector = { itemId: p.itemId, step: p.step, ended: p.ended };
+      // "waiting" (black until a section of a new song is picked) is stored as ended too, but
+      // the song has not begun: the team sees where it waits, not "Sfârșitul cântării".
+      if (state.items.some((it) => it.id === p.itemId)) followed.lastProjector = { itemId: p.itemId, step: p.step, ended: p.ended && !p.waiting };
       pos = followed.lastProjector || snap.worship;
     }
     Object.assign(followed, { snap, source: state.source, items: state.items, pos });
